@@ -138,6 +138,11 @@ stdin and reads one JSON reaction from stdout. It is a local engine boundary,
 not live capture, not a platform adapter, and it does not vendor Akagi or Mortal
 source code.
 
+M13 centralizes runtime engine selection under `engines/config.py`. Supported
+engine kinds are `none`, `mock`, `mjai-process`, and `mortal`. External
+subprocess engines remain local/debug-only; FastAPI requires
+`MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1` before accepting them.
+
 ### Future Realtime Flow
 
 ```text
@@ -234,6 +239,7 @@ Responsible for:
 * Mortal subprocess wrapper
 * Mortal protocol request/response adapter
 * mjai bot process lifecycle adapter
+* runtime engine configuration
 * mjai-reviewer wrapper
 * external AI or review tools
 

@@ -3,9 +3,26 @@ from __future__ import annotations
 from pydantic import BaseModel, Field
 
 
+class EngineConfigRequest(BaseModel):
+    kind: str = "mock"
+    command: list[str] | str | None = None
+    cwd: str | None = None
+    env: dict[str, str] | None = None
+    actor: int | None = None
+    timeout_seconds: float = 5.0
+
+
 class CreateSessionRequest(BaseModel):
     actor: int = 0
-    engine: str = "mock"
+    engine: str | EngineConfigRequest = "mock"
+
+    def engine_config(self) -> str | dict:
+        if isinstance(self.engine, str):
+            return self.engine
+        dump = getattr(self.engine, "model_dump", None)
+        if callable(dump):
+            return dump(exclude_none=True)
+        return self.engine.dict(exclude_none=True)
 
 
 class ApplyEventRequest(BaseModel):

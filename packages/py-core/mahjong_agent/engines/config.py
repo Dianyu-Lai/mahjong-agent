@@ -1,0 +1,187 @@
+from __future__ import annotations
+
+import os
+import shlex
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Literal
+
+from mahjong_agent.engines.base import DecisionEngine
+from mahjong_agent.engines.mjai_process import MjaiBotDecisionEngine, MjaiProcessConfig
+from mahjong_agent.engines.mock_engine import MockDecisionEngine
+from mahjong_agent.engines.mortal_client import MortalClient
+
+
+EngineKind = Literal["none", "mock", "mjai-process", "mortal"]
+EXTERNAL_ENGINE_ENV = "MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE"
+SUPPORTED_ENGINE_KINDS = {"none", "mock", "mjai-process", "mortal"}
+EXTERNAL_ENGINE_KINDS = {"mjai-process", "mortal"}
+
+
+class EngineConfigError(ValueError):
+    pass
+
+
+@dataclass(frozen=True, slots=True)
+class EngineRuntimeConfig:
+    kind: str = "mock"
+    command: tuple[str, ...] = field(default_factory=tuple)
+    cwd: str | Path | None = None
+    env: dict[str, str] | None = None
+    actor: int | None = None
+    timeout_seconds: float = 5.0
+
+    def summary(self) -> dict[str, Any]:
+        data: dict[str, Any] = {"kind": self.kind}
+        if self.kind in EXTERNAL_ENGINE_KINDS:
+            data.update(
+                {
+                    "configured": bool(self.command),
+                    "timeout_seconds": self.timeout_seconds,
+                }
+            )
+        return data
+
+
+def normalize_engine_config(
+    raw: str | Mapping[str, Any] | EngineRuntimeConfig | None,
+    *,
+    default_kind: str = "mock",
+) -> EngineRuntimeConfig:
+    if raw is None:
+        return EngineRuntimeConfig(kind=default_kind)
+    if isinstance(raw, EngineRuntimeConfig):
+        return raw
+    if isinstance(raw, str):
+        return EngineRuntimeConfig(kind=raw)
+    if not isinstance(raw, Mapping):
+        raise EngineConfigError("Engine config must be a string or object.")
+
+    kind = raw.get("kind", default_kind)
+    if not isinstance(kind, str):
+        raise EngineConfigError("Engine config 'kind' must be a string.")
+    return EngineRuntimeConfig(
+        kind=kind,
+        command=_parse_command(raw.get("command")),
+        cwd=_optional_str(raw.get("cwd"), "cwd"),
+        env=_optional_env(raw.get("env")),
+        actor=_optional_int(raw.get("actor"), "actor"),
+        timeout_seconds=_timeout(raw.get("timeout_seconds", 5.0)),
+    )
+
+
+def build_decision_engine(
+    config: str | Mapping[str, Any] | EngineRuntimeConfig | None = None,
+    *,
+    allow_external: bool | None = None,
+) -> DecisionEngine | None:
+    runtime = normalize_engine_config(config)
+    if runtime.kind not in SUPPORTED_ENGINE_KINDS:
+        raise EngineConfigError(f"Unsupported engine kind: {runtime.kind}")
+
+    if runtime.kind == "none":
+        return None
+    if runtime.kind == "mock":
+        return MockDecisionEngine()
+
+    _ensure_external_allowed(runtime, allow_external)
+    if not runtime.command:
+        raise EngineConfigError(
+            f"Engine kind '{runtime.kind}' requires a non-empty command."
+        )
+
+    if runtime.kind == "mjai-process":
+        return MjaiBotDecisionEngine(
+            MjaiProcessConfig(
+                command=runtime.command,
+                cwd=runtime.cwd,
+                env=runtime.env,
+                actor=runtime.actor,
+                timeout_seconds=runtime.timeout_seconds,
+            )
+        )
+    if runtime.kind == "mortal":
+        return MortalClient(
+            runtime.command,
+            cwd=runtime.cwd,
+            env=runtime.env,
+            actor=runtime.actor,
+            timeout_seconds=runtime.timeout_seconds,
+        )
+
+    raise EngineConfigError(f"Unsupported engine kind: {runtime.kind}")
+
+
+def external_engines_allowed_from_env() -> bool:
+    return os.environ.get(EXTERNAL_ENGINE_ENV) == "1"
+
+
+def engine_config_summary(
+    config: str | Mapping[str, Any] | EngineRuntimeConfig | None,
+) -> dict[str, Any]:
+    return normalize_engine_config(config).summary()
+
+
+def _ensure_external_allowed(
+    config: EngineRuntimeConfig,
+    allow_external: bool | None,
+) -> None:
+    allowed = external_engines_allowed_from_env() if allow_external is None else allow_external
+    if config.kind in EXTERNAL_ENGINE_KINDS and not allowed:
+        raise EngineConfigError(
+            "External subprocess engines are local/debug-only. "
+            f"Set {EXTERNAL_ENGINE_ENV}=1 to enable '{config.kind}' for this process."
+        )
+
+
+def _parse_command(value: Any) -> tuple[str, ...]:
+    if value is None:
+        return ()
+    if isinstance(value, str):
+        return tuple(shlex.split(value))
+    if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
+        command = tuple(str(part) for part in value)
+        if any(not part for part in command):
+            raise EngineConfigError("Engine command entries must be non-empty strings.")
+        return command
+    raise EngineConfigError("Engine command must be a string or list of strings.")
+
+
+def _optional_str(value: Any, name: str) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str):
+        raise EngineConfigError(f"Engine config '{name}' must be a string.")
+    return value
+
+
+def _optional_env(value: Any) -> dict[str, str] | None:
+    if value is None:
+        return None
+    if not isinstance(value, Mapping):
+        raise EngineConfigError("Engine config 'env' must be an object.")
+    return {str(key): str(item) for key, item in value.items()}
+
+
+def _optional_int(value: Any, name: str) -> int | None:
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        raise EngineConfigError(f"Engine config '{name}' must be an integer.")
+    try:
+        return int(value)
+    except (TypeError, ValueError) as exc:
+        raise EngineConfigError(f"Engine config '{name}' must be an integer.") from exc
+
+
+def _timeout(value: Any) -> float:
+    if isinstance(value, bool):
+        raise EngineConfigError("Engine config 'timeout_seconds' must be numeric.")
+    try:
+        timeout = float(value)
+    except (TypeError, ValueError) as exc:
+        raise EngineConfigError("Engine config 'timeout_seconds' must be numeric.") from exc
+    if timeout <= 0:
+        raise EngineConfigError("Engine config 'timeout_seconds' must be positive.")
+    return timeout

@@ -4,7 +4,7 @@ import argparse
 import json
 
 from mahjong_agent.agent.realtime_agent import RealtimeAgent
-from mahjong_agent.engines.mock_engine import MockDecisionEngine
+from mahjong_agent.engines.config import build_decision_engine
 from mahjong_agent.services.source_runner import run_source_to_dicts
 from mahjong_agent.sources.replay_source import ReplayEventSource
 
@@ -15,10 +15,33 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("path", help="Path to an mjai JSONL replay file.")
     parser.add_argument("--actor", type=int, default=0)
-    parser.add_argument("--engine", choices=("mock", "none"), default="mock")
+    parser.add_argument(
+        "--engine",
+        choices=("mock", "none", "mjai-process", "mortal"),
+        default="mock",
+    )
+    parser.add_argument(
+        "--engine-command",
+        default=None,
+        help="Local subprocess command for mjai-process or mortal engines.",
+    )
+    parser.add_argument(
+        "--engine-timeout",
+        type=float,
+        default=5.0,
+        help="Subprocess timeout in seconds for external engines.",
+    )
     args = parser.parse_args(argv)
 
-    engine = MockDecisionEngine() if args.engine == "mock" else None
+    engine = build_decision_engine(
+        {
+            "kind": args.engine,
+            "command": args.engine_command,
+            "timeout_seconds": args.engine_timeout,
+            "actor": args.actor,
+        },
+        allow_external=True,
+    )
     source = ReplayEventSource(args.path)
     records = run_source_to_dicts(
         source,

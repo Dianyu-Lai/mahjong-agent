@@ -2,7 +2,18 @@ export type CreateSessionResponse = {
   session_id: string
   actor: number
   engine: string
+  engine_info?: Record<string, any>
 }
+
+export type EngineKind = "mock" | "none" | "mjai-process" | "mortal"
+
+export type EngineConfigRequest =
+  | EngineKind
+  | {
+      kind: EngineKind
+      command?: string[]
+      timeout_seconds?: number
+    }
 
 export type WebSocketMessage = {
   type: string
@@ -40,7 +51,7 @@ export async function healthCheck(baseUrl: string): Promise<any> {
 export async function createSession(
   baseUrl: string,
   actor: number,
-  engine: "mock" | "none",
+  engine: EngineConfigRequest,
 ): Promise<CreateSessionResponse> {
   return requestJson(url(baseUrl, "/sessions"), {
     method: "POST",

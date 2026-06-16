@@ -7,6 +7,16 @@ from mahjong_agent.engines.base import (
     decision_candidate_to_dict,
     engine_decision_to_dict,
 )
+from mahjong_agent.engines.config import (
+    EXTERNAL_ENGINE_ENV,
+    EngineConfigError,
+    EngineKind,
+    EngineRuntimeConfig,
+    build_decision_engine,
+    engine_config_summary,
+    external_engines_allowed_from_env,
+    normalize_engine_config,
+)
 from mahjong_agent.engines.mjai_process import (
     MjaiBotDecisionEngine,
     MjaiBotProcess,
@@ -31,6 +41,10 @@ __all__ = [
     "DecisionCandidate",
     "DecisionEngine",
     "EngineDecision",
+    "EXTERNAL_ENGINE_ENV",
+    "EngineConfigError",
+    "EngineKind",
+    "EngineRuntimeConfig",
     "MjaiBotDecisionEngine",
     "MjaiBotProcess",
     "MjaiProcessConfig",
@@ -43,10 +57,14 @@ __all__ = [
     "MortalProtocolError",
     "MortalRequest",
     "MortalResponse",
+    "build_decision_engine",
     "build_mortal_request",
     "decision_candidate_to_dict",
+    "engine_config_summary",
     "engine_decision_to_dict",
+    "external_engines_allowed_from_env",
     "mjai_reaction_to_engine_decision",
+    "normalize_engine_config",
     "parse_engine_decision",
     "parse_mortal_response",
 ]

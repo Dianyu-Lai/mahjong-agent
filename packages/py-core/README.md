@@ -191,6 +191,10 @@ The `engines/` package defines common decision engine structures:
 `MockDecisionEngine` returns deterministic discard candidates from the current
 hand and is intended for tests and replay plumbing.
 
+`engines/config.py` centralizes runtime engine selection. Supported engine
+kinds are `none`, `mock`, `mjai-process`, and `mortal`. `mock` remains the safe
+default for API sessions and debug CLIs; `none` disables engine decisions.
+
 `MortalClient` remains behind the same `DecisionEngine` boundary. The M11
 protocol spike adds `mortal_protocol.py`, which defines the current assumed
 adapter contract, builds a request from `TableState` plus optional mjai event
@@ -211,6 +215,17 @@ Real Mortal execution is still user-configured and not production-enabled.
 `MockDecisionEngine` remains the default working engine. The subprocess adapter
 does not vendor Akagi or Mortal code and does not introduce live capture,
 platform adapters, scoring, or yaku validation.
+
+External subprocess engines are local/debug-only. CLI entry points can run them
+when the user passes an explicit `--engine-command`. FastAPI session creation
+rejects `mjai-process` and `mortal` unless the backend process is started with:
+
+```bash
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.api.app
+```
+
+Real Mortal binaries, wrappers, and model files remain user-provided and are
+not required by tests.
 
 ## RealtimeAgent
 

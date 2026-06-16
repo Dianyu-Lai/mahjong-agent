@@ -4,8 +4,7 @@ import argparse
 import json
 
 from mahjong_agent.agent.realtime_agent import RealtimeAgent
-from mahjong_agent.engines.base import DecisionEngine
-from mahjong_agent.engines.mock_engine import MockDecisionEngine
+from mahjong_agent.engines.config import build_decision_engine
 from mahjong_agent.replay.runner import load_mjai_jsonl
 from mahjong_agent.services.session_service import (
     run_session_events,
@@ -21,9 +20,20 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--actor", type=int, default=0, help="Seat index to analyze.")
     parser.add_argument(
         "--engine",
-        choices=("mock", "none"),
+        choices=("mock", "none", "mjai-process", "mortal"),
         default="mock",
         help="Decision engine to coordinate with the agent.",
+    )
+    parser.add_argument(
+        "--engine-command",
+        default=None,
+        help="Local subprocess command for mjai-process or mortal engines.",
+    )
+    parser.add_argument(
+        "--engine-timeout",
+        type=float,
+        default=5.0,
+        help="Subprocess timeout in seconds for external engines.",
     )
     parser.add_argument(
         "--no-validate",
@@ -33,7 +43,15 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     events = load_mjai_jsonl(args.path)
-    agent = RealtimeAgent(engine=_engine_from_name(args.engine))
+    engine_config = {
+        "kind": args.engine,
+        "command": args.engine_command,
+        "timeout_seconds": args.engine_timeout,
+        "actor": args.actor,
+    }
+    agent = RealtimeAgent(
+        engine=build_decision_engine(engine_config, allow_external=True)
+    )
     records = [
         session_step_result_to_dict(result)
         for result in run_session_events(
@@ -45,15 +63,6 @@ def main(argv: list[str] | None = None) -> int:
     ]
     print(json.dumps(records, ensure_ascii=False, indent=2))
     return 0
-
-
-def _engine_from_name(name: str) -> DecisionEngine | None:
-    if name == "mock":
-        return MockDecisionEngine()
-    if name == "none":
-        return None
-    raise ValueError(f"Unsupported engine: {name}")
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

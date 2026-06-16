@@ -1,11 +1,15 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 from uuid import uuid4
 
 from mahjong_agent.agent.realtime_agent import RealtimeAgent
-from mahjong_agent.engines.base import DecisionEngine
-from mahjong_agent.engines.mock_engine import MockDecisionEngine
+from mahjong_agent.engines.config import (
+    EngineRuntimeConfig,
+    build_decision_engine,
+    normalize_engine_config,
+)
 from mahjong_agent.services.session_service import (
     MahjongSession,
     session_step_result_to_dict,
@@ -21,6 +25,7 @@ class SessionMetadata:
     session_id: str
     actor: int
     engine: str
+    engine_info: dict[str, Any]
 
 
 @dataclass(slots=True)
@@ -44,17 +49,24 @@ class SessionManager:
         self._metadata: dict[str, SessionMetadata] = {}
         self._replays: dict[str, ReplayPlayback] = {}
 
-    def create_session(self, *, actor: int = 0, engine: str = "mock") -> str:
+    def create_session(
+        self,
+        *,
+        actor: int = 0,
+        engine: str | dict[str, Any] | EngineRuntimeConfig = "mock",
+    ) -> str:
+        engine_config = normalize_engine_config(engine)
         session_id = str(uuid4())
         session = MahjongSession(
             actor=actor,
-            agent=RealtimeAgent(engine=_engine_from_name(engine)),
+            agent=RealtimeAgent(engine=build_decision_engine(engine_config)),
         )
         self._sessions[session_id] = session
         self._metadata[session_id] = SessionMetadata(
             session_id=session_id,
             actor=actor,
-            engine=engine,
+            engine=engine_config.kind,
+            engine_info=engine_config.summary(),
         )
         return session_id
 
@@ -126,6 +138,7 @@ class SessionManager:
         metadata = self._metadata[session_id]
         return {
             **self._metadata_to_dict(metadata),
+            "engine_info": dict(metadata.engine_info),
             "snapshot": session.snapshot(),
             "view": {
                 "table": table_state_to_view(session.table, actor=session.actor),
@@ -145,11 +158,3 @@ class SessionManager:
             "actor": metadata.actor,
             "engine": metadata.engine,
         }
-
-
-def _engine_from_name(name: str) -> DecisionEngine | None:
-    if name == "mock":
-        return MockDecisionEngine()
-    if name == "none":
-        return None
-    raise ValueError(f"Unsupported engine: {name}")

@@ -36,14 +36,16 @@ def create_app() -> FastAPI:
         try:
             session_id = manager.create_session(
                 actor=request.actor,
-                engine=request.engine,
+                engine=request.engine_config(),
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        session_data = manager.describe_session(session_id)
         return {
             "session_id": session_id,
             "actor": request.actor,
-            "engine": request.engine,
+            "engine": session_data["engine"],
+            "engine_info": session_data["engine_info"],
         }
 
     @app.get("/sessions")

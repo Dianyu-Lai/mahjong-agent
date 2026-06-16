@@ -13,6 +13,8 @@ import {
   resetReplay,
   sessionWebSocketUrl,
   type CreateSessionResponse,
+  type EngineConfigRequest,
+  type EngineKind,
   type WebSocketMessage,
 } from "./api"
 
@@ -33,14 +35,14 @@ const defaultEvent = `{
   "dora_marker": "4m"
 }`
 
-type EngineName = "mock" | "none"
-
 type AnyRecord = Record<string, any>
 
 export function App() {
   const [baseUrl, setBaseUrl] = useState("http://127.0.0.1:8000")
   const [actor, setActor] = useState(0)
-  const [engine, setEngine] = useState<EngineName>("mock")
+  const [engine, setEngine] = useState<EngineKind>("mock")
+  const [engineCommand, setEngineCommand] = useState("")
+  const [engineTimeout, setEngineTimeout] = useState(1)
   const [session, setSession] = useState<CreateSessionResponse | null>(null)
   const [eventJson, setEventJson] = useState(defaultEvent)
   const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
@@ -86,9 +88,21 @@ export function App() {
   }
 
   async function handleCreateSession() {
-    const data = await run(() => createSession(baseUrl, actor, engine))
+    const data = await run(() => createSession(baseUrl, actor, buildEngineConfig()))
     if (data) {
       setSession(data as CreateSessionResponse)
+    }
+  }
+
+  function buildEngineConfig(): EngineConfigRequest {
+    if (!isProcessEngine(engine)) {
+      return engine
+    }
+    const command = engineCommand.trim().split(/\s+/).filter(Boolean)
+    return {
+      kind: engine,
+      command,
+      timeout_seconds: engineTimeout,
     }
   }
 
@@ -220,11 +234,35 @@ export function App() {
           </label>
           <label>
             Engine
-            <select value={engine} onChange={(event) => setEngine(event.target.value as EngineName)}>
+            <select value={engine} onChange={(event) => setEngine(event.target.value as EngineKind)}>
               <option value="mock">mock</option>
               <option value="none">none</option>
+              <option value="mjai-process">mjai-process</option>
+              <option value="mortal">mortal</option>
             </select>
           </label>
+          {isProcessEngine(engine) ? (
+            <>
+              <label>
+                Command
+                <input
+                  value={engineCommand}
+                  onChange={(event) => setEngineCommand(event.target.value)}
+                  placeholder="python tests/fixtures/mjai_bots/discard_bot.py"
+                />
+              </label>
+              <label>
+                Timeout
+                <input
+                  min="0.1"
+                  step="0.1"
+                  type="number"
+                  value={engineTimeout}
+                  onChange={(event) => setEngineTimeout(Number(event.target.value))}
+                />
+              </label>
+            </>
+          ) : null}
           <button onClick={handleCreateSession}>Create session</button>
         </div>
 
@@ -239,7 +277,7 @@ export function App() {
           </div>
           <div>
             <dt>Engine</dt>
-            <dd>{session?.engine ?? "-"}</dd>
+            <dd>{formatEngine(session)}</dd>
           </div>
         </dl>
 
@@ -454,6 +492,18 @@ function getView(result: unknown): AnyRecord | null {
     }
   }
   return null
+}
+
+function isProcessEngine(engine: EngineKind): boolean {
+  return engine === "mjai-process" || engine === "mortal"
+}
+
+function formatEngine(session: CreateSessionResponse | null): string {
+  if (!session) {
+    return "-"
+  }
+  const configured = session.engine_info?.configured
+  return configured === undefined ? session.engine : `${session.engine} configured=${configured}`
 }
 
 function getActorPlayer(table: AnyRecord | undefined): AnyRecord | null {
