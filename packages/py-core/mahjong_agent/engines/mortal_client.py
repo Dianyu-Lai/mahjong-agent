@@ -8,6 +8,7 @@ from mahjong_agent.engines.mjai_process import (
     MjaiBotDecisionEngine,
     MjaiProcessConfig,
     MjaiProcessError,
+    MjaiProcessLifecycle,
 )
 from mahjong_agent.engines.mortal_protocol import (
     build_mortal_request,
@@ -33,12 +34,15 @@ class MortalClient:
         env: dict[str, str] | None = None,
         actor: int | None = None,
         timeout_seconds: float = 10.0,
+        lifecycle: MjaiProcessLifecycle = "one-shot",
     ):
         self.command = tuple(command)
         self.cwd = Path(cwd) if cwd is not None else None
         self.env = dict(env) if env is not None else None
         self.actor = actor
         self.timeout_seconds = timeout_seconds
+        self.lifecycle = lifecycle
+        self._persistent_engine: MjaiBotDecisionEngine | None = None
 
     def build_input(self, table: TableState, actor: int) -> dict:
         request = build_mortal_request(table, actor)
@@ -79,16 +83,7 @@ class MortalClient:
                 "Real Mortal protocol adaptation will be implemented later."
             )
 
-        engine = MjaiBotDecisionEngine(
-            MjaiProcessConfig(
-                command=self.command,
-                cwd=self.cwd,
-                env=self.env,
-                actor=self.actor if self.actor is not None else actor,
-                timeout_seconds=self.timeout_seconds,
-            ),
-            source="mortal",
-        )
+        engine = self._engine_for_actor(actor)
         try:
             return engine.predict_with_events(
                 table,
@@ -97,3 +92,36 @@ class MortalClient:
             )
         except MjaiProcessError as exc:
             raise MortalClientError(exc.code, exc.message) from exc
+
+    def close(self) -> None:
+        if self._persistent_engine is not None:
+            self._persistent_engine.close()
+            self._persistent_engine = None
+
+    def status_summary(self) -> dict:
+        if self._persistent_engine is not None:
+            return self._persistent_engine.status_summary()
+        return {
+            "lifecycle": self.lifecycle,
+            "configured": bool(self.command),
+            "status": "not_started" if self.command else "unavailable",
+        }
+
+    def _engine_for_actor(self, actor: int) -> MjaiBotDecisionEngine:
+        if self.lifecycle == "persistent" and self._persistent_engine is not None:
+            return self._persistent_engine
+
+        engine = MjaiBotDecisionEngine(
+            MjaiProcessConfig(
+                command=self.command,
+                cwd=self.cwd,
+                env=self.env,
+                actor=self.actor if self.actor is not None else actor,
+                timeout_seconds=self.timeout_seconds,
+                lifecycle=self.lifecycle,
+            ),
+            source="mortal",
+        )
+        if self.lifecycle == "persistent":
+            self._persistent_engine = engine
+        return engine

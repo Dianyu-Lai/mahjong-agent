@@ -206,10 +206,19 @@ history, parses Mortal-like response payloads, maps actions into
 M12 adds `mjai_process.py`, an optional Akagi-style mjai bot subprocess adapter.
 It sends a newline-terminated JSON array of mjai events to a configured bot
 process, reads one newline-terminated JSON reaction from stdout, keeps stderr as
-diagnostics, and maps the reaction into `EngineDecision`. The first
-implementation is one-shot per decision for simple lifecycle and testability;
-future persistent bot lifecycles can stay behind the same `DecisionEngine`
-boundary.
+diagnostics, and maps the reaction into `EngineDecision`.
+
+M14 adds an explicit process lifecycle mode:
+
+* `one-shot` starts a subprocess for each decision and remains the default.
+* `persistent` keeps one local subprocess alive per session, sends one mjai
+  event-history batch per decision, and closes the process on session
+  reset/delete.
+
+CLI tools accept `--engine-lifecycle one-shot|persistent`. API session creation
+accepts `"lifecycle": "one-shot"` or `"persistent"` in process-style engine
+config. Persistent mode is still local/debug-only and remains behind the same
+`DecisionEngine` boundary.
 
 Real Mortal execution is still user-configured and not production-enabled.
 `MockDecisionEngine` remains the default working engine. The subprocess adapter
@@ -240,6 +249,8 @@ action, and returns structured output with a short deterministic explanation.
 keeps event history, validates state after each event, and runs `RealtimeAgent`
 when the configured actor's hand is available. It is the reusable runtime core
 that future realtime transports, desktop UI, and replay tools can share.
+Session reset/delete calls the optional engine `close()` hook so persistent
+debug subprocesses are shut down before a clean lifecycle starts again.
 
 ## FastAPI backend
 

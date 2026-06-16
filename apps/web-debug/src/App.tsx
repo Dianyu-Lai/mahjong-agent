@@ -15,6 +15,7 @@ import {
   type CreateSessionResponse,
   type EngineConfigRequest,
   type EngineKind,
+  type EngineLifecycle,
   type WebSocketMessage,
 } from "./api"
 
@@ -43,6 +44,7 @@ export function App() {
   const [engine, setEngine] = useState<EngineKind>("mock")
   const [engineCommand, setEngineCommand] = useState("")
   const [engineTimeout, setEngineTimeout] = useState(1)
+  const [engineLifecycle, setEngineLifecycle] = useState<EngineLifecycle>("one-shot")
   const [session, setSession] = useState<CreateSessionResponse | null>(null)
   const [eventJson, setEventJson] = useState(defaultEvent)
   const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
@@ -103,6 +105,7 @@ export function App() {
       kind: engine,
       command,
       timeout_seconds: engineTimeout,
+      lifecycle: engineLifecycle,
     }
   }
 
@@ -260,6 +263,16 @@ export function App() {
                   value={engineTimeout}
                   onChange={(event) => setEngineTimeout(Number(event.target.value))}
                 />
+              </label>
+              <label>
+                Lifecycle
+                <select
+                  value={engineLifecycle}
+                  onChange={(event) => setEngineLifecycle(event.target.value as EngineLifecycle)}
+                >
+                  <option value="one-shot">one-shot</option>
+                  <option value="persistent">persistent</option>
+                </select>
               </label>
             </>
           ) : null}
@@ -503,7 +516,19 @@ function formatEngine(session: CreateSessionResponse | null): string {
     return "-"
   }
   const configured = session.engine_info?.configured
-  return configured === undefined ? session.engine : `${session.engine} configured=${configured}`
+  const lifecycle = session.engine_info?.lifecycle
+  const status = session.engine_info?.status
+  const parts = [`${session.engine}`]
+  if (configured !== undefined) {
+    parts.push(`configured=${configured}`)
+  }
+  if (lifecycle) {
+    parts.push(`lifecycle=${lifecycle}`)
+  }
+  if (status) {
+    parts.push(`status=${status}`)
+  }
+  return parts.join(" ")
 }
 
 function getActorPlayer(table: AnyRecord | undefined): AnyRecord | null {

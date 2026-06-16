@@ -36,6 +36,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Subprocess timeout in seconds for external engines.",
     )
     parser.add_argument(
+        "--engine-lifecycle",
+        choices=("one-shot", "persistent"),
+        default="one-shot",
+        help="Subprocess lifecycle for mjai-process or mortal engines.",
+    )
+    parser.add_argument(
         "--no-validate",
         action="store_true",
         help="Skip validation after each event.",
@@ -47,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
         "kind": args.engine,
         "command": args.engine_command,
         "timeout_seconds": args.engine_timeout,
+        "lifecycle": args.engine_lifecycle,
         "actor": args.actor,
     }
     agent = RealtimeAgent(

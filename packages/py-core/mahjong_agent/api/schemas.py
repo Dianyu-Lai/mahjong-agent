@@ -10,6 +10,7 @@ class EngineConfigRequest(BaseModel):
     env: dict[str, str] | None = None
     actor: int | None = None
     timeout_seconds: float = 5.0
+    lifecycle: str = "one-shot"
 
 
 class CreateSessionRequest(BaseModel):

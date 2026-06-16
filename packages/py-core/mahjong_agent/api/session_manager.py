@@ -82,8 +82,10 @@ class SessionManager:
         return self._snapshot_with_metadata(session_id)
 
     def delete_session(self, session_id: str) -> bool:
-        existed = session_id in self._sessions
-        self._sessions.pop(session_id, None)
+        session = self._sessions.pop(session_id, None)
+        existed = session is not None
+        if session is not None:
+            session.close()
         self._metadata.pop(session_id, None)
         self._replays.pop(session_id, None)
         return existed
@@ -138,7 +140,7 @@ class SessionManager:
         metadata = self._metadata[session_id]
         return {
             **self._metadata_to_dict(metadata),
-            "engine_info": dict(metadata.engine_info),
+            "engine_info": self._engine_info(metadata, session),
             "snapshot": session.snapshot(),
             "view": {
                 "table": table_state_to_view(session.table, actor=session.actor),
@@ -158,3 +160,9 @@ class SessionManager:
             "actor": metadata.actor,
             "engine": metadata.engine,
         }
+
+    @staticmethod
+    def _engine_info(metadata: SessionMetadata, session: MahjongSession) -> dict:
+        data = dict(metadata.engine_info)
+        data.update(session.engine_status())
+        return data

@@ -6,6 +6,7 @@ export type CreateSessionResponse = {
 }
 
 export type EngineKind = "mock" | "none" | "mjai-process" | "mortal"
+export type EngineLifecycle = "one-shot" | "persistent"
 
 export type EngineConfigRequest =
   | EngineKind
@@ -13,6 +14,7 @@ export type EngineConfigRequest =
       kind: EngineKind
       command?: string[]
       timeout_seconds?: number
+      lifecycle?: EngineLifecycle
     }
 
 export type WebSocketMessage = {

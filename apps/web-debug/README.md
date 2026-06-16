@@ -33,15 +33,18 @@ the latest `SessionStepResult` JSON response.
 
 Session creation includes debug engine selection for `mock`, `none`,
 `mjai-process`, and `mortal`. `mock` is the safe default. Process-style engines
-require a local command and are only accepted by the backend when it is started
-with:
+require a local command and can choose a `one-shot` or `persistent` lifecycle.
+Persistent mode keeps one local mjai subprocess alive for the session and the
+backend closes it on reset/delete. Process-style engines are only accepted by
+the backend when it is started with:
 
 ```bash
 MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.api.app
 ```
 
 External engines are local/debug-only and do not enable live capture or any
-platform adapter. Real Mortal binaries and model files remain user-provided.
+platform adapter. Real Mortal binaries and model files remain user-provided and
+are not required for tests.
 
 It also shows a small readable view model panel for round info, hands, dora,
 discards, shanten, waits, ukeire, recommendation, and explanation. The raw JSON

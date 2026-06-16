@@ -5,6 +5,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from mahjong_agent.api.app import create_app
+from mahjong_agent.api.session_manager import SessionManager
 from mahjong_agent.engines.config import (
     EXTERNAL_ENGINE_ENV,
     EngineConfigError,
@@ -82,6 +83,20 @@ def test_engine_config_factory_creates_mjai_process_engine() -> None:
     assert isinstance(engine, MjaiBotDecisionEngine)
 
 
+def test_engine_config_factory_creates_persistent_mjai_process_engine() -> None:
+    engine = build_decision_engine(
+        {
+            "kind": "mjai-process",
+            "command": bot_command("persistent_discard_bot.py"),
+            "lifecycle": "persistent",
+        },
+        allow_external=True,
+    )
+
+    assert isinstance(engine, MjaiBotDecisionEngine)
+    assert engine.status_summary()["lifecycle"] == "persistent"
+
+
 def test_mortal_config_creates_mortal_client_when_enabled() -> None:
     engine = build_decision_engine(
         {"kind": "mortal", "command": bot_command("discard_bot.py")},
@@ -99,6 +114,18 @@ def test_process_engine_missing_command_is_clear_config_error() -> None:
 def test_invalid_engine_kind_is_clear_config_error() -> None:
     with pytest.raises(EngineConfigError, match="Unsupported engine kind"):
         build_decision_engine({"kind": "not-real"})
+
+
+def test_invalid_engine_lifecycle_is_clear_config_error() -> None:
+    with pytest.raises(EngineConfigError, match="Unsupported engine lifecycle"):
+        build_decision_engine(
+            {
+                "kind": "mjai-process",
+                "command": bot_command("discard_bot.py"),
+                "lifecycle": "forever",
+            },
+            allow_external=True,
+        )
 
 
 def test_normalize_engine_config_accepts_command_string() -> None:
@@ -159,6 +186,27 @@ def test_api_rejects_external_engine_without_env(monkeypatch: pytest.MonkeyPatch
     assert EXTERNAL_ENGINE_ENV in response.json()["detail"]
 
 
+def test_api_rejects_persistent_external_engine_without_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv(EXTERNAL_ENGINE_ENV, raising=False)
+
+    response = api_client().post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": {
+                "kind": "mjai-process",
+                "command": bot_command("persistent_discard_bot.py"),
+                "lifecycle": "persistent",
+            },
+        },
+    )
+
+    assert response.status_code == 400
+    assert EXTERNAL_ENGINE_ENV in response.json()["detail"]
+
+
 def test_api_accepts_external_engine_when_env_enabled(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -181,6 +229,7 @@ def test_api_accepts_external_engine_when_env_enabled(
     assert data["engine"] == "mjai-process"
     assert data["engine_info"]["kind"] == "mjai-process"
     assert data["engine_info"]["configured"] is True
+    assert data["engine_info"]["lifecycle"] == "one-shot"
 
 
 def test_api_external_engine_session_calls_fake_bot(
@@ -205,6 +254,60 @@ def test_api_external_engine_session_calls_fake_bot(
     data = response.json()
     assert response.status_code == 200
     assert data["agent_analysis"]["engine_decision"]["candidates"][0]["tile"] == "5m"
+
+
+def test_api_accepts_persistent_external_engine_when_env_enabled(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(EXTERNAL_ENGINE_ENV, "1")
+    api = api_client()
+    session_id = api.post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": {
+                "kind": "mjai-process",
+                "command": bot_command("persistent_counting_bot.py"),
+                "timeout_seconds": 1.0,
+                "lifecycle": "persistent",
+            },
+        },
+    ).json()["session_id"]
+
+    first = api.post(f"/sessions/{session_id}/events", json=start_kyoku_payload()).json()
+    second = api.post(
+        f"/sessions/{session_id}/events",
+        json={"event": {"type": "tsumo", "actor": 0, "pai": "6m"}},
+    ).json()
+    snapshot = api.get(f"/sessions/{session_id}").json()
+
+    assert first["agent_analysis"]["engine_decision"]["raw"]["reaction"]["count"] == 1
+    assert second["agent_analysis"]["engine_decision"]["raw"]["reaction"]["count"] == 2
+    assert snapshot["engine_info"]["lifecycle"] == "persistent"
+    assert snapshot["engine_info"]["status"] == "running"
+
+
+def test_session_manager_delete_closes_persistent_engine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(EXTERNAL_ENGINE_ENV, "1")
+    manager = SessionManager()
+    session_id = manager.create_session(
+        actor=0,
+        engine={
+            "kind": "mjai-process",
+            "command": bot_command("persistent_counting_bot.py"),
+            "timeout_seconds": 1.0,
+            "lifecycle": "persistent",
+        },
+    )
+    session = manager.get_session(session_id)
+    session.apply_raw_event(start_kyoku_payload()["event"])
+
+    deleted = manager.delete_session(session_id)
+
+    assert deleted is True
+    assert session.engine_status()["status"] == "closed"
 
 
 def test_websocket_remains_compatible_with_configured_engine(
@@ -233,6 +336,36 @@ def test_websocket_remains_compatible_with_configured_engine(
     assert response.status_code == 200
     assert pushed["type"] == "session_step"
     assert pushed["data"]["agent_analysis"]["engine_decision"]["candidates"][0]["tile"] == "5m"
+
+
+def test_websocket_remains_compatible_with_persistent_engine(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(EXTERNAL_ENGINE_ENV, "1")
+    api = api_client()
+    session_id = api.post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": {
+                "kind": "mjai-process",
+                "command": bot_command("persistent_counting_bot.py"),
+                "timeout_seconds": 1.0,
+                "lifecycle": "persistent",
+            },
+        },
+    ).json()["session_id"]
+
+    with api.websocket_connect(f"/sessions/{session_id}/ws") as websocket:
+        snapshot = websocket.receive_json()
+        response = api.post(f"/sessions/{session_id}/events", json=start_kyoku_payload())
+        pushed = websocket.receive_json()
+
+    assert snapshot["type"] == "session_snapshot"
+    assert snapshot["data"]["engine_info"]["lifecycle"] == "persistent"
+    assert response.status_code == 200
+    assert pushed["type"] == "session_step"
+    assert pushed["data"]["agent_analysis"]["engine_decision"]["raw"]["reaction"]["count"] == 1
 
 
 def test_mock_engine_behavior_remains_unchanged() -> None:

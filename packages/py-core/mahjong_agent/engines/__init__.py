@@ -20,9 +20,11 @@ from mahjong_agent.engines.config import (
 from mahjong_agent.engines.mjai_process import (
     MjaiBotDecisionEngine,
     MjaiBotProcess,
+    MjaiProcessLifecycle,
     MjaiProcessConfig,
     MjaiProcessError,
     MjaiProcessResult,
+    PersistentMjaiBotProcess,
     mjai_reaction_to_engine_decision,
 )
 from mahjong_agent.engines.mock_engine import MockDecisionEngine
@@ -49,10 +51,12 @@ __all__ = [
     "MjaiBotProcess",
     "MjaiProcessConfig",
     "MjaiProcessError",
+    "MjaiProcessLifecycle",
     "MjaiProcessResult",
     "MockDecisionEngine",
     "MortalClient",
     "MortalClientError",
+    "PersistentMjaiBotProcess",
     "MortalAction",
     "MortalProtocolError",
     "MortalRequest",

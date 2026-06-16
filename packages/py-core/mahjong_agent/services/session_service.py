@@ -88,9 +88,16 @@ class MahjongSession:
         return self.apply_event(MjaiEvent.from_dict(raw))
 
     def reset(self) -> None:
+        self.close()
         self.table = TableState()
         self.event_index = 0
         self.event_history = []
+
+    def close(self) -> None:
+        self.agent.close()
+
+    def engine_status(self) -> dict:
+        return self.agent.engine_status()
 
     def snapshot(self) -> dict:
         return {
@@ -142,7 +149,10 @@ def run_session_events(
     validate: bool = True,
 ) -> list[SessionStepResult]:
     session = MahjongSession(actor=actor, agent=agent, validate=validate)
-    return [session.apply_event(event) for event in events]
+    try:
+        return [session.apply_event(event) for event in events]
+    finally:
+        session.close()
 
 
 def session_step_result_to_dict(result: SessionStepResult) -> dict:

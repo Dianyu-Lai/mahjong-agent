@@ -143,6 +143,14 @@ engine kinds are `none`, `mock`, `mjai-process`, and `mortal`. External
 subprocess engines remain local/debug-only; FastAPI requires
 `MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1` before accepting them.
 
+M14 adds an optional session-scoped persistent lifecycle for `mjai-process`
+style engines. One-shot remains the default. Persistent mode is selected with
+`lifecycle="persistent"`, starts the local subprocess lazily on first
+prediction, sends one mjai JSON array line per decision, reads one JSON reaction
+line, and is closed on session reset/delete. This is still a debug engine
+boundary, not production Mortal inference, live capture, scoring, or yaku
+validation.
+
 ### Future Realtime Flow
 
 ```text
@@ -238,7 +246,7 @@ Responsible for:
 
 * Mortal subprocess wrapper
 * Mortal protocol request/response adapter
-* mjai bot process lifecycle adapter
+* mjai bot one-shot and persistent process lifecycle adapters
 * runtime engine configuration
 * mjai-reviewer wrapper
 * external AI or review tools
@@ -320,7 +328,6 @@ The current project is still in the local backend/debug stage.
 Not yet implemented:
 
 * production Mortal integration
-* persistent mjai bot lifecycle
 * realtime platform adapter
 * product UI
 * Tauri desktop app

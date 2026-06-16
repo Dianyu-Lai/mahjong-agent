@@ -66,6 +66,17 @@ class RealtimeAgent:
             explanation=explanation,
         )
 
+    def close(self) -> None:
+        close = getattr(self.engine, "close", None)
+        if callable(close):
+            close()
+
+    def engine_status(self) -> dict[str, Any]:
+        status_summary = getattr(self.engine, "status_summary", None)
+        if callable(status_summary):
+            return status_summary()
+        return {}
+
 
 def agent_analysis_to_dict(result: AgentAnalysisResult) -> dict:
     return {

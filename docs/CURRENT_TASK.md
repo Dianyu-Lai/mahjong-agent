@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M14_persistent_mjai_process_lifecycle.md
+docs/tasks/M15_external_engine_decision_guardrails.md
 
 Codex should read this file and implement it only.
 

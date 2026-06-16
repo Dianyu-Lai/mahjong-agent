@@ -8,7 +8,12 @@ from pathlib import Path
 from typing import Any, Literal
 
 from mahjong_agent.engines.base import DecisionEngine
-from mahjong_agent.engines.mjai_process import MjaiBotDecisionEngine, MjaiProcessConfig
+from mahjong_agent.engines.mjai_process import (
+    MjaiBotDecisionEngine,
+    MjaiProcessConfig,
+    MjaiProcessLifecycle,
+    SUPPORTED_MJAI_PROCESS_LIFECYCLES,
+)
 from mahjong_agent.engines.mock_engine import MockDecisionEngine
 from mahjong_agent.engines.mortal_client import MortalClient
 
@@ -31,6 +36,7 @@ class EngineRuntimeConfig:
     env: dict[str, str] | None = None
     actor: int | None = None
     timeout_seconds: float = 5.0
+    lifecycle: MjaiProcessLifecycle = "one-shot"
 
     def summary(self) -> dict[str, Any]:
         data: dict[str, Any] = {"kind": self.kind}
@@ -39,6 +45,8 @@ class EngineRuntimeConfig:
                 {
                     "configured": bool(self.command),
                     "timeout_seconds": self.timeout_seconds,
+                    "lifecycle": self.lifecycle,
+                    "status": "not_started",
                 }
             )
         return data
@@ -68,6 +76,7 @@ def normalize_engine_config(
         env=_optional_env(raw.get("env")),
         actor=_optional_int(raw.get("actor"), "actor"),
         timeout_seconds=_timeout(raw.get("timeout_seconds", 5.0)),
+        lifecycle=_lifecycle(raw),
     )
 
 
@@ -99,6 +108,7 @@ def build_decision_engine(
                 env=runtime.env,
                 actor=runtime.actor,
                 timeout_seconds=runtime.timeout_seconds,
+                lifecycle=runtime.lifecycle,
             )
         )
     if runtime.kind == "mortal":
@@ -108,6 +118,7 @@ def build_decision_engine(
             env=runtime.env,
             actor=runtime.actor,
             timeout_seconds=runtime.timeout_seconds,
+            lifecycle=runtime.lifecycle,
         )
 
     raise EngineConfigError(f"Unsupported engine kind: {runtime.kind}")
@@ -185,3 +196,22 @@ def _timeout(value: Any) -> float:
     if timeout <= 0:
         raise EngineConfigError("Engine config 'timeout_seconds' must be positive.")
     return timeout
+
+
+def _lifecycle(raw: Mapping[str, Any]) -> MjaiProcessLifecycle:
+    value = raw.get("lifecycle")
+    if value is None and "persistent" in raw:
+        persistent = raw["persistent"]
+        if not isinstance(persistent, bool):
+            raise EngineConfigError("Engine config 'persistent' must be a boolean.")
+        return "persistent" if persistent else "one-shot"
+    if value is None:
+        return "one-shot"
+    if not isinstance(value, str):
+        raise EngineConfigError("Engine config 'lifecycle' must be a string.")
+    if value not in SUPPORTED_MJAI_PROCESS_LIFECYCLES:
+        allowed = ", ".join(sorted(SUPPORTED_MJAI_PROCESS_LIFECYCLES))
+        raise EngineConfigError(
+            f"Unsupported engine lifecycle: {value}. Expected one of: {allowed}."
+        )
+    return value

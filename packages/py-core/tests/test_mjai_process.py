@@ -9,6 +9,7 @@ from mahjong_agent.engines.mjai_process import (
     MjaiBotProcess,
     MjaiProcessConfig,
     MjaiProcessError,
+    PersistentMjaiBotProcess,
     mjai_reaction_to_engine_decision,
 )
 from mahjong_agent.engines.mock_engine import MockDecisionEngine
@@ -73,6 +74,22 @@ def process(name: str, *, timeout_seconds: float = 1.0, actor: int = 0) -> MjaiB
     )
 
 
+def persistent_process(
+    name: str,
+    *,
+    timeout_seconds: float = 1.0,
+    actor: int = 0,
+) -> PersistentMjaiBotProcess:
+    return PersistentMjaiBotProcess(
+        MjaiProcessConfig(
+            command=command(name),
+            actor=actor,
+            timeout_seconds=timeout_seconds,
+            lifecycle="persistent",
+        )
+    )
+
+
 def test_mjai_process_returns_successful_reaction() -> None:
     result = process("discard_bot.py", actor=2).send_events(
         [MjaiEvent.from_dict(start_kyoku_raw())]
@@ -81,6 +98,10 @@ def test_mjai_process_returns_successful_reaction() -> None:
     assert result.reaction == {"type": "dahai", "actor": 2, "pai": "5m"}
     assert result.stderr == ""
     assert result.returncode == 0
+
+
+def test_mjai_process_config_defaults_to_one_shot_lifecycle() -> None:
+    assert MjaiProcessConfig(command=command("discard_bot.py")).lifecycle == "one-shot"
 
 
 def test_mjai_process_returns_none_reaction() -> None:
@@ -165,6 +186,125 @@ def test_mjai_bot_decision_engine_uses_session_event_history() -> None:
     assert result.agent_analysis is not None
     assert result.agent_analysis.engine_decision is not None
     assert result.agent_analysis.engine_decision.candidates[0].tile == "5m"
+
+
+def test_persistent_mjai_process_answers_multiple_requests_with_one_process() -> None:
+    bot = persistent_process("persistent_counting_bot.py")
+    try:
+        first = bot.send_events([start_kyoku_raw()])
+        second = bot.send_events(
+            [start_kyoku_raw(), {"type": "tsumo", "actor": 0, "pai": "6m"}]
+        )
+    finally:
+        bot.close()
+
+    assert first.reaction["count"] == 1
+    assert first.reaction["event_count"] == 1
+    assert second.reaction["count"] == 2
+    assert second.reaction["event_count"] == 2
+    assert second.reaction["pid"] == first.reaction["pid"]
+
+
+def test_persistent_mjai_reaction_maps_to_engine_decision() -> None:
+    engine = MjaiBotDecisionEngine(
+        MjaiProcessConfig(
+            command=command("persistent_counting_bot.py"),
+            actor=0,
+            lifecycle="persistent",
+        )
+    )
+    try:
+        session = session_after_start_kyoku(engine=engine)
+        assert session.event_index == 1
+        decision = session.apply_raw_event({"type": "tsumo", "actor": 0, "pai": "6m"})
+    finally:
+        engine.close()
+
+    assert decision.agent_analysis is not None
+    assert decision.agent_analysis.engine_decision is not None
+    assert decision.agent_analysis.engine_decision.candidates[0].tile == "5m"
+    assert decision.agent_analysis.engine_decision.raw["reaction"]["count"] == 2
+
+
+def test_persistent_none_reaction_maps_safely() -> None:
+    engine = MjaiBotDecisionEngine(
+        MjaiProcessConfig(
+            command=command("persistent_none_bot.py"),
+            actor=0,
+            lifecycle="persistent",
+        )
+    )
+    try:
+        session = session_after_start_kyoku(engine=engine)
+        assert session.event_index == 1
+        result = session.apply_raw_event({"type": "tsumo", "actor": 0, "pai": "6m"})
+    finally:
+        engine.close()
+
+    assert result.agent_analysis is not None
+    assert result.agent_analysis.engine_decision is not None
+    assert result.agent_analysis.engine_decision.candidates == []
+
+
+def test_persistent_process_exit_is_clear_error() -> None:
+    bot = persistent_process("persistent_exit_after_one_bot.py")
+    try:
+        bot.send_events([start_kyoku_raw()])
+        with pytest.raises(MjaiProcessError) as exc_info:
+            bot.send_events([start_kyoku_raw()])
+    finally:
+        bot.close()
+
+    assert exc_info.value.code in {"process_exited", "broken_pipe"}
+
+
+def test_persistent_process_timeout_is_clear_error() -> None:
+    bot = persistent_process("persistent_slow_second_response_bot.py", timeout_seconds=0.1)
+    try:
+        bot.send_events([start_kyoku_raw()])
+        with pytest.raises(MjaiProcessError) as exc_info:
+            bot.send_events([start_kyoku_raw()])
+        with pytest.raises(MjaiProcessError) as unavailable_info:
+            bot.send_events([start_kyoku_raw()])
+    finally:
+        bot.close()
+
+    assert exc_info.value.code == "timeout"
+    assert unavailable_info.value.code == "unavailable"
+    assert bot.status_summary()["status"] == "closed"
+
+
+def test_persistent_process_close_is_idempotent() -> None:
+    bot = persistent_process("persistent_counting_bot.py")
+    bot.send_events([start_kyoku_raw()])
+
+    bot.close()
+    bot.close()
+
+    assert bot.status_summary()["status"] == "closed"
+
+
+def test_session_reset_closes_and_restarts_persistent_engine() -> None:
+    engine = MjaiBotDecisionEngine(
+        MjaiProcessConfig(
+            command=command("persistent_counting_bot.py"),
+            actor=0,
+            lifecycle="persistent",
+        )
+    )
+    session = session_after_start_kyoku(engine=engine)
+    first_status = session.engine_status()
+
+    session.reset()
+    reset_status = session.engine_status()
+    result = session.apply_raw_event(start_kyoku_raw())
+    session.close()
+
+    assert first_status["status"] == "running"
+    assert reset_status["status"] == "closed"
+    assert result.agent_analysis is not None
+    assert result.agent_analysis.engine_decision is not None
+    assert result.agent_analysis.engine_decision.raw["reaction"]["count"] == 1
 
 
 def test_mortal_client_default_remains_safe_and_does_not_launch() -> None:
