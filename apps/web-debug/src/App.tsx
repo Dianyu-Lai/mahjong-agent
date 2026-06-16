@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 import {
   applyEvent,
@@ -11,7 +11,9 @@ import {
   nextReplayEvent,
   resetSession,
   resetReplay,
+  sessionWebSocketUrl,
   type CreateSessionResponse,
+  type WebSocketMessage,
 } from "./api"
 
 const defaultEvent = `{
@@ -44,7 +46,21 @@ export function App() {
   const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
   const [replayStatus, setReplayStatus] = useState<AnyRecord | null>(null)
   const [result, setResult] = useState<unknown>(null)
+  const [wsStatus, setWsStatus] = useState("disconnected")
+  const [wsMessage, setWsMessage] = useState<WebSocketMessage | null>(null)
   const [error, setError] = useState("")
+  const wsRef = useRef<WebSocket | null>(null)
+
+  useEffect(() => {
+    return () => {
+      wsRef.current?.close()
+      wsRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    disconnectWebSocket()
+  }, [baseUrl, session?.session_id])
 
   async function run(action: () => Promise<unknown>) {
     setError("")
@@ -100,7 +116,47 @@ export function App() {
     if (data) {
       setSession(null)
       setReplayStatus(null)
+      disconnectWebSocket()
     }
+  }
+
+  function handleConnectWebSocket() {
+    const current = requireSession()
+    disconnectWebSocket()
+
+    const websocket = new WebSocket(sessionWebSocketUrl(baseUrl, current.session_id))
+    wsRef.current = websocket
+    setWsStatus("connecting")
+    setWsMessage(null)
+
+    websocket.onopen = () => {
+      setWsStatus("connected")
+    }
+    websocket.onmessage = (event) => {
+      const message = JSON.parse(event.data) as WebSocketMessage
+      setWsMessage(message)
+      setResult(message)
+      updateReplayStatus(message.data)
+      if (message.type === "session_deleted") {
+        setSession(null)
+        setReplayStatus(null)
+      }
+    }
+    websocket.onerror = () => {
+      setWsStatus("error")
+    }
+    websocket.onclose = () => {
+      if (wsRef.current === websocket) {
+        wsRef.current = null
+      }
+      setWsStatus("disconnected")
+    }
+  }
+
+  function disconnectWebSocket() {
+    wsRef.current?.close()
+    wsRef.current = null
+    setWsStatus("disconnected")
   }
 
   async function handleLoadReplay() {
@@ -193,6 +249,30 @@ export function App() {
           </button>
           <button onClick={handleResetSession}>Reset session</button>
           <button onClick={handleDeleteSession}>Delete session</button>
+        </div>
+      </section>
+
+      <section className="panel">
+        <h2>Realtime WebSocket</h2>
+        <dl className="session-details websocket-details">
+          <div>
+            <dt>Status</dt>
+            <dd>{wsStatus}</dd>
+          </div>
+          <div>
+            <dt>Message</dt>
+            <dd>{wsMessage ? wsMessage.type : "-"}</dd>
+          </div>
+          <div>
+            <dt>Sequence</dt>
+            <dd>{formatValue(wsMessage?.sequence)}</dd>
+          </div>
+        </dl>
+        <div className="actions">
+          <button onClick={handleConnectWebSocket} disabled={!session}>
+            Connect
+          </button>
+          <button onClick={disconnectWebSocket}>Disconnect</button>
         </div>
       </section>
 
@@ -366,6 +446,12 @@ function getView(result: unknown): AnyRecord | null {
   const data = result as AnyRecord
   if (data.view && typeof data.view === "object") {
     return data.view
+  }
+  if (data.data && typeof data.data === "object") {
+    const messageData = data.data as AnyRecord
+    if (messageData.view && typeof messageData.view === "object") {
+      return messageData.view
+    }
   }
   return null
 }

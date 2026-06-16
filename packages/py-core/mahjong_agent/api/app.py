@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from mahjong_agent.api.schemas import (
@@ -10,6 +10,7 @@ from mahjong_agent.api.schemas import (
     ResetSessionRequest,
 )
 from mahjong_agent.api.session_manager import SessionManager
+from mahjong_agent.api.ws import WebSocketManager
 from mahjong_agent.services.session_service import session_step_result_to_dict
 from mahjong_agent.view.session_view import session_step_result_to_view
 
@@ -24,6 +25,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     manager = SessionManager()
+    ws_manager = WebSocketManager()
 
     @app.get("/health")
     def health() -> dict:
@@ -56,7 +58,7 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.post("/sessions/{session_id}/events")
-    def apply_event(session_id: str, request: ApplyEventRequest) -> dict:
+    async def apply_event(session_id: str, request: ApplyEventRequest) -> dict:
         try:
             session = manager.get_session(session_id)
         except KeyError as exc:
@@ -66,50 +68,89 @@ def create_app() -> FastAPI:
             result = session.apply_raw_event(request.event)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        return {
+        response = {
             **session_step_result_to_dict(result),
             "view": session_step_result_to_view(result, table=session.table),
         }
+        await ws_manager.broadcast_update(session_id, "session_step", response)
+        return response
 
     @app.post("/sessions/{session_id}/reset")
-    def reset_session(session_id: str, request: ResetSessionRequest) -> dict:
+    async def reset_session(session_id: str, request: ResetSessionRequest) -> dict:
         _ = request
         try:
-            return manager.reset_session(session_id)
+            response = manager.reset_session(session_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        await ws_manager.broadcast_update(session_id, "session_reset", response)
+        return response
 
     @app.post("/sessions/{session_id}/replay/load")
-    def load_replay(session_id: str, request: ReplayLoadRequest) -> dict:
+    async def load_replay(session_id: str, request: ReplayLoadRequest) -> dict:
         try:
-            return manager.load_replay(session_id, request.path)
+            response = manager.load_replay(session_id, request.path)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         except OSError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await ws_manager.broadcast_update(session_id, "replay_loaded", response)
+        return response
 
     @app.post("/sessions/{session_id}/replay/next")
-    def next_replay_event(session_id: str) -> dict:
+    async def next_replay_event(session_id: str) -> dict:
         try:
-            return manager.apply_next_replay_event(session_id)
+            response = manager.apply_next_replay_event(session_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        message_type = "session_step" if "event_index" in response else "replay_status"
+        await ws_manager.broadcast_update(session_id, message_type, response)
+        return response
 
     @app.post("/sessions/{session_id}/replay/reset")
-    def reset_replay(session_id: str) -> dict:
+    async def reset_replay(session_id: str) -> dict:
         try:
-            return manager.reset_replay(session_id)
+            response = manager.reset_replay(session_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
+        await ws_manager.broadcast_update(session_id, "replay_reset", response)
+        return response
 
     @app.delete("/sessions/{session_id}")
-    def delete_session(session_id: str) -> dict:
+    async def delete_session(session_id: str) -> dict:
         deleted = manager.delete_session(session_id)
         if not deleted:
             raise HTTPException(status_code=404, detail=f"Unknown session: {session_id}")
-        return {"deleted": True}
+        response = {"deleted": True}
+        await ws_manager.broadcast_update(session_id, "session_deleted", response)
+        await ws_manager.close_session(session_id)
+        return response
+
+    @app.websocket("/sessions/{session_id}/ws")
+    async def session_websocket(websocket: WebSocket, session_id: str) -> None:
+        try:
+            snapshot = manager.describe_session(session_id)
+        except KeyError:
+            await websocket.accept()
+            await websocket.send_json(
+                ws_manager.error_message(
+                    session_id,
+                    f"Unknown session: {session_id}",
+                )
+            )
+            await websocket.close(code=1008)
+            return
+
+        await ws_manager.connect(session_id, websocket)
+        await websocket.send_json(ws_manager.snapshot_message(session_id, snapshot))
+        try:
+            while True:
+                message = await websocket.receive_json()
+                if isinstance(message, dict) and message.get("type") == "ping":
+                    await websocket.send_json(ws_manager.keepalive_message(session_id))
+        except WebSocketDisconnect:
+            ws_manager.disconnect(session_id, websocket)
 
     return app
 

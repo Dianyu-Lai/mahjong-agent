@@ -45,3 +45,9 @@ examples/simple_round.jsonl
 
 This uses the backend replay playback API and is still only a debug aid, not a
 final review UI.
+
+The realtime WebSocket section can connect to the selected session at
+`/sessions/{session_id}/ws`. It shows connection status, the latest pushed
+message type and sequence, and updates the readable view from pushed session
+messages. HTTP controls remain the write path; the WebSocket is only a local
+subscription layer, not a live-capture adapter.

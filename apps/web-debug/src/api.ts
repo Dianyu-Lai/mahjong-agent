@@ -4,8 +4,21 @@ export type CreateSessionResponse = {
   engine: string
 }
 
+export type WebSocketMessage = {
+  type: string
+  session_id: string
+  sequence: number
+  data: any
+}
+
 function url(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, "")}${path}`
+}
+
+export function sessionWebSocketUrl(baseUrl: string, sessionId: string): string {
+  return url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/ws`)
+    .replace(/^http:/, "ws:")
+    .replace(/^https:/, "wss:")
 }
 
 async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {

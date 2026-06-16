@@ -42,11 +42,14 @@ agent/
 services/
   application-level orchestration and API-facing logic
 
+api/
+  local FastAPI HTTP and WebSocket transport boundary
+
 sources/
   replay, manual input, live platform adapters
 
 apps/
-  web UI and Tauri desktop app
+  debug web UI and future Tauri desktop app
 ```
 
 ## Current Directory Structure
@@ -134,6 +137,21 @@ platform adapter
   -> RealtimeAgent
   -> UI
 ```
+
+### Local API And WebSocket Flow
+
+```text
+HTTP session/replay mutation
+  -> FastAPI
+  -> MahjongSession
+  -> SessionStepResult / snapshot
+  -> HTTP JSON response
+  -> WebSocket broadcast to session subscribers
+```
+
+The WebSocket layer is a local read-only subscription transport. It observes
+session changes produced by existing HTTP APIs and does not replace mjai event
+ingestion, live capture adapters, or platform-specific sources.
 
 ## Module Boundaries
 
@@ -229,6 +247,16 @@ Responsible for:
 
 Platform-specific code belongs here.
 
+### api
+
+Responsible for:
+
+* local HTTP session and replay endpoints
+* local WebSocket session subscription transport
+* serialized API responses and pushed view-model messages
+
+Must not contain platform-specific live capture logic.
+
 ## Core Design Rules
 
 1. `TableState` must be driven by mjai events.
@@ -266,14 +294,14 @@ storage
 
 ## Current Limitation
 
-The current project is still in the core-engine stage.
+The current project is still in the local backend/debug stage.
 
 Not yet implemented:
 
 * Mortal integration
 * realtime platform adapter
-* UI
-* FastAPI
+* product UI
+* Tauri desktop app
 * scoring
 * yaku validation
 * danger tile analysis

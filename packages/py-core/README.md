@@ -122,6 +122,19 @@ HTTP event
   -> JSON result
 ```
 
+It also exposes a local WebSocket subscription endpoint for pushed session
+updates:
+
+```text
+GET /sessions/{session_id}/ws
+```
+
+HTTP remains the canonical write path. The WebSocket endpoint is read-only for
+session subscribers and broadcasts structured messages with `type`,
+`session_id`, `sequence`, and `data` after successful HTTP event, reset, delete,
+and replay playback mutations. This is a local realtime transport layer only,
+not a live-capture or platform adapter.
+
 The minimal web debug panel in `../../apps/web-debug` can be used to manually
 create sessions and send mjai event JSON to this local backend. It is a
 development aid only, not the final UI.
@@ -149,6 +162,11 @@ POST /sessions/{session_id}/replay/reset
 These endpoints load a local JSONL path, step one event at a time through the
 session runtime, and reset the replay cursor plus session state. They are local
 development helpers only; there is no file upload or database storage.
+
+Sessions can also be observed over the local WebSocket endpoint. On connection,
+the server sends a `session_snapshot` message. Later HTTP writes broadcast
+messages such as `session_step`, `session_reset`, `session_deleted`,
+`replay_loaded`, and `replay_reset` to subscribers for the same session.
 
 ## Rule analysis features
 
