@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M5_session_service.md
+docs/tasks/M6_fastapi_backend.md
 
 Codex should read this file and implement it only.
 

@@ -50,6 +50,20 @@ From this directory:
 python -m mahjong_agent.services.session_cli examples/simple_round.jsonl --actor 0 --engine mock
 ```
 
+## Run the local FastAPI backend
+
+From this directory:
+
+```bash
+python -m mahjong_agent.api.app
+```
+
+Then check the local health endpoint:
+
+```bash
+curl http://127.0.0.1:8000/health
+```
+
 The replay analysis flow is:
 
 ```text
@@ -88,6 +102,16 @@ MjaiEvent
   -> Validator
   -> RealtimeAgent
   -> SessionStepResult
+```
+
+The local backend exposes that runtime over HTTP:
+
+```text
+HTTP event
+  -> FastAPI
+  -> MahjongSession
+  -> RealtimeAgent
+  -> JSON result
 ```
 
 ## Rule analysis features
@@ -131,6 +155,13 @@ keeps event history, validates state after each event, and runs `RealtimeAgent`
 when the configured actor's hand is available. It is the reusable runtime core
 that future realtime transports, desktop UI, and replay tools can share.
 
+## FastAPI backend
+
+The `api/` package provides a local development backend around
+`MahjongSession`. Sessions are stored in memory, can use the mock decision
+engine or no engine, and expose event application through JSON HTTP routes.
+This is a backend boundary for future UI work, not a frontend implementation.
+
 ## Supported mjai events
 
 `TableState.update(event)` currently handles:
@@ -152,9 +183,9 @@ Other parsed mjai events are ignored for now and should not crash state updates.
 ## Current limitations
 
 This package tracks core state and performs basic shape analysis only. It does
-not implement UI, FastAPI, real Mortal protocol integration, real model weights,
-yaku validation, full scoring, danger analysis, live capture, or
-platform-specific adapters.
+not implement UI, Tauri, real Mortal protocol integration, real model weights,
+yaku validation, full scoring, danger analysis, live capture, authentication,
+database-backed sessions, or platform-specific adapters.
 
 The current shanten implementation is focused on closed hand tile counts. It
 does not yet fully account for open melds when calculating shanten.

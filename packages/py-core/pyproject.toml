@@ -3,7 +3,10 @@ name = "mahjong-agent-core"
 version = "0.1.0"
 description = "Core state system for a real-time riichi mahjong assistant."
 requires-python = ">=3.11"
-dependencies = []
+dependencies = [
+    "fastapi",
+    "uvicorn",
+]
 
 [project.optional-dependencies]
 dev = [
