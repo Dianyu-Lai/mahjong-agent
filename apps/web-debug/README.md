@@ -34,3 +34,14 @@ the latest `SessionStepResult` JSON response.
 It also shows a small readable view model panel for round info, hands, dora,
 discards, shanten, waits, ukeire, recommendation, and explanation. The raw JSON
 output remains available for debugging.
+
+The replay playback section can load a local backend-side mjai JSONL path, step
+through events one at a time, and show the same readable view plus raw JSON.
+Default path:
+
+```text
+examples/simple_round.jsonl
+```
+
+This uses the backend replay playback API and is still only a debug aid, not a
+final review UI.

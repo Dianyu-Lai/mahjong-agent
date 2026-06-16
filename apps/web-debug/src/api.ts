@@ -69,3 +69,27 @@ export async function deleteSession(baseUrl: string, sessionId: string): Promise
     method: "DELETE",
   })
 }
+
+export async function loadReplay(
+  baseUrl: string,
+  sessionId: string,
+  path: string,
+): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/replay/load`), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  })
+}
+
+export async function nextReplayEvent(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/replay/next`), {
+    method: "POST",
+  })
+}
+
+export async function resetReplay(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/replay/reset`), {
+    method: "POST",
+  })
+}

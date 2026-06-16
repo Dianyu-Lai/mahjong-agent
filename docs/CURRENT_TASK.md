@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M8_view_model_layer.md
+docs/tasks/M9_event_source_replay_playback.md
 
 Codex should read this file and implement it only.
 

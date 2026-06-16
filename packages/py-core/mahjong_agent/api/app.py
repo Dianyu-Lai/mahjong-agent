@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from mahjong_agent.api.schemas import (
     ApplyEventRequest,
     CreateSessionRequest,
+    ReplayLoadRequest,
     ResetSessionRequest,
 )
 from mahjong_agent.api.session_manager import SessionManager
@@ -75,6 +76,31 @@ def create_app() -> FastAPI:
         _ = request
         try:
             return manager.reset_session(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/sessions/{session_id}/replay/load")
+    def load_replay(session_id: str, request: ReplayLoadRequest) -> dict:
+        try:
+            return manager.load_replay(session_id, request.path)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/sessions/{session_id}/replay/next")
+    def next_replay_event(session_id: str) -> dict:
+        try:
+            return manager.apply_next_replay_event(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/sessions/{session_id}/replay/reset")
+    def reset_replay(session_id: str) -> dict:
+        try:
+            return manager.reset_replay(session_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

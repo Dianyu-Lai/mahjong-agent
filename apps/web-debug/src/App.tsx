@@ -7,7 +7,10 @@ import {
   getSession,
   healthCheck,
   listSessions,
+  loadReplay,
+  nextReplayEvent,
   resetSession,
+  resetReplay,
   type CreateSessionResponse,
 } from "./api"
 
@@ -38,6 +41,8 @@ export function App() {
   const [engine, setEngine] = useState<EngineName>("mock")
   const [session, setSession] = useState<CreateSessionResponse | null>(null)
   const [eventJson, setEventJson] = useState(defaultEvent)
+  const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
+  const [replayStatus, setReplayStatus] = useState<AnyRecord | null>(null)
   const [result, setResult] = useState<unknown>(null)
   const [error, setError] = useState("")
 
@@ -94,6 +99,31 @@ export function App() {
     const data = await run(() => deleteSession(baseUrl, current.session_id))
     if (data) {
       setSession(null)
+      setReplayStatus(null)
+    }
+  }
+
+  async function handleLoadReplay() {
+    const current = requireSession()
+    const data = await run(() => loadReplay(baseUrl, current.session_id, replayPath))
+    updateReplayStatus(data)
+  }
+
+  async function handleNextReplayEvent() {
+    const current = requireSession()
+    const data = await run(() => nextReplayEvent(baseUrl, current.session_id))
+    updateReplayStatus(data)
+  }
+
+  async function handleResetReplay() {
+    const current = requireSession()
+    const data = await run(() => resetReplay(baseUrl, current.session_id))
+    updateReplayStatus(data)
+  }
+
+  function updateReplayStatus(data: unknown) {
+    if (data && typeof data === "object" && "replay" in data) {
+      setReplayStatus((data as AnyRecord).replay)
     }
   }
 
@@ -189,6 +219,33 @@ export function App() {
             dora 9p
           </button>
         </div>
+      </section>
+
+      <section className="panel">
+        <h2>Replay playback</h2>
+        <label>
+          Replay path
+          <input value={replayPath} onChange={(event) => setReplayPath(event.target.value)} />
+        </label>
+        <div className="actions">
+          <button onClick={handleLoadReplay}>Load replay</button>
+          <button onClick={handleNextReplayEvent}>Next event</button>
+          <button onClick={handleResetReplay}>Reset replay</button>
+        </div>
+        <dl className="session-details replay-details">
+          <div>
+            <dt>Current index</dt>
+            <dd>{formatValue(replayStatus?.current_index)}</dd>
+          </div>
+          <div>
+            <dt>Event count</dt>
+            <dd>{formatValue(replayStatus?.event_count)}</dd>
+          </div>
+          <div>
+            <dt>Has next</dt>
+            <dd>{formatValue(replayStatus?.has_next)}</dd>
+          </div>
+        </dl>
       </section>
 
       {error ? (

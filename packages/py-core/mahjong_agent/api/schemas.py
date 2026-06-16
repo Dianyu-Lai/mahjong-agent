@@ -14,3 +14,7 @@ class ApplyEventRequest(BaseModel):
 
 class ResetSessionRequest(BaseModel):
     pass
+
+
+class ReplayLoadRequest(BaseModel):
+    path: str

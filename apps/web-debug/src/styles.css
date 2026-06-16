@@ -121,6 +121,10 @@ textarea {
   overflow-wrap: anywhere;
 }
 
+.replay-details {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .error-panel {
   border-color: #d86b6b;
   background: #fff6f6;
@@ -230,6 +234,7 @@ pre {
 
   .session-controls,
   .session-details,
+  .replay-details,
   .readable-grid,
   .discard-grid {
     grid-template-columns: 1fr;

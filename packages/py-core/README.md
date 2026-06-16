@@ -50,6 +50,14 @@ From this directory:
 python -m mahjong_agent.services.session_cli examples/simple_round.jsonl --actor 0 --engine mock
 ```
 
+## Run a replay through EventSource
+
+From this directory:
+
+```bash
+python -m mahjong_agent.sources.source_cli examples/simple_round.jsonl --actor 0 --engine mock
+```
+
 ## Run the local FastAPI backend
 
 From this directory:
@@ -123,6 +131,25 @@ UI-friendly JSON view models. API event responses keep the raw structured
 fields and add a `view` field for readable debug displays. The web debug panel
 shows both the readable view and the raw JSON.
 
+The `sources/` package defines the first synchronous `EventSource` abstraction.
+`ManualEventSource` accepts already parsed mjai events or raw dicts, and
+`ReplayEventSource` streams events from an mjai JSONL file. `source_cli.py`
+runs a replay source through `MahjongSession` and emits raw result fields plus
+the readable view model.
+
+The local FastAPI backend also supports local replay playback per in-memory
+session:
+
+```text
+POST /sessions/{session_id}/replay/load
+POST /sessions/{session_id}/replay/next
+POST /sessions/{session_id}/replay/reset
+```
+
+These endpoints load a local JSONL path, step one event at a time through the
+session runtime, and reset the replay cursor plus session state. They are local
+development helpers only; there is no file upload or database storage.
+
 ## Rule analysis features
 
 The first rule-analysis layer supports:
@@ -194,7 +221,7 @@ Other parsed mjai events are ignored for now and should not crash state updates.
 This package tracks core state and performs basic shape analysis only. It does
 not implement UI, Tauri, real Mortal protocol integration, real model weights,
 yaku validation, full scoring, danger analysis, live capture, authentication,
-database-backed sessions, or platform-specific adapters.
+database-backed sessions, file upload, or platform-specific adapters.
 
 The current shanten implementation is focused on closed hand tile counts. It
 does not yet fully account for open melds when calculating shanten.
