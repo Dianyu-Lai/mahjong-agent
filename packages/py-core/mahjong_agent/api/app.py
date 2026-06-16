@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from mahjong_agent.api.schemas import (
     ApplyEventRequest,
@@ -13,6 +14,13 @@ from mahjong_agent.services.session_service import session_step_result_to_dict
 
 def create_app() -> FastAPI:
     app = FastAPI(title="mahjong-agent local API")
+    app.add_middleware(
+        CORSMiddleware,
+        # Local dev origins for apps/web-debug.
+        allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
     manager = SessionManager()
 
     @app.get("/health")

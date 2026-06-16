@@ -114,6 +114,10 @@ HTTP event
   -> JSON result
 ```
 
+The minimal web debug panel in `../../apps/web-debug` can be used to manually
+create sessions and send mjai event JSON to this local backend. It is a
+development aid only, not the final UI.
+
 ## Rule analysis features
 
 The first rule-analysis layer supports:

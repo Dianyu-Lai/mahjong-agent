@@ -1,0 +1,71 @@
+export type CreateSessionResponse = {
+  session_id: string
+  actor: number
+  engine: string
+}
+
+function url(baseUrl: string, path: string): string {
+  return `${baseUrl.replace(/\/+$/, "")}${path}`
+}
+
+async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T> {
+  const response = await fetch(input, init)
+  const data = await response.json().catch(() => null)
+
+  if (!response.ok) {
+    const detail = data && typeof data === "object" && "detail" in data ? data.detail : null
+    throw new Error(detail ? String(detail) : `Request failed with ${response.status}`)
+  }
+
+  return data as T
+}
+
+export async function healthCheck(baseUrl: string): Promise<any> {
+  return requestJson(url(baseUrl, "/health"))
+}
+
+export async function createSession(
+  baseUrl: string,
+  actor: number,
+  engine: "mock" | "none",
+): Promise<CreateSessionResponse> {
+  return requestJson(url(baseUrl, "/sessions"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ actor, engine }),
+  })
+}
+
+export async function listSessions(baseUrl: string): Promise<any> {
+  return requestJson(url(baseUrl, "/sessions"))
+}
+
+export async function getSession(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}`))
+}
+
+export async function applyEvent(
+  baseUrl: string,
+  sessionId: string,
+  event: unknown,
+): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/events`), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ event }),
+  })
+}
+
+export async function resetSession(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/reset`), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  })
+}
+
+export async function deleteSession(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}`), {
+    method: "DELETE",
+  })
+}
