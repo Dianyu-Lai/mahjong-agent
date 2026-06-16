@@ -16,6 +16,7 @@ from mahjong_agent.engines.config import (
     engine_config_summary,
     external_engines_allowed_from_env,
     normalize_engine_config,
+    parse_engine_command,
 )
 from mahjong_agent.engines.decision_guard import (
     DecisionValidationIssue,
@@ -83,6 +84,7 @@ __all__ = [
     "mjai_reaction_to_engine_decision",
     "normalize_engine_config",
     "parse_engine_decision",
+    "parse_engine_command",
     "parse_mortal_response",
     "validate_engine_decision",
 ]

@@ -251,6 +251,61 @@ with red-five equivalence, and basic reach state. They do not implement full
 legal action generation, scoring, yaku validation, agari validation, live
 capture, or production Mortal inference.
 
+## Real Mortal smoke harness
+
+M16 adds a local smoke harness for user-provided Mortal/mjai-compatible
+commands. It reuses the existing engine config, mjai subprocess adapter,
+`MahjongSession`, `RealtimeAgent`, and M15 guardrails. It prints a JSON summary
+with event counts, prediction counts, usable/invalid/unsupported/unavailable
+decision counts, latest validation status, latest diagnostic, process status,
+and bounded stderr when available.
+
+Fake one-shot smoke:
+
+```bash
+python -m mahjong_agent.engines.mortal_smoke_cli \
+  --replay examples/simple_round.jsonl \
+  --actor 0 \
+  --command "python tests/fixtures/mjai_bots/discard_bot.py" \
+  --engine-kind mjai-process \
+  --lifecycle one-shot \
+  --timeout 1.0
+```
+
+Fake persistent smoke:
+
+```bash
+python -m mahjong_agent.engines.mortal_smoke_cli \
+  --replay examples/simple_round.jsonl \
+  --actor 0 \
+  --command "python tests/fixtures/mjai_bots/persistent_discard_bot.py" \
+  --engine-kind mjai-process \
+  --lifecycle persistent \
+  --timeout 1.0
+```
+
+Real Mortal or wrapper smoke uses the same CLI with a user-provided command:
+
+```bash
+python -m mahjong_agent.engines.mortal_smoke_cli \
+  --replay examples/simple_round.jsonl \
+  --actor 0 \
+  --command "<USER_PROVIDED_MORTAL_OR_WRAPPER_COMMAND>" \
+  --engine-kind mortal \
+  --lifecycle persistent \
+  --timeout 3.0
+```
+
+The optional real smoke test is skipped unless
+`MAHJONG_AGENT_MORTAL_SMOKE_COMMAND` is set. Related optional variables are
+`MAHJONG_AGENT_MORTAL_SMOKE_LIFECYCLE`,
+`MAHJONG_AGENT_MORTAL_SMOKE_TIMEOUT`, and
+`MAHJONG_AGENT_MORTAL_SMOKE_REPLAY`.
+
+This harness does not download models, manage weights, vendor Mortal or Akagi
+code, implement live capture, implement platform adapters, or provide a
+production UI. Normal tests use fake bots only.
+
 ## RealtimeAgent
 
 `RealtimeAgent` is a deterministic backend coordinator. It is not a LangChain

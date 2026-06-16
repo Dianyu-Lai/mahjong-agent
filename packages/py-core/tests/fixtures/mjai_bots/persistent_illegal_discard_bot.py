@@ -8,10 +8,7 @@ def main() -> int:
     for line in sys.stdin:
         events = json.loads(line)
         _ = events
-        print(
-            json.dumps({"type": "dahai", "actor": actor, "pai": "9m"}),
-            flush=True,
-        )
+        print(json.dumps({"type": "dahai", "actor": actor, "pai": "C"}), flush=True)
     return 0
 
 

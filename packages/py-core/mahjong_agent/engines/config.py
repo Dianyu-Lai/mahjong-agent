@@ -134,6 +134,18 @@ def engine_config_summary(
     return normalize_engine_config(config).summary()
 
 
+def parse_engine_command(command_text: str) -> tuple[str, ...]:
+    if not isinstance(command_text, str):
+        raise EngineConfigError("Engine command must be a string.")
+    try:
+        command = tuple(shlex.split(command_text))
+    except ValueError as exc:
+        raise EngineConfigError(f"Engine command could not be parsed: {exc}") from exc
+    if any(not part for part in command):
+        raise EngineConfigError("Engine command entries must be non-empty strings.")
+    return command
+
+
 def _ensure_external_allowed(
     config: EngineRuntimeConfig,
     allow_external: bool | None,
@@ -150,7 +162,7 @@ def _parse_command(value: Any) -> tuple[str, ...]:
     if value is None:
         return ()
     if isinstance(value, str):
-        return tuple(shlex.split(value))
+        return parse_engine_command(value)
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes, bytearray)):
         command = tuple(str(part) for part in value)
         if any(not part for part in command):

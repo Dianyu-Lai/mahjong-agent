@@ -55,6 +55,12 @@ diagnostics. This validation is structural only; it is not scoring, yaku
 validation, full legal action generation, live capture, or production Mortal
 inference.
 
+Real Mortal smoke testing is handled by the backend CLI
+`python -m mahjong_agent.engines.mortal_smoke_cli`, not by this debug panel.
+That harness uses user-provided Mortal/mjai-compatible commands and the same
+backend guardrails. It does not download models, manage weights, implement live
+capture, or add platform integration.
+
 It also shows a small readable view model panel for round info, hands, dora,
 discards, shanten, waits, ukeire, recommendation, engine guard status, and
 explanation. The raw JSON output remains available for debugging.

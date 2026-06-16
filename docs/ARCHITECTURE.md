@@ -160,6 +160,15 @@ format, red-five-equivalent hand presence, and basic reach state. It is not full
 legal action generation, scoring, yaku validation, or production Mortal
 inference.
 
+M16 adds a local smoke harness for user-provided Mortal/mjai-compatible
+commands. The harness lives under `engines/mortal_smoke.py` and
+`engines/mortal_smoke_cli.py`, builds engines through `engines/config.py`, runs
+replay events through `MahjongSession` and `RealtimeAgent`, and summarizes M15
+guardrail results. Normal tests use fake mjai bot fixtures; real Mortal smoke
+testing is opt-in through `MAHJONG_AGENT_MORTAL_SMOKE_COMMAND`. The harness does
+not download models, manage weights, vendor Mortal/Akagi code, perform live
+capture, or provide production inference.
+
 ### Future Realtime Flow
 
 ```text

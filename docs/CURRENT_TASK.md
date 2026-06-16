@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M15_external_engine_decision_guardrails.md
+docs/tasks/M17_session_recording_persistence.md
 
 Codex should read this file and implement it only.
 
