@@ -1,6 +1,6 @@
 import pytest
 
-from mahjong_agent.protocol.tiles import Tile
+from mahjong_agent.protocol.tiles import Tile, counts34_to_mjai_list, kind_index_to_mjai
 
 
 def test_parse_normal_suit_tiles() -> None:
@@ -61,3 +61,39 @@ def test_tile_category_helpers() -> None:
     assert Tile.from_mjai("9s").is_yaochu()
     assert Tile.from_mjai("P").is_yaochu()
     assert not Tile.from_mjai("5p").is_yaochu()
+
+
+@pytest.mark.parametrize(
+    ("kind", "tile_text"),
+    [
+        (0, "1m"),
+        (8, "9m"),
+        (9, "1p"),
+        (17, "9p"),
+        (18, "1s"),
+        (26, "9s"),
+        (27, "E"),
+        (33, "C"),
+    ],
+)
+def test_kind_index_to_mjai(kind: int, tile_text: str) -> None:
+    assert kind_index_to_mjai(kind) == tile_text
+
+
+def test_kind_index_to_mjai_rejects_invalid_kind() -> None:
+    with pytest.raises(ValueError):
+        kind_index_to_mjai(34)
+
+
+def test_counts34_to_mjai_list() -> None:
+    counts = [0] * 34
+    counts[0] = 2
+    counts[13] = 1
+    counts[33] = 3
+
+    assert counts34_to_mjai_list(counts) == ["1m", "1m", "5p", "C", "C", "C"]
+
+
+def test_counts34_to_mjai_list_rejects_wrong_length() -> None:
+    with pytest.raises(ValueError):
+        counts34_to_mjai_list([0] * 33)

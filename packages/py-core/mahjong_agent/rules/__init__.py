@@ -1,6 +1,10 @@
 """Rule analysis helpers for shanten, waits, and ukeire."""
 
-from mahjong_agent.rules.analyzer import RuleAnalyzer, RuleAnalysisResult
+from mahjong_agent.rules.analyzer import (
+    RuleAnalyzer,
+    RuleAnalysisResult,
+    rule_analysis_to_dict,
+)
 from mahjong_agent.rules.shanten import (
     ShantenResult,
     calculate_shanten,
@@ -29,6 +33,7 @@ __all__ = [
     "find_waits",
     "kokushi_shanten",
     "normal_shanten",
+    "rule_analysis_to_dict",
     "tiles_to_counts34",
     "total_ukeire_tiles",
 ]

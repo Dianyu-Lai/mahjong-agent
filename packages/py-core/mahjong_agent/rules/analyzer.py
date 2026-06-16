@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from mahjong_agent.protocol.tiles import kind_index_to_mjai
 from mahjong_agent.rules.shanten import ShantenResult, calculate_shanten
 from mahjong_agent.rules.ukeire import (
     Ukeire,
@@ -45,6 +46,37 @@ class RuleAnalyzer:
             ukeire=ukeire,
             total_ukeire=total_ukeire_tiles(ukeire),
         )
+
+
+def rule_analysis_to_dict(result: RuleAnalysisResult) -> dict:
+    return {
+        "actor": result.actor,
+        "shanten": {
+            "normal": result.shanten.normal,
+            "chiitoitsu": result.shanten.chiitoitsu,
+            "kokushi": result.shanten.kokushi,
+            "best": result.shanten.best,
+            "best_types": list(result.shanten.best_types),
+        },
+        "waits": [
+            {
+                "tile": kind_index_to_mjai(wait.tile_kind),
+                "tile_kind": wait.tile_kind,
+                "remaining": wait.remaining,
+            }
+            for wait in result.waits
+        ],
+        "ukeire": [
+            {
+                "tile": kind_index_to_mjai(item.tile_kind),
+                "tile_kind": item.tile_kind,
+                "remaining": item.remaining,
+                "resulting_shanten": item.resulting_shanten,
+            }
+            for item in result.ukeire
+        ],
+        "total_ukeire": result.total_ukeire,
+    }
 
 
 def _table_visible_counts34(table: TableState) -> list[int]:

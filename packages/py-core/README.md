@@ -18,6 +18,24 @@ From this directory:
 python -m mahjong_agent.replay.runner examples/simple_round.jsonl
 ```
 
+## Run replay analysis
+
+From this directory:
+
+```bash
+python -m mahjong_agent.replay.analyze examples/simple_round.jsonl --actor 0
+```
+
+The replay analysis flow is:
+
+```text
+mjai JSONL
+  -> TableState
+  -> Validator
+  -> RuleAnalyzer
+  -> shanten / waits / ukeire
+```
+
 ## Rule analysis features
 
 The first rule-analysis layer supports:

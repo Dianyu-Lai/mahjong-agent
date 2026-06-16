@@ -1,6 +1,6 @@
 from mahjong_agent.protocol.mjai import MjaiEvent
 from mahjong_agent.protocol.tiles import Tile
-from mahjong_agent.rules.analyzer import RuleAnalyzer
+from mahjong_agent.rules.analyzer import RuleAnalyzer, rule_analysis_to_dict
 from mahjong_agent.state.table_state import TableState
 
 
@@ -100,3 +100,21 @@ def test_analyzer_uses_table_visible_tile_counts() -> None:
 
     assert by_kind[2] == 1
     assert by_kind[5] == 4
+
+
+def test_rule_analysis_to_dict_is_serializable_shape() -> None:
+    table = table_with_hand(
+        tiles(["4m", "5m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"])
+    )
+
+    data = rule_analysis_to_dict(RuleAnalyzer().analyze_player(table, 0))
+
+    assert data["actor"] == 0
+    assert data["shanten"]["best"] == 0
+    assert data["shanten"]["best_types"] == ["normal"]
+    assert data["waits"] == [
+        {"tile": "3m", "tile_kind": 2, "remaining": 4},
+        {"tile": "6m", "tile_kind": 5, "remaining": 4},
+    ]
+    assert data["ukeire"] == []
+    assert data["total_ukeire"] == 0

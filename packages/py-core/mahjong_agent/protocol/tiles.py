@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from collections.abc import Sequence
 
 
 SUITS = ("m", "p", "s")
@@ -83,3 +84,25 @@ class Tile:
 
     def same_kind(self, other: Tile) -> bool:
         return self.kind_index() == other.kind_index()
+
+
+def kind_index_to_mjai(kind: int) -> str:
+    if 0 <= kind <= 8:
+        return f"{kind + 1}m"
+    if 9 <= kind <= 17:
+        return f"{kind - 8}p"
+    if 18 <= kind <= 26:
+        return f"{kind - 17}s"
+    if 27 <= kind <= 33:
+        return HONORS[kind - 27]
+    raise ValueError(f"kind must be 0-33, got {kind}.")
+
+
+def counts34_to_mjai_list(counts34: Sequence[int]) -> list[str]:
+    if len(counts34) != 34:
+        raise ValueError(f"Expected 34 tile counts, got {len(counts34)}.")
+
+    tiles = []
+    for kind, count in enumerate(counts34):
+        tiles.extend([kind_index_to_mjai(kind)] * count)
+    return tiles

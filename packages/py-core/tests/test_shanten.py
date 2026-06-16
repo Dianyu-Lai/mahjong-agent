@@ -102,3 +102,41 @@ def test_best_types_works_when_tied() -> None:
     assert result.best == 0
     assert "normal" in result.best_types
     assert "chiitoitsu" in result.best_types
+
+
+def test_completed_normal_hand_with_sequences_and_pair() -> None:
+    hand = tiles(
+        ["1m", "2m", "3m", "4m", "5m", "6m", "2p", "3p", "4p", "6s", "7s", "8s", "E", "E"]
+    )
+
+    assert calculate_shanten(hand).normal == -1
+
+
+def test_completed_normal_hand_with_triplets_and_pair() -> None:
+    hand = tiles(
+        ["1m", "1m", "1m", "2p", "2p", "2p", "9s", "9s", "9s", "E", "E", "E", "5m", "5m"]
+    )
+
+    assert calculate_shanten(hand).normal == -1
+
+
+def test_regression_seven_pairs_complete() -> None:
+    hand = tiles(
+        ["1m", "1m", "9m", "9m", "2p", "2p", "8p", "8p", "3s", "3s", "7s", "7s", "C", "C"]
+    )
+
+    assert calculate_shanten(hand).chiitoitsu == -1
+
+
+def test_regression_kokushi_complete() -> None:
+    hand = tiles(["1m", "9m", "1p", "9p", "1s", "9s", "E", "S", "W", "N", "P", "F", "C", "C"])
+
+    assert calculate_shanten(hand).kokushi == -1
+
+
+def test_red_five_does_not_break_combined_shanten() -> None:
+    hand = tiles(
+        ["3m", "4m", "0m", "6m", "7m", "8m", "2p", "3p", "4p", "6s", "7s", "8s", "E"]
+    )
+
+    assert calculate_shanten(hand).best == 0

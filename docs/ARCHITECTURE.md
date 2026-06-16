@@ -1,0 +1,281 @@
+# Architecture
+
+## Overview
+
+This project is organized around a deterministic core pipeline:
+
+```text
+EventSource
+  -> MjaiEvent
+  -> TableState
+  -> Validator
+  -> RuleAnalyzer
+  -> RealtimeAgent
+  -> UI / Replay / Training
+```
+
+The core architecture should remain platform-independent.
+
+Platform-specific logic belongs in adapters or sources, not in the state or rule modules.
+
+## Main Layers
+
+```text
+protocol/
+  mjai events and tile definitions
+
+state/
+  PlayerState, TableState, state transitions, validation
+
+rules/
+  shanten, ukeire, waits, agari, scoring, danger analysis
+
+replay/
+  JSONL loading, event replay, replay analysis
+
+engines/
+  external engines such as Mortal and mjai-reviewer
+
+agent/
+  realtime decision coordination
+
+services/
+  application-level orchestration and API-facing logic
+
+sources/
+  replay, manual input, live platform adapters
+
+apps/
+  web UI and Tauri desktop app
+```
+
+## Current Directory Structure
+
+```text
+mahjong-agent/
+├── AGENTS.md
+├── docs/
+│   ├── PROJECT_CONTEXT.md
+│   ├── ARCHITECTURE.md
+│   ├── CURRENT_TASK.md
+│   └── tasks/
+│       ├── M1_state_core.md
+│       ├── M1_5_state_replay.md
+│       ├── M2_rule_analysis.md
+│       └── M2_5_rule_analysis_integration.md
+│
+└── packages/
+    └── py-core/
+        ├── pyproject.toml
+        ├── README.md
+        ├── examples/
+        │   └── simple_round.jsonl
+        ├── mahjong_agent/
+        │   ├── protocol/
+        │   │   ├── tiles.py
+        │   │   └── mjai.py
+        │   ├── state/
+        │   │   ├── player_state.py
+        │   │   ├── table_state.py
+        │   │   └── validator.py
+        │   ├── replay/
+        │   │   └── runner.py
+        │   └── rules/
+        │       ├── shanten.py
+        │       ├── ukeire.py
+        │       └── analyzer.py
+        └── tests/
+```
+
+## Data Flow
+
+### Replay Flow
+
+```text
+mjai JSONL file
+  -> load_mjai_jsonl()
+  -> MjaiEvent
+  -> TableState.update(event)
+  -> validate_table_state(table)
+  -> final TableState
+```
+
+### Rule Analysis Flow
+
+```text
+TableState
+  -> player hand
+  -> tiles_to_counts34()
+  -> calculate_shanten()
+  -> find_waits() or calculate_ukeire()
+  -> RuleAnalysisResult
+```
+
+### Future Mortal Flow
+
+```text
+TableState / mjai event history
+  -> MortalClient
+  -> external Mortal process
+  -> raw Mortal action
+  -> normalized DecisionCandidate
+  -> RealtimeAgent
+```
+
+### Future Realtime Flow
+
+```text
+platform adapter
+  -> platform raw event
+  -> mjai event
+  -> TableState.update(event)
+  -> RuleAnalyzer
+  -> MortalClient
+  -> RealtimeAgent
+  -> UI
+```
+
+## Module Boundaries
+
+### protocol
+
+Responsible for:
+
+* tile representation
+* mjai tile string conversion
+* mjai event parsing
+
+Must not depend on:
+
+* TableState
+* Mortal
+* UI
+* platform adapters
+
+### state
+
+Responsible for:
+
+* PlayerState
+* TableState
+* state transitions
+* meld handling
+* visible tile tracking
+* validation
+
+Must not depend on:
+
+* UI
+* Mortal
+* FastAPI
+* platform-specific logic
+
+### rules
+
+Responsible for:
+
+* shanten
+* ukeire
+* waits
+* later agari
+* later scoring
+* later danger analysis
+
+Must not mutate TableState.
+
+Rules should take structured inputs and return structured outputs.
+
+### replay
+
+Responsible for:
+
+* loading mjai JSONL files
+* applying events in order
+* validating state after events
+* later replay analysis
+
+Replay should use the same TableState and RuleAnalyzer as realtime mode.
+
+### engines
+
+Responsible for:
+
+* Mortal subprocess wrapper
+* mjai-reviewer wrapper
+* external AI or review tools
+
+External engines must be isolated behind clean interfaces.
+
+### agent
+
+Responsible for:
+
+* coordinating rule analysis and Mortal output
+* deciding when to call Mortal
+* merging recommendations
+* generating structured explanations
+
+The agent is not a LangChain LLM agent.
+
+It is a deterministic decision coordinator.
+
+### sources
+
+Responsible for:
+
+* replay input
+* manual debug input
+* future live platform adapters
+
+Platform-specific code belongs here.
+
+## Core Design Rules
+
+1. `TableState` must be driven by mjai events.
+2. `TableState` must not know about UI.
+3. `TableState` must not call Mortal.
+4. `RuleAnalyzer` must not mutate the table.
+5. Mortal must be an external engine.
+6. Platform adapters must output mjai events.
+7. The UI should consume serialized view models, not internal state objects directly.
+8. Each stage must have tests.
+9. Existing tests must not be broken by later stages.
+10. Keep early implementation simple and readable.
+
+## Future Target Architecture
+
+```text
+apps/desktop
+  Tauri + React frontend
+
+packages/py-core
+  protocol
+  state
+  rules
+  replay
+  engines
+  agent
+  services
+  sources
+
+storage
+  SQLite game logs
+  replay records
+  training questions
+```
+
+## Current Limitation
+
+The current project is still in the core-engine stage.
+
+Not yet implemented:
+
+* Mortal integration
+* realtime platform adapter
+* UI
+* FastAPI
+* scoring
+* yaku validation
+* danger tile analysis
+* replay review
+* training system

@@ -55,3 +55,44 @@ def test_total_ukeire_tiles_sums_remaining_counts() -> None:
     ukeire = calculate_ukeire(hand)
 
     assert total_ukeire_tiles(ukeire) == sum(item.remaining for item in ukeire)
+
+
+def test_regression_ryanmen_tenpai_wait() -> None:
+    hand = tiles(
+        ["4m", "5m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"]
+    )
+
+    assert [wait.tile_kind for wait in find_waits(hand)] == [2, 5]
+
+
+def test_kanchan_tenpai_wait() -> None:
+    hand = tiles(
+        ["4m", "6m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"]
+    )
+
+    assert [(wait.tile_kind, wait.remaining) for wait in find_waits(hand)] == [(4, 4)]
+
+
+def test_penchan_tenpai_wait() -> None:
+    hand = tiles(
+        ["1m", "2m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"]
+    )
+
+    assert [(wait.tile_kind, wait.remaining) for wait in find_waits(hand)] == [(2, 4)]
+
+
+def test_regression_tanki_tenpai_wait() -> None:
+    hand = tiles(["1m", "2m", "3m", "1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "E", "5m"])
+
+    assert [(wait.tile_kind, wait.remaining) for wait in find_waits(hand)] == [(4, 3)]
+
+
+def test_red_five_does_not_break_ukeire() -> None:
+    hand = tiles(
+        ["4m", "0m", "1p", "2p", "3p", "5p", "7p", "1s", "2s", "3s", "E", "E", "E"]
+    )
+
+    by_kind = {item.tile_kind: item for item in calculate_ukeire(hand)}
+
+    assert 2 in by_kind
+    assert 5 in by_kind
