@@ -1,7 +1,7 @@
 {"type":"start_kyoku","bakaze":"E","kyoku":1,"honba":0,"kyotaku":0,"oya":0,"scores":[25000,25000,25000,25000],"dora_marker":"3s","tehais":[["1m","2m","3m","4m","5m","6m","7m","8m","9m","1p","2p","3p","4p"],["E","E","2m","3m","4m","2p","3p","4p","2s","3s","4s","5s","6s"],["E","1m","1p","1s","2m","2p","2s","3m","3p","3s","4m","4p","4s"],["5m","6m","7m","5p","6p","7p","5s","6s","7s","P","F","C","N"]]}
-{"type":"tsumo","actor":0,"pai":"5mr"}
+{"type":"tsumo","actor":0,"pai":"0m"}
 {"type":"reach","actor":0}
-{"type":"dahai","actor":0,"pai":"5mr"}
+{"type":"dahai","actor":0,"pai":"0m"}
 {"type":"reach_accepted","actor":0}
 {"type":"dahai","actor":2,"pai":"E"}
 {"type":"pon","actor":1,"target":2,"pai":"E","consumed":["E","E"]}

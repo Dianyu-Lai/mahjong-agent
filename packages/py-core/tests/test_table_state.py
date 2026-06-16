@@ -71,21 +71,21 @@ def test_start_kyoku_loads_starting_hands() -> None:
 def test_tsumo_adds_tile_to_correct_player_hand() -> None:
     table = initialized_table()
 
-    table.update(MjaiEvent.from_dict({"type": "tsumo", "actor": 0, "pai": "5mr"}))
+    table.update(MjaiEvent.from_dict({"type": "tsumo", "actor": 0, "pai": "0m"}))
 
-    assert table.players[0].hand[-1] == Tile.from_mjai("5mr")
-    assert table.players[0].drawn_tile == Tile.from_mjai("5mr")
+    assert table.players[0].hand[-1] == Tile.from_mjai("0m")
+    assert table.players[0].drawn_tile == Tile.from_mjai("0m")
     assert table.current_actor == 0
     assert table.wall_remaining == INITIAL_WALL_REMAINING - 1
 
 
 def test_dahai_removes_tile_and_adds_discard() -> None:
     table = initialized_table()
-    table.update(MjaiEvent.from_dict({"type": "tsumo", "actor": 0, "pai": "5mr"}))
-    table.update(MjaiEvent.from_dict({"type": "dahai", "actor": 0, "pai": "5mr"}))
+    table.update(MjaiEvent.from_dict({"type": "tsumo", "actor": 0, "pai": "0m"}))
+    table.update(MjaiEvent.from_dict({"type": "dahai", "actor": 0, "pai": "0m"}))
 
-    assert Tile.from_mjai("5mr") not in table.players[0].hand
-    assert table.players[0].discards[-1].tile == Tile.from_mjai("5mr")
+    assert Tile.from_mjai("0m") not in table.players[0].hand
+    assert table.players[0].discards[-1].tile == Tile.from_mjai("0m")
     assert table.players[0].discards[-1].tsumogiri is True
     assert table.visible_tiles[Tile.from_mjai("5m").kind_index()] == 1
     assert table.turn == 1

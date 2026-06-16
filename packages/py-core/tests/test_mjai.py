@@ -26,11 +26,11 @@ def test_parse_start_kyoku_event() -> None:
 
 
 def test_parse_tsumo_event() -> None:
-    event = MjaiEvent.from_dict({"type": "tsumo", "actor": 2, "pai": "5mr"})
+    event = MjaiEvent.from_dict({"type": "tsumo", "actor": 2, "pai": "0m"})
 
     assert event.type == "tsumo"
     assert event.actor == 2
-    assert event.pai == Tile.from_mjai("5mr")
+    assert event.pai == Tile.from_mjai("0m")
 
 
 def test_parse_dahai_event() -> None:

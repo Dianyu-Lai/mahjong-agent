@@ -15,7 +15,7 @@ def test_parse_honor_tiles() -> None:
 
 
 def test_parse_red_five() -> None:
-    tile = Tile.from_mjai("5mr")
+    tile = Tile.from_mjai("0m")
 
     assert tile.suit == "m"
     assert tile.rank == 5
@@ -23,8 +23,13 @@ def test_parse_red_five() -> None:
     assert tile.kind_index() == Tile.from_mjai("5m").kind_index()
 
 
+def test_parse_legacy_red_five_suffix() -> None:
+    assert Tile.from_mjai("5mr") == Tile.from_mjai("0m")
+
+
 def test_convert_tile_back_to_mjai_string() -> None:
-    assert Tile.from_mjai("5mr").to_mjai() == "5mr"
+    assert Tile.from_mjai("0m").to_mjai() == "0m"
+    assert Tile.from_mjai("5mr").to_mjai() == "0m"
     assert Tile.from_mjai("9p").to_mjai() == "9p"
     assert Tile.from_mjai("E").to_mjai() == "E"
 
@@ -40,6 +45,7 @@ def test_convert_tile_back_to_mjai_string() -> None:
         ("9s", 26),
         ("E", 27),
         ("C", 33),
+        ("0m", 4),
         ("5mr", 4),
     ],
 )

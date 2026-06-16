@@ -50,13 +50,18 @@ class Tile:
         if suit not in SUITS or not rank_text.isdigit():
             raise ValueError(f"Invalid mjai tile string: {value!r}")
 
-        return cls(suit=suit, rank=int(rank_text), red=red)
+        rank = int(rank_text)
+        if rank == 0:
+            rank = 5
+            red = True
+
+        return cls(suit=suit, rank=rank, red=red)
 
     def to_mjai(self) -> str:
         if self.is_honor():
             return self.suit
-        suffix = "r" if self.red else ""
-        return f"{self.rank}{self.suit}{suffix}"
+        rank = 0 if self.red else self.rank
+        return f"{rank}{self.suit}"
 
     def kind_index(self) -> int:
         if self.suit == "m":

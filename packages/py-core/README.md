@@ -18,6 +18,18 @@ From this directory:
 python -m mahjong_agent.replay.runner examples/simple_round.jsonl
 ```
 
+## Rule analysis features
+
+The first rule-analysis layer supports:
+
+* normal hand shanten
+* chiitoitsu shanten
+* kokushi shanten
+* combined best shanten result
+* tenpai wait detection
+* ukeire calculation
+* one-player `RuleAnalyzer` over `TableState`
+
 ## Supported mjai events
 
 `TableState.update(event)` currently handles:
@@ -38,6 +50,9 @@ Other parsed mjai events are ignored for now and should not crash state updates.
 
 ## Current limitations
 
-This package only tracks core state from mjai-style events. It does not implement
-UI, Mortal integration, shanten, ukeire, yaku, full scoring, live capture, or
-platform-specific adapters.
+This package tracks core state and performs basic shape analysis only. It does
+not implement UI, Mortal integration, yaku validation, full scoring, danger
+analysis, live capture, or platform-specific adapters.
+
+The current shanten implementation is focused on closed hand tile counts. It
+does not yet fully account for open melds when calculating shanten.

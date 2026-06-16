@@ -107,18 +107,18 @@ def test_kakan_does_not_crash() -> None:
 
 
 def test_remove_tile_handles_exact_tile_removal() -> None:
-    player = PlayerState(seat=0, hand=[Tile.from_mjai("5mr")])
+    player = PlayerState(seat=0, hand=[Tile.from_mjai("0m")])
 
-    removed = player.remove_tile(Tile.from_mjai("5mr"))
+    removed = player.remove_tile(Tile.from_mjai("0m"))
 
-    assert removed == Tile.from_mjai("5mr")
+    assert removed == Tile.from_mjai("0m")
     assert player.hand == []
 
 
 def test_remove_tile_handles_red_five_equivalence() -> None:
-    player = PlayerState(seat=0, hand=[Tile.from_mjai("5mr")])
+    player = PlayerState(seat=0, hand=[Tile.from_mjai("0m")])
 
     removed = player.remove_tile(Tile.from_mjai("5m"))
 
-    assert removed == Tile.from_mjai("5mr")
+    assert removed == Tile.from_mjai("0m")
     assert player.hand == []

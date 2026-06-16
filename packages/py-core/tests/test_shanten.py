@@ -1,0 +1,104 @@
+from mahjong_agent.protocol.tiles import Tile
+from mahjong_agent.rules.shanten import (
+    calculate_shanten,
+    chiitoitsu_shanten,
+    kokushi_shanten,
+    normal_shanten,
+    tiles_to_counts34,
+)
+
+
+def tiles(tile_texts: list[str]) -> list[Tile]:
+    return [Tile.from_mjai(tile_text) for tile_text in tile_texts]
+
+
+def test_completed_normal_hand_returns_minus_one() -> None:
+    hand = tiles(
+        [
+            "1m",
+            "2m",
+            "3m",
+            "1p",
+            "2p",
+            "3p",
+            "1s",
+            "2s",
+            "3s",
+            "E",
+            "E",
+            "E",
+            "5m",
+            "5m",
+        ]
+    )
+
+    assert normal_shanten(tiles_to_counts34(hand)) == -1
+
+
+def test_normal_tenpai_returns_zero() -> None:
+    hand = tiles(
+        ["4m", "5m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"]
+    )
+
+    assert normal_shanten(tiles_to_counts34(hand)) == 0
+
+
+def test_normal_one_shanten_returns_one() -> None:
+    hand = tiles(
+        ["4m", "5m", "1p", "2p", "3p", "5p", "7p", "1s", "2s", "3s", "E", "E", "E"]
+    )
+
+    assert normal_shanten(tiles_to_counts34(hand)) == 1
+
+
+def test_completed_chiitoitsu_returns_minus_one() -> None:
+    hand = tiles(
+        ["1m", "1m", "2m", "2m", "3p", "3p", "4p", "4p", "5s", "5s", "6s", "6s", "E", "E"]
+    )
+
+    assert chiitoitsu_shanten(tiles_to_counts34(hand)) == -1
+
+
+def test_chiitoitsu_tenpai_returns_zero() -> None:
+    hand = tiles(
+        ["1m", "1m", "2m", "2m", "3p", "3p", "4p", "4p", "5s", "5s", "6s", "6s", "E"]
+    )
+
+    assert chiitoitsu_shanten(tiles_to_counts34(hand)) == 0
+
+
+def test_completed_kokushi_returns_minus_one() -> None:
+    hand = tiles(["1m", "9m", "1p", "9p", "1s", "9s", "E", "E", "S", "W", "N", "P", "F", "C"])
+
+    assert kokushi_shanten(tiles_to_counts34(hand)) == -1
+
+
+def test_kokushi_tenpai_returns_zero() -> None:
+    hand = tiles(["1m", "9m", "1p", "9p", "1s", "9s", "E", "S", "W", "N", "P", "F", "C"])
+
+    assert kokushi_shanten(tiles_to_counts34(hand)) == 0
+
+
+def test_red_five_normalizes_correctly_in_shanten() -> None:
+    counts = tiles_to_counts34(tiles(["0m", "5m"]))
+
+    assert counts[Tile.from_mjai("5m").kind_index()] == 2
+
+
+def test_calculate_shanten_returns_minimum_among_hand_types() -> None:
+    hand = tiles(["1m", "9m", "1p", "9p", "1s", "9s", "E", "E", "S", "W", "N", "P", "F", "C"])
+
+    result = calculate_shanten(hand)
+
+    assert result.best == -1
+    assert result.best_types == ("kokushi",)
+
+
+def test_best_types_works_when_tied() -> None:
+    hand = tiles(["1m", "1m", "2m", "2m", "3m", "3m", "4m", "4m", "5m", "5m", "6m", "6m", "7m"])
+
+    result = calculate_shanten(hand)
+
+    assert result.best == 0
+    assert "normal" in result.best_types
+    assert "chiitoitsu" in result.best_types
