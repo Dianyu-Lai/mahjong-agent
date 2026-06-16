@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import PlainTextResponse
 
 from mahjong_agent.api.schemas import (
     ApplyEventRequest,
@@ -11,8 +12,6 @@ from mahjong_agent.api.schemas import (
 )
 from mahjong_agent.api.session_manager import SessionManager
 from mahjong_agent.api.ws import WebSocketManager
-from mahjong_agent.services.session_service import session_step_result_to_dict
-from mahjong_agent.view.session_view import session_step_result_to_view
 
 
 def create_app() -> FastAPI:
@@ -37,6 +36,7 @@ def create_app() -> FastAPI:
             session_id = manager.create_session(
                 actor=request.actor,
                 engine=request.engine_config(),
+                recording=request.recording_config(),
             )
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
@@ -46,6 +46,7 @@ def create_app() -> FastAPI:
             "actor": request.actor,
             "engine": session_data["engine"],
             "engine_info": session_data["engine_info"],
+            "recording": session_data["recording"],
         }
 
     @app.get("/sessions")
@@ -62,20 +63,47 @@ def create_app() -> FastAPI:
     @app.post("/sessions/{session_id}/events")
     async def apply_event(session_id: str, request: ApplyEventRequest) -> dict:
         try:
-            session = manager.get_session(session_id)
+            response = manager.apply_raw_event(session_id, request.event)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        await ws_manager.broadcast_update(session_id, "session_step", response)
+        return response
+
+    @app.get("/sessions/{session_id}/recording")
+    def get_recording(session_id: str) -> dict:
+        try:
+            return manager.recording_info(session_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/sessions/{session_id}/recording/events")
+    def get_recording_events(session_id: str) -> PlainTextResponse:
         try:
-            result = session.apply_raw_event(request.event)
-        except ValueError as exc:
-            raise HTTPException(status_code=400, detail=str(exc)) from exc
-        response = {
-            **session_step_result_to_dict(result),
-            "view": session_step_result_to_view(result, table=session.table),
-        }
-        await ws_manager.broadcast_update(session_id, "session_step", response)
-        return response
+            return PlainTextResponse(
+                manager.recording_events_text(session_id),
+                media_type="application/x-ndjson",
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/sessions/{session_id}/recording/steps")
+    def get_recording_steps(session_id: str) -> PlainTextResponse:
+        try:
+            return PlainTextResponse(
+                manager.recording_steps_text(session_id),
+                media_type="application/x-ndjson",
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.post("/sessions/{session_id}/recording/finalize")
+    def finalize_recording(session_id: str) -> dict:
+        try:
+            return manager.finalize_recording(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
 
     @app.post("/sessions/{session_id}/reset")
     async def reset_session(session_id: str, request: ResetSessionRequest) -> dict:

@@ -306,6 +306,64 @@ This harness does not download models, manage weights, vendor Mortal or Akagi
 code, implement live capture, implement platform adapters, or provide a
 production UI. Normal tests use fake bots only.
 
+## Session recording
+
+M17 adds optional local recording artifacts for debug sessions and replay
+review groundwork. Recording is disabled by default. When enabled, a session
+writes:
+
+```text
+recordings/
+  <recording_id>/
+    manifest.json
+    events.jsonl
+    steps.jsonl
+```
+
+`events.jsonl` contains raw mjai event objects and can be replayed with existing
+replay tools. `steps.jsonl` contains one structured record per applied event:
+the event, serialized `SessionStepResult`, readable view output, and
+`engine_validation` diagnostics when present. `manifest.json` contains safe
+metadata such as recording id, session id, actor, engine kind, timestamps, and
+event/step counts.
+
+API session creation can enable recording:
+
+```json
+{
+  "actor": 0,
+  "engine": {"kind": "mock"},
+  "recording": {"enabled": true, "directory": "recordings"}
+}
+```
+
+Recording API endpoints:
+
+```text
+GET  /sessions/{session_id}/recording
+GET  /sessions/{session_id}/recording/events
+GET  /sessions/{session_id}/recording/steps
+POST /sessions/{session_id}/recording/finalize
+```
+
+Artifact CLI:
+
+```bash
+python -m mahjong_agent.recording.recording_cli inspect recordings/<recording_id>
+python -m mahjong_agent.recording.recording_cli export-events recordings/<recording_id>
+python -m mahjong_agent.recording.recording_cli export-steps recordings/<recording_id>
+```
+
+Replay exported events:
+
+```bash
+python -m mahjong_agent.replay.agent_analyze recordings/<recording_id>/events.jsonl --actor 0 --engine mock
+```
+
+Recording is local and file-based. It does not implement a database, cloud
+sync, live capture, platform adapters, scoring, yaku validation, training
+question generation, or production storage management.
+
 ## RealtimeAgent
 
 `RealtimeAgent` is a deterministic backend coordinator. It is not a LangChain

@@ -3,6 +3,7 @@ export type CreateSessionResponse = {
   actor: number
   engine: string
   engine_info?: Record<string, any>
+  recording?: Record<string, any> | null
 }
 
 export type EngineKind = "mock" | "none" | "mjai-process" | "mortal"
@@ -22,6 +23,11 @@ export type WebSocketMessage = {
   session_id: string
   sequence: number
   data: any
+}
+
+export type RecordingConfigRequest = {
+  enabled: boolean
+  directory?: string
 }
 
 function url(baseUrl: string, path: string): string {
@@ -46,6 +52,17 @@ async function requestJson<T>(input: RequestInfo, init?: RequestInit): Promise<T
   return data as T
 }
 
+async function requestText(input: RequestInfo, init?: RequestInit): Promise<string> {
+  const response = await fetch(input, init)
+  const data = await response.text()
+
+  if (!response.ok) {
+    throw new Error(data || `Request failed with ${response.status}`)
+  }
+
+  return data
+}
+
 export async function healthCheck(baseUrl: string): Promise<any> {
   return requestJson(url(baseUrl, "/health"))
 }
@@ -54,11 +71,12 @@ export async function createSession(
   baseUrl: string,
   actor: number,
   engine: EngineConfigRequest,
+  recording?: RecordingConfigRequest,
 ): Promise<CreateSessionResponse> {
   return requestJson(url(baseUrl, "/sessions"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ actor, engine }),
+    body: JSON.stringify({ actor, engine, recording }),
   })
 }
 
@@ -118,4 +136,22 @@ export async function resetReplay(baseUrl: string, sessionId: string): Promise<a
   return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/replay/reset`), {
     method: "POST",
   })
+}
+
+export async function getRecording(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/recording`))
+}
+
+export async function finalizeRecording(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/recording/finalize`), {
+    method: "POST",
+  })
+}
+
+export async function exportRecordingEvents(baseUrl: string, sessionId: string): Promise<string> {
+  return requestText(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/recording/events`))
+}
+
+export async function exportRecordingSteps(baseUrl: string, sessionId: string): Promise<string> {
+  return requestText(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/recording/steps`))
 }

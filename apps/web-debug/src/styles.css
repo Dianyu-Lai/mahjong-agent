@@ -52,6 +52,17 @@ label {
   font-weight: 650;
 }
 
+.checkbox-label {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  min-height: 38px;
+}
+
+.checkbox-label input {
+  width: auto;
+}
+
 textarea {
   min-height: 280px;
   resize: vertical;

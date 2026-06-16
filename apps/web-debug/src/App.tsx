@@ -4,6 +4,10 @@ import {
   applyEvent,
   createSession,
   deleteSession,
+  exportRecordingEvents,
+  exportRecordingSteps,
+  finalizeRecording,
+  getRecording,
   getSession,
   healthCheck,
   listSessions,
@@ -16,6 +20,7 @@ import {
   type EngineConfigRequest,
   type EngineKind,
   type EngineLifecycle,
+  type RecordingConfigRequest,
   type WebSocketMessage,
 } from "./api"
 
@@ -45,6 +50,8 @@ export function App() {
   const [engineCommand, setEngineCommand] = useState("")
   const [engineTimeout, setEngineTimeout] = useState(1)
   const [engineLifecycle, setEngineLifecycle] = useState<EngineLifecycle>("one-shot")
+  const [recordingEnabled, setRecordingEnabled] = useState(false)
+  const [recordingDirectory, setRecordingDirectory] = useState("recordings")
   const [session, setSession] = useState<CreateSessionResponse | null>(null)
   const [eventJson, setEventJson] = useState(defaultEvent)
   const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
@@ -90,7 +97,9 @@ export function App() {
   }
 
   async function handleCreateSession() {
-    const data = await run(() => createSession(baseUrl, actor, buildEngineConfig()))
+    const data = await run(() =>
+      createSession(baseUrl, actor, buildEngineConfig(), buildRecordingConfig())
+    )
     if (data) {
       setSession(data as CreateSessionResponse)
     }
@@ -106,6 +115,16 @@ export function App() {
       command,
       timeout_seconds: engineTimeout,
       lifecycle: engineLifecycle,
+    }
+  }
+
+  function buildRecordingConfig(): RecordingConfigRequest | undefined {
+    if (!recordingEnabled) {
+      return undefined
+    }
+    return {
+      enabled: true,
+      directory: recordingDirectory.trim() || "recordings",
     }
   }
 
@@ -135,6 +154,26 @@ export function App() {
       setReplayStatus(null)
       disconnectWebSocket()
     }
+  }
+
+  async function handleGetRecording() {
+    const current = requireSession()
+    await run(() => getRecording(baseUrl, current.session_id))
+  }
+
+  async function handleFinalizeRecording() {
+    const current = requireSession()
+    await run(() => finalizeRecording(baseUrl, current.session_id))
+  }
+
+  async function handleExportRecordingEvents() {
+    const current = requireSession()
+    await run(() => exportRecordingEvents(baseUrl, current.session_id))
+  }
+
+  async function handleExportRecordingSteps() {
+    const current = requireSession()
+    await run(() => exportRecordingSteps(baseUrl, current.session_id))
   }
 
   function handleConnectWebSocket() {
@@ -276,6 +315,23 @@ export function App() {
               </label>
             </>
           ) : null}
+          <label className="checkbox-label">
+            <input
+              checked={recordingEnabled}
+              type="checkbox"
+              onChange={(event) => setRecordingEnabled(event.target.checked)}
+            />
+            Record
+          </label>
+          {recordingEnabled ? (
+            <label>
+              Recording dir
+              <input
+                value={recordingDirectory}
+                onChange={(event) => setRecordingDirectory(event.target.value)}
+              />
+            </label>
+          ) : null}
           <button onClick={handleCreateSession}>Create session</button>
         </div>
 
@@ -292,6 +348,10 @@ export function App() {
             <dt>Engine</dt>
             <dd>{formatEngine(session)}</dd>
           </div>
+          <div>
+            <dt>Recording</dt>
+            <dd>{formatRecording(session?.recording)}</dd>
+          </div>
         </dl>
 
         <div className="actions">
@@ -300,6 +360,10 @@ export function App() {
           </button>
           <button onClick={handleResetSession}>Reset session</button>
           <button onClick={handleDeleteSession}>Delete session</button>
+          <button onClick={handleGetRecording}>Recording info</button>
+          <button onClick={handleFinalizeRecording}>Finalize recording</button>
+          <button onClick={handleExportRecordingEvents}>Export events</button>
+          <button onClick={handleExportRecordingSteps}>Export steps</button>
         </div>
       </section>
 
@@ -534,6 +598,21 @@ function formatEngine(session: CreateSessionResponse | null): string {
     parts.push(`status=${status}`)
   }
   return parts.join(" ")
+}
+
+function formatRecording(recording: AnyRecord | null | undefined): string {
+  if (!recording) {
+    return "-"
+  }
+  const active = recording.active === undefined ? "?" : String(recording.active)
+  return [
+    recording.recording_id,
+    `active=${active}`,
+    `events=${recording.event_count ?? 0}`,
+    `steps=${recording.step_count ?? 0}`,
+  ]
+    .filter(Boolean)
+    .join(" ")
 }
 
 function getActorPlayer(table: AnyRecord | undefined): AnyRecord | null {

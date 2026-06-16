@@ -13,9 +13,15 @@ class EngineConfigRequest(BaseModel):
     lifecycle: str = "one-shot"
 
 
+class RecordingConfigRequest(BaseModel):
+    enabled: bool = False
+    directory: str | None = None
+
+
 class CreateSessionRequest(BaseModel):
     actor: int = 0
     engine: str | EngineConfigRequest = "mock"
+    recording: RecordingConfigRequest | None = None
 
     def engine_config(self) -> str | dict:
         if isinstance(self.engine, str):
@@ -24,6 +30,14 @@ class CreateSessionRequest(BaseModel):
         if callable(dump):
             return dump(exclude_none=True)
         return self.engine.dict(exclude_none=True)
+
+    def recording_config(self) -> dict | None:
+        if self.recording is None:
+            return None
+        dump = getattr(self.recording, "model_dump", None)
+        if callable(dump):
+            return dump(exclude_none=True)
+        return self.recording.dict(exclude_none=True)
 
 
 class ApplyEventRequest(BaseModel):

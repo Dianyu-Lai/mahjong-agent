@@ -61,6 +61,13 @@ That harness uses user-provided Mortal/mjai-compatible commands and the same
 backend guardrails. It does not download models, manage weights, implement live
 capture, or add platform integration.
 
+The debug panel can also enable optional local session recording during session
+creation. When enabled, the backend writes `manifest.json`, `events.jsonl`, and
+`steps.jsonl` under the configured recording directory. The panel can fetch
+recording info, finalize the recording, and export event or step JSONL through
+the local API. This is a local debug aid only; it is not a database, cloud sync,
+live capture, platform adapter, or production storage UI.
+
 It also shows a small readable view model panel for round info, hands, dora,
 discards, shanten, waits, ukeire, recommendation, engine guard status, and
 explanation. The raw JSON output remains available for debugging.

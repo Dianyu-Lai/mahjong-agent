@@ -169,6 +169,15 @@ testing is opt-in through `MAHJONG_AGENT_MORTAL_SMOKE_COMMAND`. The harness does
 not download models, manage weights, vendor Mortal/Akagi code, perform live
 capture, or provide production inference.
 
+M17 adds optional local session recording under `recording/`. Recording is
+disabled by default and is owned by the service/API layer, not `state` or
+`rules`. When enabled, a session writes deterministic local artifacts:
+`manifest.json`, `events.jsonl`, and `steps.jsonl`. The event JSONL remains
+compatible with the replay loader; step JSONL captures serialized
+`SessionStepResult`, readable view output, and engine guardrail diagnostics.
+This is file-based debug/replay persistence only, not a database, cloud sync,
+live capture adapter, scoring, yaku validation, or training system.
+
 ### Future Realtime Flow
 
 ```text
