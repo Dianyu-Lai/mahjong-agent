@@ -7,6 +7,7 @@ from mahjong_agent.agent.realtime_agent import RealtimeAgent
 from mahjong_agent.engines.base import DecisionEngine
 from mahjong_agent.engines.mock_engine import MockDecisionEngine
 from mahjong_agent.services.session_service import MahjongSession
+from mahjong_agent.view.table_view import table_state_to_view
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +68,9 @@ class SessionManager:
         return {
             **self._metadata_to_dict(metadata),
             "snapshot": session.snapshot(),
+            "view": {
+                "table": table_state_to_view(session.table, actor=session.actor),
+            },
         }
 
     @staticmethod

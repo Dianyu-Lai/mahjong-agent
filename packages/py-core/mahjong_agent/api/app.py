@@ -10,6 +10,7 @@ from mahjong_agent.api.schemas import (
 )
 from mahjong_agent.api.session_manager import SessionManager
 from mahjong_agent.services.session_service import session_step_result_to_dict
+from mahjong_agent.view.session_view import session_step_result_to_view
 
 
 def create_app() -> FastAPI:
@@ -64,7 +65,10 @@ def create_app() -> FastAPI:
             result = session.apply_raw_event(request.event)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
-        return session_step_result_to_dict(result)
+        return {
+            **session_step_result_to_dict(result),
+            "view": session_step_result_to_view(result, table=session.table),
+        }
 
     @app.post("/sessions/{session_id}/reset")
     def reset_session(session_id: str, request: ResetSessionRequest) -> dict:

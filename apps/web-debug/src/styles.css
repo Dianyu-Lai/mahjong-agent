@@ -131,6 +131,12 @@ textarea {
   margin: 0;
 }
 
+.panel h3 {
+  color: #354153;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+
 pre {
   margin: 0;
   white-space: pre-wrap;
@@ -146,13 +152,86 @@ pre {
   padding: 12px;
 }
 
+.readable-panel p {
+  margin: 0;
+}
+
+.summary-line {
+  border-left: 3px solid #49749c;
+  color: #354153;
+  padding-left: 10px;
+}
+
+.readable-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.compact-list {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.compact-list div {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: 110px minmax(0, 1fr);
+}
+
+.compact-list dt {
+  color: #5d6876;
+  font-weight: 700;
+}
+
+.compact-list dd {
+  margin: 0;
+}
+
+.tile-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tile {
+  align-items: center;
+  border: 1px solid #c9d2dd;
+  border-radius: 4px;
+  display: inline-flex;
+  font-family: Consolas, "Courier New", monospace;
+  min-height: 28px;
+  min-width: 30px;
+  justify-content: center;
+  padding: 2px 6px;
+}
+
+.metric-list {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.discard-grid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.discard-player {
+  display: grid;
+  gap: 8px;
+}
+
 @media (max-width: 720px) {
   .page {
     padding: 16px;
   }
 
   .session-controls,
-  .session-details {
+  .session-details,
+  .readable-grid,
+  .discard-grid {
     grid-template-columns: 1fr;
   }
 }

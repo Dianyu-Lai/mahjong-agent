@@ -30,6 +30,8 @@ const defaultEvent = `{
 
 type EngineName = "mock" | "none"
 
+type AnyRecord = Record<string, any>
+
 export function App() {
   const [baseUrl, setBaseUrl] = useState("http://127.0.0.1:8000")
   const [actor, setActor] = useState(0)
@@ -96,6 +98,10 @@ export function App() {
   }
 
   const quickActor = session?.actor ?? actor
+  const view = getView(result)
+  const table = view?.table
+  const agentAnalysis = view?.agent_analysis
+  const actorPlayer = getActorPlayer(table)
 
   return (
     <main className="page">
@@ -192,10 +198,188 @@ export function App() {
         </section>
       ) : null}
 
+      {view ? (
+        <section className="panel readable-panel">
+          <h2>Readable view</h2>
+          {view.summary ? <p className="summary-line">{view.summary}</p> : null}
+          <div className="readable-grid">
+            <div>
+              <h3>Round info</h3>
+              <dl className="compact-list">
+                <div>
+                  <dt>Round</dt>
+                  <dd>{formatRound(table?.round)}</dd>
+                </div>
+                <div>
+                  <dt>Oya</dt>
+                  <dd>{formatValue(table?.round?.oya)}</dd>
+                </div>
+                <div>
+                  <dt>Turn</dt>
+                  <dd>{formatValue(table?.round?.turn)}</dd>
+                </div>
+                <div>
+                  <dt>Wall</dt>
+                  <dd>{formatValue(table?.round?.wall_remaining)}</dd>
+                </div>
+                <div>
+                  <dt>Current actor</dt>
+                  <dd>{formatValue(table?.current_actor)}</dd>
+                </div>
+              </dl>
+            </div>
+
+            <div>
+              <h3>Player 0 hand</h3>
+              <TileList tiles={table?.players?.[0]?.hand ?? []} />
+            </div>
+
+            <div>
+              <h3>Dora indicators</h3>
+              <TileList tiles={table?.dora_indicators ?? []} />
+            </div>
+
+            <div>
+              <h3>Shanten summary</h3>
+              <p>{formatShanten(agentAnalysis?.shanten)}</p>
+            </div>
+
+            <div>
+              <h3>Waits</h3>
+              <TileMetricList items={agentAnalysis?.waits ?? []} empty="No waits" />
+            </div>
+
+            <div>
+              <h3>Ukeire</h3>
+              <TileMetricList
+                items={agentAnalysis?.ukeire ?? []}
+                empty="No ukeire"
+                suffix={(item) =>
+                  item.resulting_shanten === undefined
+                    ? ""
+                    : ` -> ${item.resulting_shanten}`
+                }
+              />
+            </div>
+
+            <div>
+              <h3>Recommended action</h3>
+              <p>{formatRecommendation(agentAnalysis?.recommended_action)}</p>
+            </div>
+
+            <div>
+              <h3>Explanation</h3>
+              <p>{agentAnalysis?.explanation ?? "-"}</p>
+            </div>
+          </div>
+
+          <div>
+            <h3>Discards by player</h3>
+            <div className="discard-grid">
+              {(table?.players ?? []).map((player: AnyRecord) => (
+                <div className="discard-player" key={player.seat}>
+                  <strong>Player {player.seat}</strong>
+                  <TileList tiles={(player.discards ?? []).map((discard: AnyRecord) => discard.tile)} />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {actorPlayer ? (
+            <div>
+              <h3>Actor hand</h3>
+              <TileList tiles={actorPlayer.hand ?? []} />
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
       <section className="panel">
         <h2>Output</h2>
         <pre className="output">{result ? JSON.stringify(result, null, 2) : ""}</pre>
       </section>
     </main>
+  )
+}
+
+function getView(result: unknown): AnyRecord | null {
+  if (!result || typeof result !== "object") {
+    return null
+  }
+  const data = result as AnyRecord
+  if (data.view && typeof data.view === "object") {
+    return data.view
+  }
+  return null
+}
+
+function getActorPlayer(table: AnyRecord | undefined): AnyRecord | null {
+  if (!table || !Array.isArray(table.players)) {
+    return null
+  }
+  return table.players.find((player: AnyRecord) => player.seat === table.actor) ?? null
+}
+
+function formatRound(round: AnyRecord | undefined): string {
+  if (!round) {
+    return "-"
+  }
+  return `${round.bakaze ?? "?"}${round.kyoku ?? "?"} honba=${round.honba ?? 0} kyotaku=${round.kyotaku ?? 0}`
+}
+
+function formatValue(value: unknown): string {
+  return value === null || value === undefined || value === "" ? "-" : String(value)
+}
+
+function formatShanten(shanten: AnyRecord | undefined): string {
+  if (!shanten) {
+    return "-"
+  }
+  return `${shanten.label ?? shanten.best} (normal=${shanten.normal}, chiitoitsu=${shanten.chiitoitsu}, kokushi=${shanten.kokushi})`
+}
+
+function formatRecommendation(candidate: AnyRecord | undefined | null): string {
+  if (!candidate) {
+    return "-"
+  }
+  return [candidate.action_type, candidate.tile].filter(Boolean).join(" ")
+}
+
+function TileList({ tiles }: { tiles: string[] }) {
+  if (!tiles.length) {
+    return <p>-</p>
+  }
+  return (
+    <div className="tile-list">
+      {tiles.map((tile, index) => (
+        <span className="tile" key={`${tile}-${index}`}>
+          {tile}
+        </span>
+      ))}
+    </div>
+  )
+}
+
+function TileMetricList({
+  items,
+  empty,
+  suffix,
+}: {
+  items: AnyRecord[]
+  empty: string
+  suffix?: (item: AnyRecord) => string
+}) {
+  if (!items.length) {
+    return <p>{empty}</p>
+  }
+  return (
+    <ul className="metric-list">
+      {items.map((item) => (
+        <li key={`${item.tile}-${item.tile_kind}`}>
+          {item.tile}: {item.remaining}
+          {suffix ? suffix(item) : ""}
+        </li>
+      ))}
+    </ul>
   )
 }

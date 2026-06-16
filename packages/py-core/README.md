@@ -118,6 +118,11 @@ The minimal web debug panel in `../../apps/web-debug` can be used to manually
 create sessions and send mjai event JSON to this local backend. It is a
 development aid only, not the final UI.
 
+The `view/` package converts `TableState` and `SessionStepResult` objects into
+UI-friendly JSON view models. API event responses keep the raw structured
+fields and add a `view` field for readable debug displays. The web debug panel
+shows both the readable view and the raw JSON.
+
 ## Rule analysis features
 
 The first rule-analysis layer supports:

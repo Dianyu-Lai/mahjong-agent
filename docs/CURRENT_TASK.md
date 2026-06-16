@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M7_web_debug_panel.md
+docs/tasks/M8_view_model_layer.md
 
 Codex should read this file and implement it only.
 
