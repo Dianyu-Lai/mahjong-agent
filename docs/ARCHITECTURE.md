@@ -118,12 +118,19 @@ TableState
 
 ```text
 TableState / mjai event history
+  -> mortal_protocol request builder
   -> MortalClient
   -> external Mortal process
-  -> raw Mortal action
+  -> mortal_protocol response parser
   -> normalized DecisionCandidate
   -> RealtimeAgent
 ```
+
+M11 adds a Mortal protocol spike under `engines/`. The current adapter contract
+is documented by code and fixtures, maps Mortal-like actions into
+`EngineDecision`, and keeps protocol errors isolated behind the engine boundary.
+Real Mortal execution is not production-enabled yet, and `MockDecisionEngine`
+remains the default working engine.
 
 ### Future Realtime Flow
 
@@ -219,6 +226,7 @@ Replay should use the same TableState and RuleAnalyzer as realtime mode.
 Responsible for:
 
 * Mortal subprocess wrapper
+* Mortal protocol request/response adapter
 * mjai-reviewer wrapper
 * external AI or review tools
 
@@ -298,7 +306,7 @@ The current project is still in the local backend/debug stage.
 
 Not yet implemented:
 
-* Mortal integration
+* production Mortal integration
 * realtime platform adapter
 * product UI
 * Tauri desktop app

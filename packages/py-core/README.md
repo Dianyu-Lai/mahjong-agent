@@ -191,9 +191,17 @@ The `engines/` package defines common decision engine structures:
 `MockDecisionEngine` returns deterministic discard candidates from the current
 hand and is intended for tests and replay plumbing.
 
-`MortalClient` is a subprocess-boundary skeleton only. It can build a generic
-JSON-serializable input payload and parse a simple generic candidate output, but
-the real Mortal wire protocol is not implemented yet.
+`MortalClient` remains behind the same `DecisionEngine` boundary. The M11
+protocol spike adds `mortal_protocol.py`, which defines the current assumed
+adapter contract, builds a request from `TableState` plus optional mjai event
+history, parses Mortal-like response payloads, maps actions into
+`EngineDecision`, and reports invalid protocol data through
+`MortalProtocolError`. Fixture examples live under
+`tests/fixtures/mortal/`.
+
+Real Mortal execution is not production-enabled yet. `MockDecisionEngine`
+remains the default working engine, and no live capture, platform adapter,
+scoring, or yaku validation is introduced by the protocol spike.
 
 ## RealtimeAgent
 

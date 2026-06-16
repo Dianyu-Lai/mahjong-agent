@@ -1,0 +1,38 @@
+{
+  "protocol": "mahjong-agent.mortal.v0",
+  "actor": 0,
+  "observation": {
+    "hand": ["4m", "5m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"],
+    "discards": [[], [], [], []],
+    "melds": [[], [], [], []],
+    "dora_indicators": ["4m"],
+    "round": {
+      "bakaze": "E",
+      "kyoku": 1,
+      "honba": 0,
+      "kyotaku": 0,
+      "oya": 0,
+      "turn": 0,
+      "wall_remaining": 70,
+      "current_actor": 0
+    }
+  },
+  "events": [
+    {
+      "type": "start_kyoku",
+      "bakaze": "E",
+      "kyoku": 1,
+      "honba": 0,
+      "kyotaku": 0,
+      "oya": 0,
+      "scores": [25000, 25000, 25000, 25000],
+      "tehais": [
+        ["4m", "5m", "1p", "2p", "3p", "5p", "5p", "1s", "2s", "3s", "E", "E", "E"],
+        [],
+        [],
+        []
+      ],
+      "dora_marker": "4m"
+    }
+  ]
+}

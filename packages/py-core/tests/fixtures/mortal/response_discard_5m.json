@@ -1,0 +1,15 @@
+{
+  "actor": 0,
+  "actions": [
+    {
+      "type": "dahai",
+      "tile": "5m",
+      "score": 0.91
+    },
+    {
+      "type": "dahai",
+      "tile": "1p",
+      "score": 0.42
+    }
+  ]
+}
