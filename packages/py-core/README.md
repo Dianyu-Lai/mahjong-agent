@@ -199,9 +199,18 @@ history, parses Mortal-like response payloads, maps actions into
 `MortalProtocolError`. Fixture examples live under
 `tests/fixtures/mortal/`.
 
-Real Mortal execution is not production-enabled yet. `MockDecisionEngine`
-remains the default working engine, and no live capture, platform adapter,
-scoring, or yaku validation is introduced by the protocol spike.
+M12 adds `mjai_process.py`, an optional Akagi-style mjai bot subprocess adapter.
+It sends a newline-terminated JSON array of mjai events to a configured bot
+process, reads one newline-terminated JSON reaction from stdout, keeps stderr as
+diagnostics, and maps the reaction into `EngineDecision`. The first
+implementation is one-shot per decision for simple lifecycle and testability;
+future persistent bot lifecycles can stay behind the same `DecisionEngine`
+boundary.
+
+Real Mortal execution is still user-configured and not production-enabled.
+`MockDecisionEngine` remains the default working engine. The subprocess adapter
+does not vendor Akagi or Mortal code and does not introduce live capture,
+platform adapters, scoring, or yaku validation.
 
 ## RealtimeAgent
 

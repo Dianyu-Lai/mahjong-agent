@@ -67,7 +67,11 @@ class MahjongSession:
             analysis_error = "hand_unavailable"
         else:
             try:
-                agent_analysis = self.agent.analyze(self.table, self.actor)
+                agent_analysis = self.agent.analyze(
+                    self.table,
+                    self.actor,
+                    event_history=self.event_history,
+                )
             except Exception as exc:  # pragma: no cover - defensive boundary
                 analysis_error = f"agent_analysis_failed: {exc}"
 

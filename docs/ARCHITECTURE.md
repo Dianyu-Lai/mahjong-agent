@@ -120,7 +120,7 @@ TableState
 TableState / mjai event history
   -> mortal_protocol request builder
   -> MortalClient
-  -> external Mortal process
+  -> optional mjai_process bot subprocess
   -> mortal_protocol response parser
   -> normalized DecisionCandidate
   -> RealtimeAgent
@@ -131,6 +131,12 @@ is documented by code and fixtures, maps Mortal-like actions into
 `EngineDecision`, and keeps protocol errors isolated behind the engine boundary.
 Real Mortal execution is not production-enabled yet, and `MockDecisionEngine`
 remains the default working engine.
+
+M12 adds an optional Akagi-style mjai bot subprocess adapter under `engines/`.
+The adapter sends mjai event-history batches to a configured local process over
+stdin and reads one JSON reaction from stdout. It is a local engine boundary,
+not live capture, not a platform adapter, and it does not vendor Akagi or Mortal
+source code.
 
 ### Future Realtime Flow
 
@@ -227,6 +233,7 @@ Responsible for:
 
 * Mortal subprocess wrapper
 * Mortal protocol request/response adapter
+* mjai bot process lifecycle adapter
 * mjai-reviewer wrapper
 * external AI or review tools
 
@@ -307,6 +314,7 @@ The current project is still in the local backend/debug stage.
 Not yet implemented:
 
 * production Mortal integration
+* persistent mjai bot lifecycle
 * realtime platform adapter
 * product UI
 * Tauri desktop app
