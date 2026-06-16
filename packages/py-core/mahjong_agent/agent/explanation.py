@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+from mahjong_agent.engines.base import DecisionCandidate, EngineDecision
+from mahjong_agent.protocol.tiles import kind_index_to_mjai
+from mahjong_agent.rules.analyzer import RuleAnalysisResult
+
+
+def build_explanation(
+    rule_analysis: RuleAnalysisResult,
+    engine_decision: EngineDecision | None,
+    recommended_action: DecisionCandidate | None,
+) -> str:
+    parts = [_hand_status(rule_analysis)]
+    parts.append(_recommendation_text(engine_decision, recommended_action))
+    return " ".join(parts)
+
+
+def _hand_status(rule_analysis: RuleAnalysisResult) -> str:
+    best = rule_analysis.shanten.best
+    if best == -1:
+        return "Current hand is complete."
+    if best == 0:
+        if rule_analysis.waits:
+            waits = ", ".join(
+                kind_index_to_mjai(wait.tile_kind) for wait in rule_analysis.waits
+            )
+            return f"Current hand is tenpai with waits: {waits}."
+        return "Current hand is tenpai with no visible waits."
+    return (
+        f"Current hand is {best}-shanten with "
+        f"{rule_analysis.total_ukeire} total ukeire tiles."
+    )
+
+
+def _recommendation_text(
+    engine_decision: EngineDecision | None,
+    recommended_action: DecisionCandidate | None,
+) -> str:
+    if engine_decision is None or recommended_action is None:
+        return "No engine recommendation is available."
+
+    source = _source_label(recommended_action.source)
+    action = recommended_action.action_type
+    if action == "dahai" and recommended_action.tile is not None:
+        return f"{source} engine recommends discarding {recommended_action.tile}."
+    if recommended_action.tile is not None:
+        return f"{source} engine recommends {action} {recommended_action.tile}."
+    return f"{source} engine recommends {action}."
+
+
+def _source_label(source: str) -> str:
+    return source[:1].upper() + source[1:] if source else "Unknown"
