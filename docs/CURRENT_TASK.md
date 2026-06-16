@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M4_realtime_agent.md
+docs/tasks/M5_session_service.md
 
 Codex should read this file and implement it only.
 

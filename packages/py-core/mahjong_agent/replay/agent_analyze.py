@@ -4,16 +4,15 @@ import argparse
 import json
 from collections.abc import Iterable
 
-from mahjong_agent.agent.realtime_agent import (
-    RealtimeAgent,
-    agent_analysis_to_dict,
-)
+from mahjong_agent.agent.realtime_agent import RealtimeAgent
 from mahjong_agent.engines.base import DecisionEngine
 from mahjong_agent.engines.mock_engine import MockDecisionEngine
 from mahjong_agent.protocol.mjai import MjaiEvent
 from mahjong_agent.replay.runner import load_mjai_jsonl
-from mahjong_agent.state.table_state import TableState
-from mahjong_agent.state.validator import validate_table_state
+from mahjong_agent.services.session_service import (
+    run_session_events,
+    session_step_result_to_dict,
+)
 
 
 def analyze_replay_with_agent(
@@ -23,59 +22,15 @@ def analyze_replay_with_agent(
     actor: int = 0,
     validate: bool = True,
 ) -> list[dict]:
-    table = TableState()
-    records = []
-
-    for event_index, event in enumerate(events):
-        record = {
-            "event_index": event_index,
-            "event_type": event.type,
-            "actor": actor,
-        }
-
-        try:
-            table.update(event)
-        except Exception as exc:  # pragma: no cover - defensive boundary
-            record["analysis_error"] = f"state_update_failed: {exc}"
-            records.append(record)
-            continue
-
-        if validate:
-            issues = validate_table_state(table)
-            errors = [issue for issue in issues if issue.severity == "error"]
-            if errors:
-                record["validation_errors"] = [
-                    {
-                        "code": issue.code,
-                        "message": issue.message,
-                        "severity": issue.severity,
-                    }
-                    for issue in errors
-                ]
-                record["analysis_error"] = "validation_failed"
-                records.append(record)
-                continue
-
-        if not 0 <= actor < len(table.players):
-            record["analysis_error"] = f"invalid_actor: {actor}"
-            records.append(record)
-            continue
-
-        if not table.players[actor].hand:
-            record["analysis_error"] = "hand_unavailable"
-            records.append(record)
-            continue
-
-        try:
-            analysis = agent.analyze(table, actor)
-        except Exception as exc:  # pragma: no cover - defensive boundary
-            record["analysis_error"] = f"agent_analysis_failed: {exc}"
-        else:
-            record["agent_analysis"] = agent_analysis_to_dict(analysis)
-
-        records.append(record)
-
-    return records
+    return [
+        session_step_result_to_dict(result)
+        for result in run_session_events(
+            events,
+            actor=actor,
+            agent=agent,
+            validate=validate,
+        )
+    ]
 
 
 def main(argv: list[str] | None = None) -> int:

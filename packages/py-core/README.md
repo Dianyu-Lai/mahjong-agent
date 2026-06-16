@@ -42,6 +42,14 @@ From this directory:
 python -m mahjong_agent.replay.agent_analyze examples/simple_round.jsonl --actor 0 --engine mock
 ```
 
+## Run the session service CLI
+
+From this directory:
+
+```bash
+python -m mahjong_agent.services.session_cli examples/simple_round.jsonl --actor 0 --engine mock
+```
+
 The replay analysis flow is:
 
 ```text
@@ -69,6 +77,17 @@ TableState
   -> DecisionEngine
   -> RealtimeAgent
   -> structured agent output
+```
+
+The session service is the event-driven runtime core:
+
+```text
+MjaiEvent
+  -> MahjongSession
+  -> TableState
+  -> Validator
+  -> RealtimeAgent
+  -> SessionStepResult
 ```
 
 ## Rule analysis features
@@ -104,6 +123,13 @@ the real Mortal wire protocol is not implemented yet.
 agent and does not call any LLM. It runs `RuleAnalyzer`, optionally runs a
 `DecisionEngine`, selects the top-ranked engine candidate as the recommended
 action, and returns structured output with a short deterministic explanation.
+
+## Session service
+
+`MahjongSession` owns a `TableState`, applies incoming `MjaiEvent` objects,
+keeps event history, validates state after each event, and runs `RealtimeAgent`
+when the configured actor's hand is available. It is the reusable runtime core
+that future realtime transports, desktop UI, and replay tools can share.
 
 ## Supported mjai events
 
