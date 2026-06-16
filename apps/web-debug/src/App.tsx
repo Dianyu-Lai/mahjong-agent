@@ -456,6 +456,11 @@ export function App() {
             </div>
 
             <div>
+              <h3>Engine guard</h3>
+              <p>{formatEngineValidation(agentAnalysis?.engine_validation)}</p>
+            </div>
+
+            <div>
               <h3>Explanation</h3>
               <p>{agentAnalysis?.explanation ?? "-"}</p>
             </div>
@@ -561,6 +566,18 @@ function formatRecommendation(candidate: AnyRecord | undefined | null): string {
     return "-"
   }
   return [candidate.action_type, candidate.tile].filter(Boolean).join(" ")
+}
+
+function formatEngineValidation(validation: AnyRecord | undefined | null): string {
+  if (!validation) {
+    return "-"
+  }
+  const issues = Array.isArray(validation.issues) ? validation.issues : []
+  const firstIssue = issues[0]
+  const warning =
+    validation.fallback_reason ??
+    (firstIssue && typeof firstIssue === "object" ? firstIssue.message : null)
+  return [validation.status, warning].filter(Boolean).join(": ")
 }
 
 function TileList({ tiles }: { tiles: string[] }) {

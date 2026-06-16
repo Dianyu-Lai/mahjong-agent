@@ -97,6 +97,7 @@ The realtime agent coordinates rule analysis and a decision engine:
 TableState
   -> RuleAnalyzer
   -> DecisionEngine
+  -> decision guardrails
   -> RealtimeAgent
   -> structured agent output
 ```
@@ -236,12 +237,27 @@ MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.api.app
 Real Mortal binaries, wrappers, and model files remain user-provided and are
 not required by tests.
 
+External engine decisions are validated before they are exposed as
+recommendations. `RealtimeAgent` adds `engine_validation` diagnostics to agent
+results and only sets `recommended_action` when the selected engine action is
+structurally usable. Invalid discards, invalid tile strings, unsupported action
+types, malformed protocol output, unavailable subprocesses, and timeouts are
+ignored safely so rule analysis remains available in session, API, WebSocket,
+and debug output.
+
+These guardrails are intentionally lightweight. They check structural details
+such as actor consistency, supported action type, tile format, hand presence
+with red-five equivalence, and basic reach state. They do not implement full
+legal action generation, scoring, yaku validation, agari validation, live
+capture, or production Mortal inference.
+
 ## RealtimeAgent
 
 `RealtimeAgent` is a deterministic backend coordinator. It is not a LangChain
 agent and does not call any LLM. It runs `RuleAnalyzer`, optionally runs a
-`DecisionEngine`, selects the top-ranked engine candidate as the recommended
-action, and returns structured output with a short deterministic explanation.
+`DecisionEngine`, validates the engine output structurally, selects the
+top-ranked usable engine candidate as the recommended action, and returns
+structured output with a short deterministic explanation.
 
 ## Session service
 

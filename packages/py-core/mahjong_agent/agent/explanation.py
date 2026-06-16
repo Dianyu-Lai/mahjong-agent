@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from mahjong_agent.engines.base import DecisionCandidate, EngineDecision
+from mahjong_agent.engines.decision_guard import DecisionValidationResult
 from mahjong_agent.protocol.tiles import kind_index_to_mjai
 from mahjong_agent.rules.analyzer import RuleAnalysisResult
 
@@ -9,9 +10,16 @@ def build_explanation(
     rule_analysis: RuleAnalysisResult,
     engine_decision: EngineDecision | None,
     recommended_action: DecisionCandidate | None,
+    engine_validation: DecisionValidationResult | None = None,
 ) -> str:
     parts = [_hand_status(rule_analysis)]
-    parts.append(_recommendation_text(engine_decision, recommended_action))
+    parts.append(
+        _recommendation_text(
+            engine_decision,
+            recommended_action,
+            engine_validation,
+        )
+    )
     return " ".join(parts)
 
 
@@ -35,7 +43,14 @@ def _hand_status(rule_analysis: RuleAnalysisResult) -> str:
 def _recommendation_text(
     engine_decision: EngineDecision | None,
     recommended_action: DecisionCandidate | None,
+    engine_validation: DecisionValidationResult | None,
 ) -> str:
+    if engine_validation is not None and not engine_validation.is_usable:
+        reason = engine_validation.fallback_reason
+        if reason:
+            return f"Engine recommendation was ignored: {reason}"
+        return f"Engine recommendation was ignored: {engine_validation.status}."
+
     if engine_decision is None or recommended_action is None:
         return "No engine recommendation is available."
 

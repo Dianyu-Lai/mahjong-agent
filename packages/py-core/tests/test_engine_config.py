@@ -254,6 +254,39 @@ def test_api_external_engine_session_calls_fake_bot(
     data = response.json()
     assert response.status_code == 200
     assert data["agent_analysis"]["engine_decision"]["candidates"][0]["tile"] == "5m"
+    assert data["agent_analysis"]["engine_validation"]["status"] == "valid"
+
+
+def test_api_external_engine_invalid_decision_keeps_rule_analysis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(EXTERNAL_ENGINE_ENV, "1")
+    api = api_client()
+    session_id = api.post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": {
+                "kind": "mjai-process",
+                "command": bot_command("illegal_discard_bot.py"),
+                "timeout_seconds": 1.0,
+            },
+        },
+    ).json()["session_id"]
+
+    response = api.post(f"/sessions/{session_id}/events", json=start_kyoku_payload())
+
+    data = response.json()
+    assert response.status_code == 200
+    assert data["analysis_error"] is None
+    assert data["agent_analysis"]["rule_analysis"]["actor"] == 0
+    assert data["agent_analysis"]["recommended_action"] is None
+    assert data["agent_analysis"]["engine_validation"]["status"] == "illegal"
+    assert (
+        data["agent_analysis"]["engine_validation"]["issues"][0]["code"]
+        == "tile_not_in_hand"
+    )
+    assert data["view"]["agent_analysis"]["engine_validation"]["status"] == "illegal"
 
 
 def test_api_accepts_persistent_external_engine_when_env_enabled(
@@ -284,6 +317,35 @@ def test_api_accepts_persistent_external_engine_when_env_enabled(
     assert first["agent_analysis"]["engine_decision"]["raw"]["reaction"]["count"] == 1
     assert second["agent_analysis"]["engine_decision"]["raw"]["reaction"]["count"] == 2
     assert snapshot["engine_info"]["lifecycle"] == "persistent"
+    assert snapshot["engine_info"]["status"] == "running"
+
+
+def test_persistent_invalid_bot_does_not_crash_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(EXTERNAL_ENGINE_ENV, "1")
+    api = api_client()
+    session_id = api.post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": {
+                "kind": "mjai-process",
+                "command": bot_command("persistent_illegal_discard_bot.py"),
+                "timeout_seconds": 1.0,
+                "lifecycle": "persistent",
+            },
+        },
+    ).json()["session_id"]
+
+    response = api.post(f"/sessions/{session_id}/events", json=start_kyoku_payload())
+    snapshot = api.get(f"/sessions/{session_id}").json()
+
+    data = response.json()
+    assert response.status_code == 200
+    assert data["agent_analysis"]["rule_analysis"]["actor"] == 0
+    assert data["agent_analysis"]["recommended_action"] is None
+    assert data["agent_analysis"]["engine_validation"]["status"] == "illegal"
     assert snapshot["engine_info"]["status"] == "running"
 
 
@@ -336,6 +398,38 @@ def test_websocket_remains_compatible_with_configured_engine(
     assert response.status_code == 200
     assert pushed["type"] == "session_step"
     assert pushed["data"]["agent_analysis"]["engine_decision"]["candidates"][0]["tile"] == "5m"
+    assert pushed["data"]["agent_analysis"]["engine_validation"]["status"] == "valid"
+
+
+def test_websocket_push_includes_invalid_engine_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(EXTERNAL_ENGINE_ENV, "1")
+    api = api_client()
+    session_id = api.post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": {
+                "kind": "mjai-process",
+                "command": bot_command("unsupported_action_bot.py"),
+                "timeout_seconds": 1.0,
+            },
+        },
+    ).json()["session_id"]
+
+    with api.websocket_connect(f"/sessions/{session_id}/ws") as websocket:
+        websocket.receive_json()
+        response = api.post(f"/sessions/{session_id}/events", json=start_kyoku_payload())
+        pushed = websocket.receive_json()
+
+    assert response.status_code == 200
+    assert pushed["type"] == "session_step"
+    assert pushed["data"]["agent_analysis"]["recommended_action"] is None
+    assert (
+        pushed["data"]["agent_analysis"]["engine_validation"]["status"]
+        == "unsupported"
+    )
 
 
 def test_websocket_remains_compatible_with_persistent_engine(

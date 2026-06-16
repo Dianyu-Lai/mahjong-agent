@@ -163,10 +163,12 @@ def test_protocol_error_does_not_crash_session_runtime() -> None:
 
     result = session.apply_event(MjaiEvent.from_dict(start_kyoku_raw()))
 
-    assert result.agent_analysis is None
-    assert result.analysis_error is not None
-    assert "agent_analysis_failed" in result.analysis_error
-    assert "invalid_response" in result.analysis_error
+    assert result.agent_analysis is not None
+    assert result.analysis_error is None
+    assert result.agent_analysis.rule_analysis.actor == 0
+    assert result.agent_analysis.engine_validation is not None
+    assert result.agent_analysis.engine_validation.status == "engine_error"
+    assert result.agent_analysis.engine_validation.issues[0].code == "invalid_response"
 
 
 def test_mock_decision_engine_behavior_remains_unchanged() -> None:

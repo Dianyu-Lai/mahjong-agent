@@ -46,9 +46,18 @@ External engines are local/debug-only and do not enable live capture or any
 platform adapter. Real Mortal binaries and model files remain user-provided and
 are not required for tests.
 
+Engine decisions are validated by the backend before the debug panel shows them
+as recommendations. Invalid, unsupported, malformed, or unavailable external
+engine output is ignored safely, while shanten, waits, ukeire, and other rule
+analysis remain visible. The readable panel shows the engine guard status and
+first warning, and the raw JSON includes the full `engine_validation`
+diagnostics. This validation is structural only; it is not scoring, yaku
+validation, full legal action generation, live capture, or production Mortal
+inference.
+
 It also shows a small readable view model panel for round info, hands, dora,
-discards, shanten, waits, ukeire, recommendation, and explanation. The raw JSON
-output remains available for debugging.
+discards, shanten, waits, ukeire, recommendation, engine guard status, and
+explanation. The raw JSON output remains available for debugging.
 
 The replay playback section can load a local backend-side mjai JSONL path, step
 through events one at a time, and show the same readable view plus raw JSON.

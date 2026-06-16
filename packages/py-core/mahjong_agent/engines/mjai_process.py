@@ -536,7 +536,10 @@ def _reaction_tile(reaction: dict[str, Any]) -> str | None:
 def _tile_kind(tile: str | None) -> int | None:
     if tile is None:
         return None
-    return Tile.from_mjai(tile).kind_index()
+    try:
+        return Tile.from_mjai(tile).kind_index()
+    except ValueError:
+        return None
 
 
 def _raw(reaction: dict[str, Any], stderr: str) -> dict[str, Any]:

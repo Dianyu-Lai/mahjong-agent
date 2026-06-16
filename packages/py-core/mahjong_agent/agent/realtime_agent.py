@@ -12,6 +12,12 @@ from mahjong_agent.engines.base import (
     decision_candidate_to_dict,
     engine_decision_to_dict,
 )
+from mahjong_agent.engines.decision_guard import (
+    DecisionValidationResult,
+    decision_validation_to_dict,
+    engine_error_validation,
+    validate_engine_decision,
+)
 from mahjong_agent.rules.analyzer import (
     RuleAnalysisResult,
     RuleAnalyzer,
@@ -26,6 +32,7 @@ class AgentAnalysisResult:
     actor: int
     rule_analysis: RuleAnalysisResult
     engine_decision: EngineDecision | None
+    engine_validation: DecisionValidationResult | None
     recommended_action: DecisionCandidate | None
     explanation: str
 
@@ -47,21 +54,36 @@ class RealtimeAgent:
         event_history: Iterable[MjaiEvent] | None = None,
     ) -> AgentAnalysisResult:
         rule_analysis = self.rule_analyzer.analyze_player(table, actor)
-        engine_decision = (
-            _predict_engine(self.engine, table, actor, event_history)
-            if self.engine
-            else None
-        )
-        recommended_action = _top_candidate(engine_decision)
+        engine_decision: EngineDecision | None = None
+        engine_validation: DecisionValidationResult | None = None
+        if self.engine:
+            try:
+                engine_decision = _predict_engine(
+                    self.engine,
+                    table,
+                    actor,
+                    event_history,
+                )
+                engine_validation = validate_engine_decision(
+                    engine_decision,
+                    table,
+                    actor,
+                )
+            except Exception as exc:  # pragma: no cover - defensive engine boundary
+                engine_validation = engine_error_validation(exc)
+
+        recommended_action = _usable_top_candidate(engine_validation)
         explanation = build_explanation(
             rule_analysis,
             engine_decision,
             recommended_action,
+            engine_validation,
         )
         return AgentAnalysisResult(
             actor=actor,
             rule_analysis=rule_analysis,
             engine_decision=engine_decision,
+            engine_validation=engine_validation,
             recommended_action=recommended_action,
             explanation=explanation,
         )
@@ -87,6 +109,11 @@ def agent_analysis_to_dict(result: AgentAnalysisResult) -> dict:
             if result.engine_decision is not None
             else None
         ),
+        "engine_validation": (
+            decision_validation_to_dict(result.engine_validation)
+            if result.engine_validation is not None
+            else None
+        ),
         "recommended_action": (
             decision_candidate_to_dict(result.recommended_action)
             if result.recommended_action is not None
@@ -96,12 +123,12 @@ def agent_analysis_to_dict(result: AgentAnalysisResult) -> dict:
     }
 
 
-def _top_candidate(
-    engine_decision: EngineDecision | None,
+def _usable_top_candidate(
+    engine_validation: DecisionValidationResult | None,
 ) -> DecisionCandidate | None:
-    if engine_decision is None or not engine_decision.candidates:
+    if engine_validation is None or not engine_validation.is_usable:
         return None
-    return min(engine_decision.candidates, key=lambda candidate: candidate.rank)
+    return engine_validation.selected_action
 
 
 def _predict_engine(

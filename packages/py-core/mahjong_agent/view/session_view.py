@@ -53,6 +53,7 @@ def _agent_analysis_to_view(result: AgentAnalysisResult | None) -> dict | None:
         "engine_decision": (
             agent_analysis_to_dict(result)["engine_decision"]
         ),
+        "engine_validation": agent_analysis_to_dict(result)["engine_validation"],
         "explanation": result.explanation,
     }
 
@@ -85,6 +86,10 @@ def _summary(result: SessionStepResult) -> str:
         parts.append(
             f"recommendation={_recommendation_text(result.agent_analysis.recommended_action)}"
         )
+        if result.agent_analysis.engine_validation is not None:
+            parts.append(
+                f"engine_validation={result.agent_analysis.engine_validation.status}"
+            )
     elif result.analysis_error is not None:
         parts.append(f"analysis={result.analysis_error}")
     else:

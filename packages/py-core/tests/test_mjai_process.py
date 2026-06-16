@@ -188,6 +188,37 @@ def test_mjai_bot_decision_engine_uses_session_event_history() -> None:
     assert result.agent_analysis.engine_decision.candidates[0].tile == "5m"
 
 
+def test_mjai_process_invalid_tile_reaches_guardrail() -> None:
+    engine = MjaiBotDecisionEngine(
+        MjaiProcessConfig(command=command("invalid_tile_bot.py"), actor=0)
+    )
+    session = session_after_start_kyoku(engine=engine)
+
+    result = session.apply_raw_event({"type": "tsumo", "actor": 0, "pai": "6m"})
+
+    assert result.agent_analysis is not None
+    assert result.agent_analysis.engine_decision is not None
+    assert result.agent_analysis.engine_validation is not None
+    assert result.agent_analysis.engine_validation.status == "illegal"
+    assert result.agent_analysis.engine_validation.issues[0].code == "invalid_tile"
+    assert result.agent_analysis.recommended_action is None
+
+
+def test_mjai_process_reach_discard_reaches_guardrail() -> None:
+    engine = MjaiBotDecisionEngine(
+        MjaiProcessConfig(command=command("reach_discard_bot.py"), actor=0)
+    )
+    session = session_after_start_kyoku(engine=engine)
+
+    result = session.apply_raw_event({"type": "tsumo", "actor": 0, "pai": "6m"})
+
+    assert result.agent_analysis is not None
+    assert result.agent_analysis.engine_validation is not None
+    assert result.agent_analysis.engine_validation.status == "valid"
+    assert result.agent_analysis.recommended_action is not None
+    assert result.agent_analysis.recommended_action.action_type == "reach"
+
+
 def test_persistent_mjai_process_answers_multiple_requests_with_one_process() -> None:
     bot = persistent_process("persistent_counting_bot.py")
     try:

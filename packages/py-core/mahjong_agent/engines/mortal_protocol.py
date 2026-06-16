@@ -280,4 +280,7 @@ def _parse_optional_score(value: Any, raw: dict[str, Any]) -> float | None:
 def _tile_kind(tile: str | None) -> int | None:
     if tile is None:
         return None
-    return Tile.from_mjai(tile).kind_index()
+    try:
+        return Tile.from_mjai(tile).kind_index()
+    except ValueError:
+        return None

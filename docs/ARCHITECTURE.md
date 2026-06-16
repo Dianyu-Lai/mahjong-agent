@@ -151,6 +151,15 @@ line, and is closed on session reset/delete. This is still a debug engine
 boundary, not production Mortal inference, live capture, scoring, or yaku
 validation.
 
+M15 adds structural guardrails around external engine decisions. `RealtimeAgent`
+validates `EngineDecision` output before exposing a recommendation, reports
+`engine_validation` diagnostics, and ignores invalid, unsupported, malformed,
+or unavailable engine output while preserving rule analysis. The validation is
+limited to lightweight checks such as actor shape, supported action type, tile
+format, red-five-equivalent hand presence, and basic reach state. It is not full
+legal action generation, scoring, yaku validation, or production Mortal
+inference.
+
 ### Future Realtime Flow
 
 ```text
