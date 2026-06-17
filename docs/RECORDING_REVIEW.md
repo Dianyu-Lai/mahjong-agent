@@ -64,6 +64,7 @@ python -m mahjong_agent.review.review_cli regression recordings/<recording_id> -
 python -m mahjong_agent.review.review_cli report recordings/<recording_id> --pretty
 python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordings/<candidate_id> --pretty
 python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
+python -m mahjong_agent.review.review_cli qa-golden --pretty
 ```
 
 The CLI outputs JSON. Missing or malformed artifacts return a non-zero exit and
@@ -103,6 +104,26 @@ Severity meanings:
 Identical reports produce `ok=true`, `changed=false`, and an empty `diffs`
 array. API support is deferred in M19; review diff is CLI-first to avoid unsafe
 arbitrary path handling in the local API.
+
+## Golden QA
+
+M20 adds a CLI-first golden recording QA suite. The suite discovers small
+curated mjai `events.jsonl` fixtures, records them through the session manager,
+generates M18 review/regression reports, and runs an M19 self-diff. It reports
+per-case pass/fail results in JSON.
+
+Default fixtures live under:
+
+```text
+packages/py-core/tests/fixtures/golden_recordings/
+```
+
+Expected snapshots compare stable normalized fields only, such as event/step
+counts, actor, issue counts, engine validation counts, shanten, waits, ukeire,
+and regression status. They intentionally ignore generated ids, timestamps,
+absolute paths, temporary directories, and full step log bytes.
+
+See `docs/GOLDEN_QA.md` for fixture authoring guidance.
 
 ## API
 

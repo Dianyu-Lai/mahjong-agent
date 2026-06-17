@@ -362,6 +362,7 @@ python -m mahjong_agent.review.review_cli regression recordings/<recording_id> -
 python -m mahjong_agent.review.review_cli report recordings/<recording_id> --pretty
 python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordings/<candidate_id> --pretty
 python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
+python -m mahjong_agent.review.review_cli qa-golden --pretty
 ```
 
 Replay exported events:
@@ -397,6 +398,19 @@ recommendation, and other analysis-summary changes. Info changes cover
 non-critical metadata or improved diagnostic counts. The diff intentionally does
 not compare `steps.jsonl` byte-for-byte or expose arbitrary path comparison via
 the API.
+
+M20 adds a golden recording QA harness:
+
+```bash
+python -m mahjong_agent.review.review_cli qa-golden --pretty
+python -m mahjong_agent.review.review_cli qa-golden --fixtures tests/fixtures/golden_recordings --pretty
+```
+
+The harness discovers curated mjai fixture cases, records them through the
+session manager, generates review/regression reports, and verifies an M19
+self-diff. Optional expected snapshots compare stable normalized fields only,
+ignoring generated ids, timestamps, paths, temporary directories, and full step
+log bytes.
 
 ## RealtimeAgent
 

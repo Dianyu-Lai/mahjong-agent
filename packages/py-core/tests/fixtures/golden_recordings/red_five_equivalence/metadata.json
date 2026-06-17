@@ -1,0 +1,5 @@
+{
+  "actor": 0,
+  "description": "Discarding normal five removes red-five-equivalent hand tile.",
+  "engine": "mock"
+}

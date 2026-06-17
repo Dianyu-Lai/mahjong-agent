@@ -227,3 +227,45 @@ class ReviewDiffReport:
             "info_count": self.info_count,
             "diffs": [diff.to_dict() for diff in self.diffs],
         }
+
+
+@dataclass(frozen=True, slots=True)
+class GoldenCaseResult:
+    name: str
+    ok: bool
+    event_count: int | None
+    step_count: int | None
+    review_ok: bool
+    regression_ok: bool
+    diff_ok: bool | None
+    errors: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "ok": self.ok,
+            "event_count": self.event_count,
+            "step_count": self.step_count,
+            "review_ok": self.review_ok,
+            "regression_ok": self.regression_ok,
+            "diff_ok": self.diff_ok,
+            "errors": list(self.errors),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class GoldenSuiteReport:
+    ok: bool
+    case_count: int
+    passed_count: int
+    failed_count: int
+    cases: list[GoldenCaseResult] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ok": self.ok,
+            "case_count": self.case_count,
+            "passed_count": self.passed_count,
+            "failed_count": self.failed_count,
+            "cases": [case.to_dict() for case in self.cases],
+        }

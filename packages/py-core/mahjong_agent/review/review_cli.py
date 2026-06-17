@@ -8,6 +8,7 @@ from mahjong_agent.review.recording_review import generate_recording_review
 from mahjong_agent.review.regression import run_recording_regression
 from mahjong_agent.review.models import ReviewError
 from mahjong_agent.review.diff import diff_recording_dirs, diff_review_report_files
+from mahjong_agent.review.qa import run_golden_suite
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -50,6 +51,17 @@ def main(argv: list[str] | None = None) -> int:
     diff_reports.add_argument("candidate_path", help="Candidate review report JSON.")
     diff_reports.add_argument("--pretty", action="store_true", help="Pretty-print JSON.")
 
+    qa_golden = subparsers.add_parser(
+        "qa-golden",
+        help="Run the golden recording end-to-end QA suite.",
+    )
+    qa_golden.add_argument(
+        "--fixtures",
+        default=None,
+        help="Path to a golden_recordings fixture directory.",
+    )
+    qa_golden.add_argument("--pretty", action="store_true", help="Pretty-print JSON.")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "summarize":
@@ -73,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0 if result.ok else 1
         if args.command == "diff-reports":
             result = diff_review_report_files(args.baseline_path, args.candidate_path)
+            _print_json(result.to_dict(), args.pretty)
+            return 0 if result.ok else 1
+        if args.command == "qa-golden":
+            result = run_golden_suite(args.fixtures)
             _print_json(result.to_dict(), args.pretty)
             return 0 if result.ok else 1
     except ReviewError as exc:

@@ -2,6 +2,8 @@
 
 from mahjong_agent.review.models import (
     EngineDecisionSummary,
+    GoldenCaseResult,
+    GoldenSuiteReport,
     RecordingArtifacts,
     RecordingReviewReport,
     RegressionCheckResult,
@@ -24,9 +26,17 @@ from mahjong_agent.review.diff import (
     diff_review_report_files,
     diff_review_reports,
 )
+from mahjong_agent.review.qa import (
+    discover_golden_cases,
+    normalize_regression_report_for_snapshot,
+    normalize_review_report_for_snapshot,
+    run_golden_suite,
+)
 
 __all__ = [
     "EngineDecisionSummary",
+    "GoldenCaseResult",
+    "GoldenSuiteReport",
     "RecordingArtifacts",
     "RecordingReviewReport",
     "RegressionCheckResult",
@@ -44,4 +54,8 @@ __all__ = [
     "diff_recording_dirs",
     "diff_review_report_files",
     "diff_review_reports",
+    "discover_golden_cases",
+    "normalize_regression_report_for_snapshot",
+    "normalize_review_report_for_snapshot",
+    "run_golden_suite",
 ]

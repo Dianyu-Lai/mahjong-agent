@@ -196,6 +196,13 @@ status. It does not compare step logs byte-for-byte, expose arbitrary path diff
 through the API, implement mistake detection, scoring, yaku validation, live
 capture, platform adapters, or training generation.
 
+M20 adds a golden recording QA harness under the review boundary. The harness
+discovers curated mjai event fixtures, records them through `SessionManager`,
+generates M18 review/regression outputs, and runs an M19 self-diff. Expected
+snapshots compare normalized stable fields only. This is a local deterministic
+offline regression suite, not live capture, platform integration, scoring,
+yaku validation, polished UI, or training generation.
+
 ### Future Realtime Flow
 
 ```text
