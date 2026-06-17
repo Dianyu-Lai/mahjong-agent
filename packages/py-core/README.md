@@ -354,6 +354,16 @@ python -m mahjong_agent.recording.recording_cli export-events recordings/<record
 python -m mahjong_agent.recording.recording_cli export-steps recordings/<recording_id>
 ```
 
+Recording review CLI:
+
+```bash
+python -m mahjong_agent.review.review_cli summarize recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli regression recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli report recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordings/<candidate_id> --pretty
+python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
+```
+
 Replay exported events:
 
 ```bash
@@ -363,6 +373,30 @@ python -m mahjong_agent.replay.agent_analyze recordings/<recording_id>/events.js
 Recording is local and file-based. It does not implement a database, cloud
 sync, live capture, platform adapters, scoring, yaku validation, training
 question generation, or production storage management.
+
+The `review/` package reads existing recording artifacts and produces
+structural summaries plus replay regression diagnostics. Review reports include
+event/step counts, shanten/wait/ukeire progression when recorded, engine
+guardrail status counts, and artifact issues such as malformed JSONL or
+manifest count mismatches. Session-scoped local API endpoints are available at:
+
+```text
+GET /sessions/{session_id}/recording/review
+GET /sessions/{session_id}/recording/regression
+```
+
+This review layer is not mistake detection, discard quality judgment, scoring,
+yaku validation, live capture, or training question generation.
+
+Review diff is CLI-first in M19. It compares stable summary fields from two
+recording reviews and classifies changes as `breaking`, `warning`, or `info`.
+Breaking changes include event/step count changes, actor changes, increased
+structural issues, increased invalid/unavailable/error engine output, and
+regression pass changing to fail. Warning changes cover shanten, waits, ukeire,
+recommendation, and other analysis-summary changes. Info changes cover
+non-critical metadata or improved diagnostic counts. The diff intentionally does
+not compare `steps.jsonl` byte-for-byte or expose arbitrary path comparison via
+the API.
 
 ## RealtimeAgent
 

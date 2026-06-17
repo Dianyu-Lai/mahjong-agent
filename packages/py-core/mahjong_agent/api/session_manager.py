@@ -16,6 +16,7 @@ from mahjong_agent.services.session_service import (
     session_step_result_to_dict,
 )
 from mahjong_agent.recording import RecordingError, SessionRecorder
+from mahjong_agent.review import generate_recording_review, run_recording_regression
 from mahjong_agent.sources.replay_source import ReplayEventSource
 from mahjong_agent.protocol.mjai import MjaiEvent
 from mahjong_agent.view.session_view import session_step_result_to_view
@@ -179,6 +180,14 @@ class SessionManager:
 
     def finalize_recording(self, session_id: str) -> dict:
         return self._recorder(session_id).finalize()
+
+    def recording_review(self, session_id: str) -> dict:
+        recorder = self._recorder(session_id)
+        return generate_recording_review(recorder.path).to_dict()
+
+    def recording_regression(self, session_id: str) -> dict:
+        recorder = self._recorder(session_id)
+        return run_recording_regression(recorder.path).to_dict()
 
     def _snapshot_with_metadata(self, session_id: str) -> dict:
         session = self.get_session(session_id)

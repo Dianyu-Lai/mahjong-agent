@@ -98,6 +98,20 @@ def create_app() -> FastAPI:
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.get("/sessions/{session_id}/recording/review")
+    def get_recording_review(session_id: str) -> dict:
+        try:
+            return manager.recording_review(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/sessions/{session_id}/recording/regression")
+    def get_recording_regression(session_id: str) -> dict:
+        try:
+            return manager.recording_regression(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
     @app.post("/sessions/{session_id}/recording/finalize")
     def finalize_recording(session_id: str) -> dict:
         try:

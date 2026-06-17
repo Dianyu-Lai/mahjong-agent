@@ -178,6 +178,24 @@ compatible with the replay loader; step JSONL captures serialized
 This is file-based debug/replay persistence only, not a database, cloud sync,
 live capture adapter, scoring, yaku validation, or training system.
 
+M18 adds a `review/` boundary for local recording summaries and replay
+regression diagnostics. The review layer consumes `manifest.json`,
+`events.jsonl`, and `steps.jsonl`, emits serializable structural reports, and
+can replay `events.jsonl` through `MahjongSession` with no real Mortal
+requirement. It reports counts, shanten/wait/ukeire progression, engine
+guardrail status counts, and artifact/replay compatibility issues. It does not
+judge gameplay quality, implement scoring or yaku validation, or generate
+training questions.
+
+M19 extends the same `review/` boundary with CLI-first baseline comparison.
+Recording diff compares two M18 review reports, or two recording directories by
+first generating review reports and regression checks. It only compares stable
+summary fields such as event/step counts, actor, shanten/wait/ukeire summaries,
+engine validation counts, structural issue counts, and regression pass/fail
+status. It does not compare step logs byte-for-byte, expose arbitrary path diff
+through the API, implement mistake detection, scoring, yaku validation, live
+capture, platform adapters, or training generation.
+
 ### Future Realtime Flow
 
 ```text

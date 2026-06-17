@@ -93,6 +93,8 @@ Recording API:
 GET  /sessions/{session_id}/recording
 GET  /sessions/{session_id}/recording/events
 GET  /sessions/{session_id}/recording/steps
+GET  /sessions/{session_id}/recording/review
+GET  /sessions/{session_id}/recording/regression
 POST /sessions/{session_id}/recording/finalize
 ```
 
@@ -109,3 +111,23 @@ python -m mahjong_agent.recording.recording_cli export-steps recordings/<recordi
 
 The CLI reads existing artifacts only. It does not create sessions or mutate
 recordings.
+
+## Review and Regression
+
+M18 adds a structural review layer for existing recording directories:
+
+```bash
+python -m mahjong_agent.review.review_cli summarize recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli regression recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli report recordings/<recording_id> --pretty
+```
+
+The summary reports actual event/step counts, shanten progression, latest
+waits, total ukeire, engine guardrail status counts, and artifact issues such
+as manifest count mismatches. The regression check replays `events.jsonl`
+through the current session pipeline with no real Mortal requirement and
+compares structural counts plus final hand/shanten when available.
+
+This remains a debug/replay compatibility feature. It does not implement
+mistake detection, scoring, yaku validation, live capture, or training question
+generation.

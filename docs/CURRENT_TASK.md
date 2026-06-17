@@ -2,7 +2,7 @@
 
 Active task file:
 
-docs/tasks/M18_recording_review_report_v0.md
+docs/tasks/M19_recording_review_diff.md
 
 Codex should read this file and implement it only.
 
