@@ -203,6 +203,15 @@ snapshots compare normalized stable fields only. This is a local deterministic
 offline regression suite, not live capture, platform integration, scoring,
 yaku validation, polished UI, or training generation.
 
+M21 stabilizes the engine adapter contract under `engines/`. Engine adapters
+exchange `EngineRequest` and `EngineResult` objects with structured decisions,
+ranked candidates, and diagnostics. The mock engine implements this contract
+while preserving the existing guardrail-facing decision shape, and an
+unavailable engine provides a deterministic missing-engine failure path. This
+prepares future Mortal subprocess integration without adding real Mortal
+execution, model downloads, scoring, yaku validation, live capture, or platform
+adapters.
+
 ### Future Realtime Flow
 
 ```text

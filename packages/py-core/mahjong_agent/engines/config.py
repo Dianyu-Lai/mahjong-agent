@@ -14,13 +14,13 @@ from mahjong_agent.engines.mjai_process import (
     MjaiProcessLifecycle,
     SUPPORTED_MJAI_PROCESS_LIFECYCLES,
 )
-from mahjong_agent.engines.mock_engine import MockDecisionEngine
+from mahjong_agent.engines.mock_engine import MockDecisionEngine, UnavailableDecisionEngine
 from mahjong_agent.engines.mortal_client import MortalClient
 
 
-EngineKind = Literal["none", "mock", "mjai-process", "mortal"]
+EngineKind = Literal["none", "mock", "unavailable", "mjai-process", "mortal"]
 EXTERNAL_ENGINE_ENV = "MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE"
-SUPPORTED_ENGINE_KINDS = {"none", "mock", "mjai-process", "mortal"}
+SUPPORTED_ENGINE_KINDS = {"none", "mock", "unavailable", "mjai-process", "mortal"}
 EXTERNAL_ENGINE_KINDS = {"mjai-process", "mortal"}
 
 
@@ -93,6 +93,8 @@ def build_decision_engine(
         return None
     if runtime.kind == "mock":
         return MockDecisionEngine()
+    if runtime.kind == "unavailable":
+        return UnavailableDecisionEngine()
 
     _ensure_external_allowed(runtime, allow_external)
     if not runtime.command:

@@ -9,8 +9,11 @@ from mahjong_agent.engines.base import (
     DecisionCandidate,
     DecisionEngine,
     EngineDecision,
+    EngineResult,
+    build_engine_request,
     decision_candidate_to_dict,
     engine_decision_to_dict,
+    engine_result_to_dict,
 )
 from mahjong_agent.engines.decision_guard import (
     DecisionValidationResult,
@@ -32,6 +35,7 @@ class AgentAnalysisResult:
     actor: int
     rule_analysis: RuleAnalysisResult
     engine_decision: EngineDecision | None
+    engine_result: EngineResult | None
     engine_validation: DecisionValidationResult | None
     recommended_action: DecisionCandidate | None
     explanation: str
@@ -55,20 +59,25 @@ class RealtimeAgent:
     ) -> AgentAnalysisResult:
         rule_analysis = self.rule_analyzer.analyze_player(table, actor)
         engine_decision: EngineDecision | None = None
+        engine_result: EngineResult | None = None
         engine_validation: DecisionValidationResult | None = None
         if self.engine:
             try:
-                engine_decision = _predict_engine(
+                engine_result = _analyze_engine(
                     self.engine,
                     table,
                     actor,
                     event_history,
                 )
-                engine_validation = validate_engine_decision(
-                    engine_decision,
-                    table,
-                    actor,
-                )
+                engine_decision = engine_result.decision
+                if engine_result.ok and engine_decision is not None:
+                    engine_validation = validate_engine_decision(
+                        engine_decision,
+                        table,
+                        actor,
+                    )
+                else:
+                    engine_validation = _validation_from_engine_result(engine_result)
             except Exception as exc:  # pragma: no cover - defensive engine boundary
                 engine_validation = engine_error_validation(exc)
 
@@ -83,6 +92,7 @@ class RealtimeAgent:
             actor=actor,
             rule_analysis=rule_analysis,
             engine_decision=engine_decision,
+            engine_result=engine_result,
             engine_validation=engine_validation,
             recommended_action=recommended_action,
             explanation=explanation,
@@ -109,6 +119,11 @@ def agent_analysis_to_dict(result: AgentAnalysisResult) -> dict:
             if result.engine_decision is not None
             else None
         ),
+        "engine_result": (
+            engine_result_to_dict(result.engine_result)
+            if result.engine_result is not None
+            else None
+        ),
         "engine_validation": (
             decision_validation_to_dict(result.engine_validation)
             if result.engine_validation is not None
@@ -131,18 +146,70 @@ def _usable_top_candidate(
     return engine_validation.selected_action
 
 
-def _predict_engine(
+def _analyze_engine(
     engine: DecisionEngine,
     table: TableState,
     actor: int,
     event_history: Iterable[MjaiEvent] | None,
-) -> EngineDecision:
+) -> EngineResult:
+    events = list(event_history or [])
+    analyze = getattr(engine, "analyze", None)
+    if callable(analyze):
+        return analyze(
+            build_engine_request(
+                table,
+                actor,
+                event_index=len(events) - 1 if events else None,
+                context={"event_history_count": len(events)},
+            )
+        )
     predict_with_events = getattr(engine, "predict_with_events", None)
     if callable(predict_with_events):
-        return predict_with_events(
+        decision = predict_with_events(
             table,
             actor,
-            event_history=event_history or [],
+            event_history=events,
         )
-    predict: Any = engine.predict
-    return predict(table, actor)
+    else:
+        predict: Any = engine.predict
+        decision = predict(table, actor)
+    return EngineResult(
+        ok=True,
+        request_id=decision.request_id or f"legacy:actor:{actor}",
+        decision=decision,
+        diagnostics=_ok_diagnostics(),
+    )
+
+
+def _ok_diagnostics():
+    from mahjong_agent.engines.base import EngineDiagnostics
+
+    return EngineDiagnostics(status="ok")
+
+
+def _validation_from_engine_result(
+    result: EngineResult,
+) -> DecisionValidationResult:
+    from mahjong_agent.engines.decision_guard import DecisionValidationIssue
+
+    status = result.diagnostics.status
+    validation_status = {
+        "unavailable": "unavailable",
+        "timeout": "unavailable",
+        "unsupported": "unsupported",
+        "invalid_request": "illegal",
+        "engine_error": "engine_error",
+    }.get(status, "not_applicable")
+    errors = result.diagnostics.errors or [f"Engine diagnostics status: {status}"]
+    return DecisionValidationResult(
+        status=validation_status,
+        is_usable=False,
+        issues=[
+            DecisionValidationIssue(
+                code=status,
+                message=message,
+            )
+            for message in errors
+        ],
+        fallback_reason=errors[0] if errors else None,
+    )

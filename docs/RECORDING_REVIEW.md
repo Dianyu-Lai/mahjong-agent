@@ -125,6 +125,18 @@ absolute paths, temporary directories, and full step log bytes.
 
 See `docs/GOLDEN_QA.md` for fixture authoring guidance.
 
+## Engine Diagnostics
+
+M21 adds a stable engine adapter contract. Recording review continues to consume
+the existing `engine_validation` summary, while agent output may also include
+an `engine_result` object with adapter diagnostics. Mock engine output maps to
+`ok` diagnostics and then passes through the existing guardrails. The
+unavailable engine maps to `unavailable` diagnostics and is counted as
+unavailable engine output without crashing review, regression, or golden QA.
+
+Engine diagnostics are structural. They do not judge gameplay quality or
+discard correctness.
+
 ## API
 
 Session-scoped local debug endpoints are available when recording is enabled:

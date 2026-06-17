@@ -17,6 +17,12 @@ The suite does not call real Mortal, download weights, use network services,
 capture live games, score hands, validate yaku, build UI, or generate training
 questions.
 
+M21 keeps the suite on the stable engine adapter contract. Golden cases use the
+mock engine by default, and the QA runner verifies that engine diagnostics still
+flow through recording, review, regression, and self-diff. The unavailable
+engine path is covered by focused engine contract tests rather than by default
+golden fixtures.
+
 ## Run
 
 From `packages/py-core`:

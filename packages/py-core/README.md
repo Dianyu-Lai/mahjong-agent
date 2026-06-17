@@ -412,6 +412,33 @@ self-diff. Optional expected snapshots compare stable normalized fields only,
 ignoring generated ids, timestamps, paths, temporary directories, and full step
 log bytes.
 
+## Engine adapter contract
+
+M21 defines a stable engine adapter contract for mock engines and future Mortal
+subprocess integration:
+
+```text
+TableState / replay context
+  -> EngineRequest
+  -> EngineAdapter
+  -> EngineResult
+  -> RealtimeAgent guardrails
+```
+
+The contract includes `EngineRequest`, `EngineResult`, `EngineDecision`,
+`EngineCandidate`, and `EngineDiagnostics`. Supported diagnostics statuses are
+`ok`, `unavailable`, `timeout`, `invalid_request`, `engine_error`, and
+`unsupported`.
+
+`MockDecisionEngine` implements the contract deterministically. It ranks unique
+actor hand tile kinds and returns discard candidates. `UnavailableDecisionEngine`
+simulates a missing external engine and returns unavailable diagnostics without
+crashing replay, review, regression, or QA.
+
+This is not real Mortal production integration. It does not download weights,
+manage models, implement scoring or yaku validation, capture live games, or add
+platform adapters. See `../../docs/ENGINE_ADAPTERS.md` for the contract details.
+
 ## RealtimeAgent
 
 `RealtimeAgent` is a deterministic backend coordinator. It is not a LangChain
