@@ -199,6 +199,7 @@ def _validation_from_engine_result(
         "unsupported": "unsupported",
         "invalid_request": "illegal",
         "engine_error": "engine_error",
+        "invalid_response": "engine_error",
     }.get(status, "not_applicable")
     errors = result.diagnostics.errors or [f"Engine diagnostics status: {status}"]
     return DecisionValidationResult(

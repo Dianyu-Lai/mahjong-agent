@@ -50,6 +50,24 @@ from mahjong_agent.engines.mjai_process import (
     mjai_reaction_to_engine_decision,
 )
 from mahjong_agent.engines.mock_engine import MockDecisionEngine, UnavailableDecisionEngine
+from mahjong_agent.engines.mortal_subprocess import (
+    MortalSubprocessConfig,
+    MortalSubprocessEngine,
+)
+from mahjong_agent.engines.mortal_normalize import (
+    ACTION_ALIASES,
+    CANDIDATE_ALIASES,
+    METADATA_ALIASES,
+    RANK_ALIASES,
+    SCORE_ALIASES,
+    MortalCandidate,
+    looks_like_mortal_response,
+    normalize_mortal_metadata,
+    normalize_mortal_response,
+    normalize_mortal_score,
+    parse_mortal_action,
+    parse_mortal_candidates,
+)
 from mahjong_agent.engines.mortal_client import MortalClient, MortalClientError
 from mahjong_agent.engines.mortal_protocol import (
     MortalAction,
@@ -75,6 +93,8 @@ __all__ = [
     "EngineRequest",
     "EngineResult",
     "EXTERNAL_ENGINE_ENV",
+    "ACTION_ALIASES",
+    "CANDIDATE_ALIASES",
     "EngineConfigError",
     "EngineKind",
     "EngineRuntimeConfig",
@@ -85,9 +105,15 @@ __all__ = [
     "MjaiProcessLifecycle",
     "MjaiProcessResult",
     "MockDecisionEngine",
+    "METADATA_ALIASES",
+    "MortalCandidate",
     "MortalClient",
     "MortalClientError",
+    "MortalSubprocessConfig",
+    "MortalSubprocessEngine",
     "PersistentMjaiBotProcess",
+    "RANK_ALIASES",
+    "SCORE_ALIASES",
     "MortalAction",
     "MortalProtocolError",
     "MortalRequest",
@@ -107,11 +133,17 @@ __all__ = [
     "engine_error_validation",
     "external_engines_allowed_from_env",
     "legal_actions_for_engine",
+    "looks_like_mortal_response",
     "mjai_reaction_to_engine_decision",
     "normalize_engine_config",
+    "normalize_mortal_metadata",
+    "normalize_mortal_response",
+    "normalize_mortal_score",
     "parse_engine_decision",
     "parse_engine_command",
     "parse_mortal_response",
+    "parse_mortal_action",
+    "parse_mortal_candidates",
     "table_state_for_engine",
     "validate_engine_decision",
 ]

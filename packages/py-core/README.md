@@ -427,8 +427,8 @@ TableState / replay context
 
 The contract includes `EngineRequest`, `EngineResult`, `EngineDecision`,
 `EngineCandidate`, and `EngineDiagnostics`. Supported diagnostics statuses are
-`ok`, `unavailable`, `timeout`, `invalid_request`, `engine_error`, and
-`unsupported`.
+`ok`, `warning`, `unavailable`, `timeout`, `invalid_request`,
+`invalid_response`, `engine_error`, and `unsupported`.
 
 `MockDecisionEngine` implements the contract deterministically. It ranks unique
 actor hand tile kinds and returns discard candidates. `UnavailableDecisionEngine`
@@ -438,6 +438,39 @@ crashing replay, review, regression, or QA.
 This is not real Mortal production integration. It does not download weights,
 manage models, implement scoring or yaku validation, capture live games, or add
 platform adapters. See `../../docs/ENGINE_ADAPTERS.md` for the contract details.
+
+M22 adds a generic subprocess adapter prototype:
+
+```json
+{
+  "kind": "mortal_subprocess",
+  "command": ["python", "tests/fixtures/engines/mock_mortal_process.py", "--mode", "ok"],
+  "timeout_s": 1.0
+}
+```
+
+The adapter sends one `EngineRequest` JSONL line to stdin and reads one
+`EngineResult` JSONL line from stdout. Missing binaries, timeouts, malformed
+JSON, early process exits, and broken pipes are returned as structured
+diagnostics instead of normal replay crashes. The test fixture is deterministic
+and local-only. See `../../docs/MORTAL_SUBPROCESS.md`.
+
+M23 adds deterministic Mortal-like raw output normalization:
+
+```text
+raw action / candidates aliases
+  -> mortal_normalize.py
+  -> EngineResult / EngineDecision / EngineCandidate
+```
+
+The supported raw aliases include `action`, `recommended_action`,
+`best_action`, `decision`, `candidates`, `actions`, `action_scores`, `score`,
+`value`, `q`, `logit`, `prob`, `rank`, `index`, `metadata`, `meta`, and
+`info`. Partially valid raw output returns `warning` diagnostics; unusable raw
+output returns `invalid_response`. This remains deterministic adapter-side
+mapping only, not real Mortal production integration, model weight management,
+scoring, yaku validation, live capture, or platform adapter work. See
+`../../docs/MORTAL_OUTPUT_MAPPING.md`.
 
 ## RealtimeAgent
 

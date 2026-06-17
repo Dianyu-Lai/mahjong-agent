@@ -14,6 +14,8 @@ EngineDiagnosticsStatus = Literal[
     "invalid_request",
     "engine_error",
     "unsupported",
+    "warning",
+    "invalid_response",
 ]
 
 

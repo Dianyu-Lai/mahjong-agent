@@ -15,13 +15,33 @@ from mahjong_agent.engines.mjai_process import (
     SUPPORTED_MJAI_PROCESS_LIFECYCLES,
 )
 from mahjong_agent.engines.mock_engine import MockDecisionEngine, UnavailableDecisionEngine
+from mahjong_agent.engines.mortal_subprocess import (
+    MortalSubprocessConfig,
+    MortalSubprocessEngine,
+)
 from mahjong_agent.engines.mortal_client import MortalClient
 
 
-EngineKind = Literal["none", "mock", "unavailable", "mjai-process", "mortal"]
+EngineKind = Literal[
+    "none",
+    "mock",
+    "unavailable",
+    "mjai-process",
+    "mortal",
+    "mortal_subprocess",
+    "mortal-subprocess",
+]
 EXTERNAL_ENGINE_ENV = "MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE"
-SUPPORTED_ENGINE_KINDS = {"none", "mock", "unavailable", "mjai-process", "mortal"}
-EXTERNAL_ENGINE_KINDS = {"mjai-process", "mortal"}
+SUPPORTED_ENGINE_KINDS = {
+    "none",
+    "mock",
+    "unavailable",
+    "mjai-process",
+    "mortal",
+    "mortal_subprocess",
+    "mortal-subprocess",
+}
+EXTERNAL_ENGINE_KINDS = {"mjai-process", "mortal", "mortal_subprocess", "mortal-subprocess"}
 
 
 class EngineConfigError(ValueError):
@@ -37,6 +57,9 @@ class EngineRuntimeConfig:
     actor: int | None = None
     timeout_seconds: float = 5.0
     lifecycle: MjaiProcessLifecycle = "one-shot"
+    engine_name: str = "mortal-subprocess"
+    engine_version: str | None = None
+    strict_stderr: bool = False
 
     def summary(self) -> dict[str, Any]:
         data: dict[str, Any] = {"kind": self.kind}
@@ -49,6 +72,9 @@ class EngineRuntimeConfig:
                     "status": "not_started",
                 }
             )
+        if self.kind in {"mortal_subprocess", "mortal-subprocess"}:
+            data["engine_name"] = self.engine_name
+            data["engine_version"] = self.engine_version
         return data
 
 
@@ -75,8 +101,12 @@ def normalize_engine_config(
         cwd=_optional_str(raw.get("cwd"), "cwd"),
         env=_optional_env(raw.get("env")),
         actor=_optional_int(raw.get("actor"), "actor"),
-        timeout_seconds=_timeout(raw.get("timeout_seconds", 5.0)),
+        timeout_seconds=_timeout(raw.get("timeout_s", raw.get("timeout_seconds", 5.0))),
         lifecycle=_lifecycle(raw),
+        engine_name=_optional_str(raw.get("engine_name"), "engine_name")
+        or "mortal-subprocess",
+        engine_version=_optional_str(raw.get("engine_version"), "engine_version"),
+        strict_stderr=bool(raw.get("strict_stderr", False)),
     )
 
 
@@ -111,6 +141,18 @@ def build_decision_engine(
                 actor=runtime.actor,
                 timeout_seconds=runtime.timeout_seconds,
                 lifecycle=runtime.lifecycle,
+            )
+        )
+    if runtime.kind in {"mortal_subprocess", "mortal-subprocess"}:
+        return MortalSubprocessEngine(
+            MortalSubprocessConfig(
+                command=runtime.command,
+                cwd=runtime.cwd,
+                env=runtime.env,
+                timeout_s=runtime.timeout_seconds,
+                engine_name=runtime.engine_name,
+                engine_version=runtime.engine_version,
+                strict_stderr=runtime.strict_stderr,
             )
         )
     if runtime.kind == "mortal":

@@ -212,6 +212,26 @@ prepares future Mortal subprocess integration without adding real Mortal
 execution, model downloads, scoring, yaku validation, live capture, or platform
 adapters.
 
+M22 adds a generic `MortalSubprocessEngine` prototype behind the M21 contract.
+It is a JSONL stdin/stdout transport that sends one serialized `EngineRequest`
+to a local process and reads one `EngineResult` response line. Timeout,
+malformed output, early process exit, and missing executable cases are mapped
+into engine diagnostics. This remains local/debug-only and does not vendor
+Mortal, import Mortal code, download weights, normalize real Mortal output,
+score hands, validate yaku, capture live games, or add platform adapters.
+
+M23 adds a deterministic Mortal-like output normalization layer under
+`engines/mortal_normalize.py`. The layer maps documented raw aliases such as
+`action`, `best_action`, `candidates`, `actions`, `action_scores`, `score`,
+`q`, `rank`, and `metadata` into the M21 `EngineResult`, `EngineDecision`, and
+`EngineCandidate` structures. `MortalSubprocessEngine` can now consume full
+`engine_result` responses, the existing simplified fixture response, or
+documented Mortal-like raw JSON. Invalid or partially valid raw fields become
+`EngineDiagnostics` with `warning` or `invalid_response` status instead of
+crashing replay, review, regression, diff, or golden QA. This is not production
+Mortal integration, weight management, scoring, yaku validation, live capture,
+or platform adapter work.
+
 ### Future Realtime Flow
 
 ```text
@@ -307,6 +327,7 @@ Responsible for:
 
 * Mortal subprocess wrapper
 * Mortal protocol request/response adapter
+* deterministic Mortal-like raw output normalization
 * mjai bot one-shot and persistent process lifecycle adapters
 * runtime engine configuration
 * mjai-reviewer wrapper

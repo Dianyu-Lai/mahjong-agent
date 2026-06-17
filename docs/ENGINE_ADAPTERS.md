@@ -68,9 +68,11 @@ model with `action`, `rank`, `score`, `reason`, and metadata.
 
 ```text
 ok
+warning
 unavailable
 timeout
 invalid_request
+invalid_response
 engine_error
 unsupported
 ```
@@ -78,7 +80,9 @@ unsupported
 Mock engine output returns `ok` when candidates are available. Missing or
 disabled external engines should return `unavailable`. Future subprocess
 timeouts should map to `timeout`, and malformed responses should map to
-`engine_error`.
+`engine_error`. Mortal-like raw output normalization uses `warning` for
+partially valid output and `invalid_response` when no usable decision can be
+produced.
 
 ## Adapters
 
@@ -89,6 +93,20 @@ discard (`dahai`) candidates.
 `UnavailableDecisionEngine` simulates a missing or disabled external engine. It
 returns `EngineResult.ok=false`, `diagnostics.status=unavailable`, and no
 decision.
+
+M22 adds `MortalSubprocessEngine`, a generic local JSONL subprocess adapter.
+It serializes `EngineRequest` objects to stdin, reads one JSON response line
+from stdout, and maps process failures into `EngineDiagnostics`. It is a
+transport prototype for future Mortal-style processes, not real Mortal
+production integration.
+
+M23 adds `mortal_normalize.py`, a pure deterministic output mapping layer used
+by `MortalSubprocessEngine` when a subprocess returns documented Mortal-like
+raw aliases. It maps raw action and candidate aliases into `EngineResult`,
+preserves normalized `EngineCandidate` entries in `EngineDecision.raw`, and
+keeps malformed or partially usable payloads inside diagnostics. It does not
+start subprocesses, import Mortal, download weights, or infer unsupported Mortal
+formats.
 
 ## Serialization
 
@@ -105,5 +123,8 @@ These helpers avoid object memory addresses and keep JSON output deterministic.
 ## Current Limits
 
 M21 does not implement full legal action generation, scoring, yaku validation,
-real Mortal subprocess management, AGPL isolation details, live capture,
-platform adapters, polished frontend UI, or training generation.
+real Mortal production inference, AGPL isolation details, live capture,
+platform adapters, polished frontend UI, or training generation. M22 adds a
+generic process boundary. M23 adds documented raw output normalization, but
+still does not vendor Mortal, import Mortal code, download weights, or provide
+production Mortal integration.
