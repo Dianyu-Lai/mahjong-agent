@@ -1,0 +1,49 @@
+{
+  "engine_result": {
+    "ok": true,
+    "request_id": "req-full",
+    "decision": {
+      "request_id": "req-full",
+      "engine_name": "mock-mortal-process",
+      "engine_version": "fixture",
+      "recommended_action": {
+        "action_type": "dahai",
+        "tile": "4m",
+        "tile_kind": 3,
+        "rank": 1,
+        "score": 0.5,
+        "source": "mock-mortal-process",
+        "raw": {
+          "type": "dahai",
+          "actor": 0,
+          "pai": "4m",
+          "score": 0.5
+        }
+      },
+      "candidates": [
+        {
+          "action_type": "dahai",
+          "tile": "4m",
+          "tile_kind": 3,
+          "rank": 1,
+          "score": 0.5,
+          "source": "mock-mortal-process",
+          "raw": {
+            "type": "dahai",
+            "actor": 0,
+            "pai": "4m",
+            "score": 0.5
+          }
+        }
+      ],
+      "diagnostics": {
+        "status": "ok",
+        "latency_ms": 1.0
+      }
+    },
+    "diagnostics": {
+      "status": "ok",
+      "latency_ms": 1.0
+    }
+  }
+}

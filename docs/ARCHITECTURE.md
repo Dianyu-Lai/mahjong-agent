@@ -232,6 +232,15 @@ crashing replay, review, regression, diff, or golden QA. This is not production
 Mortal integration, weight management, scoring, yaku validation, live capture,
 or platform adapter work.
 
+M24 adds engine decision snapshot normalization under
+`review/engine_snapshot.py`. It converts existing engine results, decisions,
+candidates, diagnostics, and engine validation payloads into stable
+JSON-compatible snapshots for regression fixtures. The snapshot layer preserves
+semantic engine fields while normalizing score precision, candidate ordering,
+metadata key order, warning/error ordering, path separators, process ids, and
+timing noise. It does not change runtime engine behavior, call real Mortal, or
+add scoring, yaku validation, live capture, platform adapters, UI, or training.
+
 ### Future Realtime Flow
 
 ```text
@@ -334,6 +343,19 @@ Responsible for:
 * external AI or review tools
 
 External engines must be isolated behind clean interfaces.
+
+### review
+
+Responsible for:
+
+* recording artifact summaries
+* replay regression diagnostics
+* recording diff and golden QA
+* stable engine decision snapshots
+
+Review code must remain offline and structural. It must not become gameplay
+mistake detection, scoring, yaku validation, live capture, or production Mortal
+integration.
 
 ### agent
 

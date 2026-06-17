@@ -9,6 +9,10 @@ from mahjong_agent.review.regression import run_recording_regression
 from mahjong_agent.review.models import ReviewError
 from mahjong_agent.review.diff import diff_recording_dirs, diff_review_report_files
 from mahjong_agent.review.qa import run_golden_suite
+from mahjong_agent.review.engine_snapshot import (
+    normalize_recording_engine_snapshots,
+    run_engine_snapshot_fixture_suite,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -62,6 +66,24 @@ def main(argv: list[str] | None = None) -> int:
     )
     qa_golden.add_argument("--pretty", action="store_true", help="Pretty-print JSON.")
 
+    engine_snapshot = subparsers.add_parser(
+        "engine-snapshot",
+        help="Print stable engine decision snapshots from a recording.",
+    )
+    engine_snapshot.add_argument("path", help="Path to recordings/<recording_id>.")
+    engine_snapshot.add_argument("--pretty", action="store_true", help="Pretty-print JSON.")
+
+    qa_engine_snapshots = subparsers.add_parser(
+        "qa-engine-snapshots",
+        help="Run deterministic engine snapshot fixture checks.",
+    )
+    qa_engine_snapshots.add_argument(
+        "--fixtures",
+        default=None,
+        help="Path to an engine_snapshots fixture directory.",
+    )
+    qa_engine_snapshots.add_argument("--pretty", action="store_true", help="Pretty-print JSON.")
+
     args = parser.parse_args(argv)
     try:
         if args.command == "summarize":
@@ -91,6 +113,13 @@ def main(argv: list[str] | None = None) -> int:
             result = run_golden_suite(args.fixtures)
             _print_json(result.to_dict(), args.pretty)
             return 0 if result.ok else 1
+        if args.command == "engine-snapshot":
+            _print_json(normalize_recording_engine_snapshots(args.path), args.pretty)
+            return 0
+        if args.command == "qa-engine-snapshots":
+            result = run_engine_snapshot_fixture_suite(args.fixtures)
+            _print_json(result, args.pretty)
+            return 0 if result["ok"] else 1
     except ReviewError as exc:
         print(f"review error: {exc}", file=sys.stderr)
         return 1

@@ -1,0 +1,52 @@
+{
+  "engine_result": {
+    "ok": true,
+    "request_id": "raw-bad",
+    "decision": {
+      "request_id": "raw-bad",
+      "engine_name": "mortal-subprocess",
+      "recommended_action": {
+        "action_type": "dahai",
+        "tile": "4m",
+        "tile_kind": 3,
+        "rank": 1,
+        "score": null,
+        "source": "mortal-subprocess",
+        "raw": {
+          "type": "dahai",
+          "actor": 0,
+          "pai": "4m"
+        }
+      },
+      "candidates": [
+        {
+          "action_type": "dahai",
+          "tile": "4m",
+          "tile_kind": 3,
+          "rank": 1,
+          "score": null,
+          "source": "mortal-subprocess",
+          "raw": {
+            "type": "dahai",
+            "actor": 0,
+            "pai": "4m"
+          }
+        }
+      ],
+      "diagnostics": {
+        "status": "warning",
+        "warnings": [
+          "Ignored duplicate candidate action: dahai:4m.",
+          "Ignored candidate at index 2 without usable action."
+        ]
+      }
+    },
+    "diagnostics": {
+      "status": "warning",
+      "warnings": [
+        "Ignored candidate at index 2 without usable action.",
+        "Ignored duplicate candidate action: dahai:4m."
+      ]
+    }
+  }
+}

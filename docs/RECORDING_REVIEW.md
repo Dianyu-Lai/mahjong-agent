@@ -64,6 +64,8 @@ python -m mahjong_agent.review.review_cli regression recordings/<recording_id> -
 python -m mahjong_agent.review.review_cli report recordings/<recording_id> --pretty
 python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordings/<candidate_id> --pretty
 python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
+python -m mahjong_agent.review.review_cli engine-snapshot recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli qa-engine-snapshots --pretty
 python -m mahjong_agent.review.review_cli qa-golden --pretty
 ```
 
@@ -136,6 +138,22 @@ unavailable engine output without crashing review, regression, or golden QA.
 
 Engine diagnostics are structural. They do not judge gameplay quality or
 discard correctness.
+
+## Engine Snapshots
+
+M24 adds stable engine decision snapshots for recorded steps. The snapshot
+command reads existing recording artifacts and emits deterministic JSON for
+`engine_result`, `engine_decision`, and `engine_validation` fields.
+
+The snapshot layer preserves semantic fields such as request id, engine name,
+recommended action, candidate action/score/rank/metadata, diagnostics status,
+and engine validation. It normalizes non-semantic noise such as dictionary key
+order, candidate ordering, score precision, warning/error list order, path
+separators, subprocess pid values, and timing fields.
+
+These snapshots are regression fixtures for engine behavior. They are not
+mistake detection, scoring, yaku validation, real Mortal integration, or
+training generation. See `docs/ENGINE_SNAPSHOTS.md`.
 
 ## API
 

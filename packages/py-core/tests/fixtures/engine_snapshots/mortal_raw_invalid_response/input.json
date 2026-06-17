@@ -1,0 +1,27 @@
+{
+  "engine_result": {
+    "ok": false,
+    "request_id": "raw-empty",
+    "decision": null,
+    "diagnostics": {
+      "status": "invalid_response",
+      "errors": [
+        "Mortal response was empty."
+      ],
+      "raw": {}
+    }
+  },
+  "engine_validation": {
+    "status": "engine_error",
+    "is_usable": false,
+    "issues": [
+      {
+        "code": "invalid_response",
+        "message": "Mortal response was empty.",
+        "severity": "error",
+        "candidate_rank": null
+      }
+    ],
+    "fallback_reason": "Mortal response was empty."
+  }
+}

@@ -108,6 +108,14 @@ keeps malformed or partially usable payloads inside diagnostics. It does not
 start subprocesses, import Mortal, download weights, or infer unsupported Mortal
 formats.
 
+M24 adds engine decision snapshot normalization under the `review/` boundary.
+It converts `EngineResult`, `EngineDecision`, candidate, diagnostics, and
+engine validation payloads into stable JSON-compatible dictionaries for
+regression fixtures. Snapshot normalization rounds finite scores to 6 decimal
+places, orders candidates deterministically, normalizes metadata and diagnostics
+details, removes timing noise, and replaces process ids. It does not change the
+runtime engine contract or production decision ordering.
+
 ## Serialization
 
 Stable helpers are available:
@@ -117,6 +125,12 @@ Stable helpers are available:
 * `engine_decision_to_dict`
 * `engine_candidate_to_dict`
 * `engine_diagnostics_to_dict`
+
+Review snapshot helpers are available separately:
+
+* `normalize_engine_result_snapshot`
+* `normalize_engine_decision_snapshot`
+* `normalize_recording_engine_snapshots`
 
 These helpers avoid object memory addresses and keep JSON output deterministic.
 

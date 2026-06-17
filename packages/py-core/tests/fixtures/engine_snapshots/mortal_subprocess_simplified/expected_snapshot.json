@@ -1,0 +1,17 @@
+{
+  "engine_result": {
+    "ok": true,
+    "decision": {
+      "engine_name": "mortal-subprocess",
+      "recommended_action": {
+        "action": {
+          "actor": 0,
+          "tile": "4m",
+          "tile_kind": 3,
+          "type": "dahai"
+        },
+        "score": 0.5
+      }
+    }
+  }
+}

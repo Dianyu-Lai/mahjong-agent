@@ -1,0 +1,19 @@
+{
+  "engine_result": {
+    "ok": true,
+    "diagnostics": {
+      "status": "warning",
+      "details": {
+        "warnings": [
+          "Ignored candidate at index 2 without usable action.",
+          "Ignored duplicate candidate action: dahai:4m."
+        ]
+      }
+    },
+    "decision": {
+      "diagnostics": {
+        "status": "warning"
+      }
+    }
+  }
+}

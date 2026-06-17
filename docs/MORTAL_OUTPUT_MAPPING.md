@@ -112,6 +112,17 @@ whose candidate list is fully malformed.
 These diagnostics are data, not exceptions, so replay, recording review,
 regression checks, diff, and golden QA can continue.
 
+## Snapshot Stability
+
+M24 adds engine decision snapshots for outputs produced by this normalizer.
+The snapshot layer preserves normalized actions, candidate scores/ranks,
+metadata, diagnostics status, and engine validation while ignoring non-semantic
+noise such as raw JSON field order, timing, process ids, warning list order,
+and platform path separators.
+
+Finite candidate scores are rounded to 6 decimal places in snapshots. Runtime
+`EngineResult` objects are not mutated.
+
 ## Subprocess Integration
 
 `MortalSubprocessEngine` still owns only JSONL transport. It now accepts three

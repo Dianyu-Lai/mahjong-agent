@@ -1,0 +1,31 @@
+{
+  "engine_result": {
+    "ok": false,
+    "request_id": "req-missing",
+    "decision": null,
+    "diagnostics": {
+      "status": "unavailable",
+      "errors": [
+        "missing C:\\tmp\\mortal.exe pid=123 latency_ms=1.25"
+      ],
+      "details": {
+        "path": "C:\\tmp\\mortal.exe",
+        "pid": 123,
+        "latency_ms": 1.25
+      }
+    }
+  },
+  "engine_validation": {
+    "status": "unavailable",
+    "is_usable": false,
+    "issues": [
+      {
+        "code": "unavailable",
+        "message": "missing C:\\tmp\\mortal.exe pid=123 latency_ms=1.25",
+        "severity": "error",
+        "candidate_rank": null
+      }
+    ],
+    "fallback_reason": "missing C:\\tmp\\mortal.exe pid=123 latency_ms=1.25"
+  }
+}

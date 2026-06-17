@@ -1,0 +1,17 @@
+{
+  "engine_result": {
+    "ok": false,
+    "diagnostics": {
+      "status": "unavailable",
+      "message": "missing C:/tmp/mortal.exe pid=<pid> latency=<duration>",
+      "details": {
+        "path": "C:/tmp/mortal.exe",
+        "pid": "<pid>"
+      }
+    }
+  },
+  "engine_validation": {
+    "status": "unavailable",
+    "is_usable": false
+  }
+}

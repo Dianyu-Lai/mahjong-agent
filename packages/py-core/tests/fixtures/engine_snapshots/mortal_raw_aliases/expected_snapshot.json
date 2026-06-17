@@ -1,0 +1,26 @@
+{
+  "engine_result": {
+    "decision": {
+      "engine_name": "mortal-subprocess",
+      "metadata": {
+        "model": "fixture-aliases"
+      },
+      "candidates": [
+        {
+          "action": {
+            "actor": 0,
+            "tile": "4m",
+            "tile_kind": 3,
+            "type": "dahai"
+          },
+          "score": 1.25
+        },
+        {
+          "metadata": {
+            "source": "aliases"
+          }
+        }
+      ]
+    }
+  }
+}

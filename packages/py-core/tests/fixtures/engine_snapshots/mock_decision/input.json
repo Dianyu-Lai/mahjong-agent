@@ -1,0 +1,66 @@
+{
+  "engine_result": {
+    "ok": true,
+    "request_id": "req-mock",
+    "decision": {
+      "request_id": "req-mock",
+      "engine_name": "mock",
+      "recommended_action": {
+        "action_type": "dahai",
+        "tile": "4m",
+        "tile_kind": 3,
+        "rank": 1,
+        "score": 0.123456789,
+        "source": "mock",
+        "raw": {
+          "actor": 0
+        }
+      },
+      "candidates": [
+        {
+          "action_type": "dahai",
+          "tile": "5m",
+          "tile_kind": 4,
+          "rank": 2,
+          "score": 0.2,
+          "source": "mock"
+        },
+        {
+          "action_type": "dahai",
+          "tile": "4m",
+          "tile_kind": 3,
+          "rank": 1,
+          "score": 0.123456789,
+          "source": "mock",
+          "raw": {
+            "actor": 0
+          }
+        }
+      ],
+      "diagnostics": {
+        "status": "ok"
+      }
+    },
+    "diagnostics": {
+      "status": "ok",
+      "latency_ms": 12.3
+    }
+  },
+  "engine_validation": {
+    "status": "valid",
+    "is_usable": true,
+    "issues": [],
+    "selected_action": {
+      "action_type": "dahai",
+      "tile": "4m",
+      "tile_kind": 3,
+      "rank": 1,
+      "score": 0.123456789,
+      "source": "mock",
+      "raw": {
+        "actor": 0
+      }
+    },
+    "fallback_reason": null
+  }
+}

@@ -32,6 +32,14 @@ from mahjong_agent.review.qa import (
     normalize_review_report_for_snapshot,
     run_golden_suite,
 )
+from mahjong_agent.review.engine_snapshot import (
+    DEFAULT_ENGINE_SNAPSHOT_FIXTURES_DIR,
+    normalize_engine_decision_snapshot,
+    normalize_engine_result_snapshot,
+    normalize_engine_snapshot_fixture_input,
+    normalize_recording_engine_snapshots,
+    run_engine_snapshot_fixture_suite,
+)
 
 __all__ = [
     "EngineDecisionSummary",
@@ -48,6 +56,7 @@ __all__ = [
     "ShantenSummary",
     "UkeireSummary",
     "WaitsSummary",
+    "DEFAULT_ENGINE_SNAPSHOT_FIXTURES_DIR",
     "generate_recording_review",
     "load_recording_artifacts",
     "run_recording_regression",
@@ -58,4 +67,9 @@ __all__ = [
     "normalize_regression_report_for_snapshot",
     "normalize_review_report_for_snapshot",
     "run_golden_suite",
+    "normalize_engine_decision_snapshot",
+    "normalize_engine_result_snapshot",
+    "normalize_engine_snapshot_fixture_input",
+    "normalize_recording_engine_snapshots",
+    "run_engine_snapshot_fixture_suite",
 ]

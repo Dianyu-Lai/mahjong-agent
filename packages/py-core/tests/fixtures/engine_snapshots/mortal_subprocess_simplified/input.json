@@ -1,0 +1,46 @@
+{
+  "engine_result": {
+    "ok": true,
+    "request_id": "req-simple",
+    "decision": {
+      "request_id": "req-simple",
+      "engine_name": "mortal-subprocess",
+      "recommended_action": {
+        "action_type": "dahai",
+        "tile": "4m",
+        "tile_kind": 3,
+        "rank": 1,
+        "score": 0.5,
+        "source": "mortal-subprocess",
+        "raw": {
+          "type": "dahai",
+          "actor": 0,
+          "pai": "4m",
+          "score": 0.5
+        }
+      },
+      "candidates": [
+        {
+          "action_type": "dahai",
+          "tile": "4m",
+          "tile_kind": 3,
+          "rank": 1,
+          "score": 0.5,
+          "source": "mortal-subprocess",
+          "raw": {
+            "type": "dahai",
+            "actor": 0,
+            "pai": "4m",
+            "score": 0.5
+          }
+        }
+      ],
+      "diagnostics": {
+        "status": "ok"
+      }
+    },
+    "diagnostics": {
+      "status": "ok"
+    }
+  }
+}

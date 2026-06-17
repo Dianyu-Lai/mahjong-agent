@@ -1,0 +1,71 @@
+{
+  "engine_result": {
+    "ok": true,
+    "request_id": "raw-aliases",
+    "decision": {
+      "request_id": "raw-aliases",
+      "engine_name": "mortal-subprocess",
+      "recommended_action": {
+        "action_type": "dahai",
+        "tile": "4m",
+        "tile_kind": 3,
+        "rank": 1,
+        "score": 1.25,
+        "source": "mortal-subprocess",
+        "raw": {
+          "type": "dahai",
+          "actor": 0,
+          "pai": "4m",
+          "metadata": {
+            "model": "fixture-aliases"
+          }
+        }
+      },
+      "candidates": [
+        {
+          "action_type": "dahai",
+          "tile": "5m",
+          "tile_kind": 4,
+          "rank": 2,
+          "score": 0.4,
+          "source": "mortal-subprocess",
+          "raw": {
+            "type": "dahai",
+            "actor": 0,
+            "pai": "5m",
+            "metadata": {
+              "source": "aliases"
+            }
+          }
+        },
+        {
+          "action_type": "dahai",
+          "tile": "4m",
+          "tile_kind": 3,
+          "rank": 1,
+          "score": 1.25,
+          "source": "mortal-subprocess",
+          "raw": {
+            "type": "dahai",
+            "actor": 0,
+            "pai": "4m",
+            "metadata": {
+              "model": "fixture-aliases"
+            }
+          }
+        }
+      ],
+      "raw": {
+        "metadata": {
+          "model": "fixture-aliases"
+        }
+      },
+      "diagnostics": {
+        "status": "ok"
+      }
+    },
+    "diagnostics": {
+      "status": "ok"
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "engine_result": {
+    "ok": true,
+    "decision": {
+      "metadata": {
+        "model": "fixture-mortal"
+      },
+      "recommended_action": {
+        "action": {
+          "actor": 0,
+          "tile": "4m",
+          "tile_kind": 3,
+          "type": "dahai"
+        },
+        "metadata": {
+          "model": "fixture-mortal"
+        },
+        "score": 0.42
+      }
+    }
+  }
+}

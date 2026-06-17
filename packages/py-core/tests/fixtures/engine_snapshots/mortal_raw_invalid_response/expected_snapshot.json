@@ -1,0 +1,18 @@
+{
+  "engine_result": {
+    "ok": false,
+    "diagnostics": {
+      "status": "invalid_response",
+      "message": "Mortal response was empty."
+    }
+  },
+  "engine_validation": {
+    "status": "engine_error",
+    "issues": [
+      {
+        "code": "invalid_response",
+        "message": "Mortal response was empty."
+      }
+    ]
+  }
+}

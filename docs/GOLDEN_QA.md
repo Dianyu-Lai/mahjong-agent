@@ -108,6 +108,18 @@ The normalizer intentionally ignores unstable fields such as generated
 recording ids, session ids, timestamps, temporary directories, and latest
 recommendation payload details.
 
+M24 adds a separate engine snapshot suite for detailed engine decision
+artifacts:
+
+```bash
+python -m mahjong_agent.review.review_cli qa-engine-snapshots --pretty
+```
+
+Golden recording QA remains focused on end-to-end recording/review/regression
+structure. Engine snapshot fixtures cover detailed `EngineResult`,
+`EngineDecision`, diagnostics, candidate ordering, score rounding, and
+metadata stability.
+
 ## Adding a Case
 
 1. Add a directory under `tests/fixtures/golden_recordings/`.

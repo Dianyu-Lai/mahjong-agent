@@ -362,6 +362,8 @@ python -m mahjong_agent.review.review_cli regression recordings/<recording_id> -
 python -m mahjong_agent.review.review_cli report recordings/<recording_id> --pretty
 python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordings/<candidate_id> --pretty
 python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
+python -m mahjong_agent.review.review_cli engine-snapshot recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli qa-engine-snapshots --pretty
 python -m mahjong_agent.review.review_cli qa-golden --pretty
 ```
 
@@ -471,6 +473,20 @@ output returns `invalid_response`. This remains deterministic adapter-side
 mapping only, not real Mortal production integration, model weight management,
 scoring, yaku validation, live capture, or platform adapter work. See
 `../../docs/MORTAL_OUTPUT_MAPPING.md`.
+
+M24 adds stable engine decision snapshots:
+
+```text
+EngineResult / EngineDecision
+  -> review.engine_snapshot
+  -> stable JSON regression fixture
+```
+
+The snapshot layer preserves semantic decision fields and normalizes
+non-semantic noise such as score precision, candidate ordering, metadata order,
+diagnostic detail order, path separators, pids, and timing fields. It is used
+by `engine-snapshot` and `qa-engine-snapshots`, and it does not mutate runtime
+engine output. See `../../docs/ENGINE_SNAPSHOTS.md`.
 
 ## RealtimeAgent
 

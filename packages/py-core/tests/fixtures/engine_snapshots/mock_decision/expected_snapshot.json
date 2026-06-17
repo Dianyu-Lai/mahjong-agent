@@ -1,0 +1,38 @@
+{
+  "engine_result": {
+    "ok": true,
+    "request_id": "req-mock",
+    "decision": {
+      "engine_name": "mock",
+      "recommended_action": {
+        "action": {
+          "actor": 0,
+          "tile": "4m",
+          "tile_kind": 3,
+          "type": "dahai"
+        },
+        "score": 0.123457,
+        "rank": 1
+      },
+      "candidates": [
+        {
+          "action": {
+            "actor": 0,
+            "tile": "4m",
+            "tile_kind": 3,
+            "type": "dahai"
+          },
+          "score": 0.123457,
+          "rank": 1
+        }
+      ]
+    },
+    "diagnostics": {
+      "status": "ok"
+    }
+  },
+  "engine_validation": {
+    "status": "valid",
+    "is_usable": true
+  }
+}
