@@ -1,48 +1,56 @@
-# Current Task: M32 Akagi-MjaiBot-Mortal Local Smoke v0
+# Current Task: M33 Web Debug Akagi Example Bot Smoke Flow v0
 
-Active task file: `docs/tasks/M32_Akagi_MjaiBot_Mortal_Local_Smoke.md`
+Active task file: `docs/tasks/M33_Web_Debug_Akagi_Example_Bot_Smoke_Flow.md`
 
 ## Current phase
 
-The project now has local/debug subprocess engine plumbing:
+The project now has a verified local/debug subprocess engine path:
 
 ```text
 mjai event history
-  -> mjai-process subprocess
+  -> Akagi example bot subprocess
+  -> mjai-process adapter
   -> RealtimeAgent guardrails
   -> recording / review / decision points
   -> web-debug inspection
 ```
 
-M26-M31 prepared Mortal-compatible subprocess diagnostics and local debug UI.
-Because official strong Mortal weights are not generally available from the
-upstream repository, M32 uses the Akagi v3 mjai bot path as the first practical
-external AI smoke target.
+M32 added `cwd` support and documented Akagi-style mjai bot smoke testing. The
+user's local Akagi example bot was installed at:
+
+```text
+E:/Akagi-3/Akagi-3/mjai_bot/example
+```
+
+with a local `.venv` containing the `mahjong` dependency. CLI smoke returned
+`ok=true`, proving the external bot process can be launched and validated by
+the project. M33 moves that proven path into the web-debug manual workflow.
 
 ## Task objective
 
-Make Akagi-MjaiBot-Mortal smoke-testable from this project:
+Make the web-debug session flow easier to exercise with the local Akagi example
+bot:
 
 ```text
-Akagi-MjaiBot-Mortal folder
-  -> python bot.py
-  -> mahjong-agent mjai-process
-  -> replay smoke
-  -> optional web-debug session
+web-debug quick fill
+  -> mjai-process session
+  -> replay stepping
+  -> readable recommendation / engine guard
+  -> decision points
 ```
 
-This is local subprocess integration only. It is not Akagi live capture,
+This is a local debug workflow improvement only. It is not Akagi live capture,
 platform automation, production Mortal inference, scoring, or move judgment.
 
 ## In scope
 
-* Document the Akagi-MjaiBot-Mortal local install path.
-* Add an example local engine config for an Akagi-style mjai bot.
-* Keep real local bot paths out of git.
-* Add `cwd` support to the local smoke CLI.
-* Add focused tests for smoke CLI `cwd` behavior.
-* Add `cwd` support to the web-debug process engine form.
-* Document the web-debug flow for creating a session with `mjai-process`.
+* Add a small web-debug quick-fill control for Akagi example bot settings.
+* Fill `Engine = mjai-process`, command, working directory, timeout, lifecycle,
+  and recording defaults from that control.
+* Keep the local path user-editable and avoid relying on filesystem reads from
+  the browser.
+* Document the manual web-debug smoke flow for the Akagi example bot.
+* Keep real local config files ignored by git.
 
 ## Out of scope
 
@@ -72,33 +80,18 @@ Do not implement:
 ## Expected modified files
 
 ```text
-.gitignore
-configs/akagi-mjai-bot.local.example.json
 docs/CURRENT_TASK.md
-docs/tasks/M32_Akagi_MjaiBot_Mortal_Local_Smoke.md
+docs/tasks/M33_Web_Debug_Akagi_Example_Bot_Smoke_Flow.md
 docs/AKAGI_MJAI_BOT.md
 docs/ARCHITECTURE.md
-docs/MORTAL_SUBPROCESS.md
 apps/web-debug/README.md
 apps/web-debug/src/App.tsx
-apps/web-debug/src/api.ts
 apps/web-debug/src/styles.css
-packages/py-core/README.md
-packages/py-core/mahjong_agent/engines/mortal_smoke.py
-packages/py-core/mahjong_agent/engines/mortal_smoke_cli.py
-packages/py-core/tests/test_mortal_smoke.py
 ```
 
 ## Validation commands
 
-Run from repository root:
-
-```bash
-cd packages/py-core
-python -m pytest tests/test_mjai_process.py tests/test_mortal_smoke.py
-```
-
-Because frontend files are touched, also run:
+Because frontend files are touched, run:
 
 ```bash
 cd apps/web-debug
@@ -106,12 +99,17 @@ npm run build
 npx tsc --noEmit
 ```
 
-Manual local validation after installing the bot:
+Run a focused backend smoke regression only if Python files change. This task
+should not require real Mortal or Akagi files for normal automated tests.
 
-```bash
-cd packages/py-core
-python -m mahjong_agent.engines.mortal_smoke_cli --replay examples/simple_round.jsonl --actor 0 --engine-kind mjai-process --lifecycle one-shot --timeout 10 --cwd E:/mjai-bots/mortal --command "python E:/mjai-bots/mortal/bot.py"
+Manual local validation with the user's installed Akagi example bot:
+
+```text
+1. Start backend with MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1.
+2. Start web-debug.
+3. Use the Akagi example quick-fill control.
+4. Create a recorded session.
+5. Load examples/simple_round.jsonl.
+6. Step through replay events.
+7. Fetch Decision points and inspect engine guard / recommendation rows.
 ```
-
-If the normal Windows managed shell hits the known WindowsApps Python
-login-session issue, rerun QA in an elevated shell and record the result.

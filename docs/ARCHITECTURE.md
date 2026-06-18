@@ -309,6 +309,14 @@ debug integration and does not import Akagi or Mortal, vendor AGPL code, add
 live capture, platform adapters, autoplay, scoring, yaku validation, or
 gameplay mistake detection.
 
+M33 adds a web-debug quick-fill path for Akagi's first-party example mjai bot.
+The quick fill only prepares editable `mjai-process` session fields such as the
+command, working directory, timeout, lifecycle, actor, replay path, and
+recording toggle. It does not read the local filesystem from the browser and
+does not add a new engine type. The backend still owns subprocess launch and
+guardrail validation, and external process engines still require the local
+debug gate.
+
 ### Future Realtime Flow
 
 ```text

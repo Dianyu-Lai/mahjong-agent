@@ -105,6 +105,41 @@ Timeout: 10
 Create a session, apply mjai events or replay events, and inspect the
 recommended action plus engine guard status.
 
+## Akagi Example Bot Web Debug Flow
+
+Akagi's `mjai_bot/example` rule-based shanten bot is useful as the first
+web-debug smoke target because it needs no Mortal weights. After installing its
+Python dependency in a local venv, the folder can be used with the same
+`mjai-process` boundary:
+
+```text
+E:/Akagi-3/Akagi-3/mjai_bot/example
+  bot.py
+  manifest.toml
+  pyproject.toml
+  README.md
+  .venv/Scripts/python.exe
+```
+
+The web-debug panel includes an Akagi example quick-fill control. Set the bot
+folder, leave Python blank to use `.venv/Scripts/python.exe`, choose player 0,
+then fill the session fields. The resulting session should use:
+
+```text
+Engine: mjai-process
+Command: E:/Akagi-3/Akagi-3/mjai_bot/example/.venv/Scripts/python.exe E:/Akagi-3/Akagi-3/mjai_bot/example/bot.py 0
+Working dir: E:/Akagi-3/Akagi-3/mjai_bot/example
+Lifecycle: one-shot
+Timeout: 10
+Record: enabled
+Replay path: examples/simple_round.jsonl
+```
+
+After creating the session, load the replay, step through events, and fetch
+Decision points. A successful local smoke flow should show at least one valid
+engine recommendation while `{"type":"none"}` responses appear as
+not-applicable guardrail rows.
+
 ## Boundary
 
 This project only launches the bot as a local subprocess. It does not import

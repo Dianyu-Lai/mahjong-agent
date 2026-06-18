@@ -44,6 +44,8 @@ const defaultEvent = `{
   "dora_marker": "4m"
 }`
 
+const defaultAkagiExampleDirectory = "E:/Akagi-3/Akagi-3/mjai_bot/example"
+
 type AnyRecord = Record<string, any>
 
 export function App() {
@@ -54,6 +56,9 @@ export function App() {
   const [engineCwd, setEngineCwd] = useState("")
   const [engineTimeout, setEngineTimeout] = useState(1)
   const [engineLifecycle, setEngineLifecycle] = useState<EngineLifecycle>("one-shot")
+  const [akagiExampleDirectory, setAkagiExampleDirectory] = useState(defaultAkagiExampleDirectory)
+  const [akagiExamplePython, setAkagiExamplePython] = useState("")
+  const [akagiExamplePlayer, setAkagiExamplePlayer] = useState(0)
   const [recordingEnabled, setRecordingEnabled] = useState(false)
   const [recordingDirectory, setRecordingDirectory] = useState("recordings")
   const [runtimeConfigPath, setRuntimeConfigPath] = useState("configs/mortal.local.json")
@@ -136,6 +141,22 @@ export function App() {
       enabled: true,
       directory: recordingDirectory.trim() || "recordings",
     }
+  }
+
+  function handleFillAkagiExampleBot() {
+    const directory = normalizeLocalPath(akagiExampleDirectory || defaultAkagiExampleDirectory)
+    const python = normalizeLocalPath(akagiExamplePython) || joinLocalPath(directory, ".venv/Scripts/python.exe")
+    const botPath = joinLocalPath(directory, "bot.py")
+
+    setActor(akagiExamplePlayer)
+    setEngine("mjai-process")
+    setEngineCommand(`${python} ${botPath} ${akagiExamplePlayer}`)
+    setEngineCwd(directory)
+    setEngineTimeout(10)
+    setEngineLifecycle("one-shot")
+    setRecordingEnabled(true)
+    setReplayPath("examples/simple_round.jsonl")
+    setDecisionPointIndex(null)
   }
 
   async function handleApplyEvent() {
@@ -333,6 +354,35 @@ export function App() {
       </section>
 
       <section className="panel">
+        <div className="engine-preset">
+          <label>
+            Akagi example folder
+            <input
+              value={akagiExampleDirectory}
+              onChange={(event) => setAkagiExampleDirectory(event.target.value)}
+              placeholder="E:/Akagi-3/Akagi-3/mjai_bot/example"
+            />
+          </label>
+          <label>
+            Python
+            <input
+              value={akagiExamplePython}
+              onChange={(event) => setAkagiExamplePython(event.target.value)}
+              placeholder=".venv/Scripts/python.exe"
+            />
+          </label>
+          <label>
+            Player
+            <input
+              min="0"
+              max="3"
+              type="number"
+              value={akagiExamplePlayer}
+              onChange={(event) => setAkagiExamplePlayer(Number(event.target.value))}
+            />
+          </label>
+          <button onClick={handleFillAkagiExampleBot}>Fill Akagi example</button>
+        </div>
         <div className="session-controls">
           <label>
             Actor
@@ -706,6 +756,16 @@ function getView(result: unknown): AnyRecord | null {
 
 function isProcessEngine(engine: EngineKind): boolean {
   return engine === "mjai-process" || engine === "mortal"
+}
+
+function normalizeLocalPath(value: string): string {
+  return value.trim().replace(/\\/g, "/").replace(/\/+$/, "")
+}
+
+function joinLocalPath(base: string, child: string): string {
+  const normalizedBase = normalizeLocalPath(base)
+  const normalizedChild = normalizeLocalPath(child).replace(/^\/+/, "")
+  return [normalizedBase, normalizedChild].filter(Boolean).join("/")
 }
 
 function formatEngine(session: CreateSessionResponse | null): string {

@@ -54,6 +54,23 @@ adjacent files such as `mortal.pth` and `libriichi.pyd`. This panel only starts
 the bot subprocess; it does not run Akagi live capture, MITM proxy, Chromium
 capture, platform adapters, or autoplay.
 
+For Akagi's first-party `mjai_bot/example` rule-based bot, use the Akagi
+example quick-fill control above the session form. With the user's local smoke
+path it fills:
+
+```text
+Engine = mjai-process
+Command = E:/Akagi-3/Akagi-3/mjai_bot/example/.venv/Scripts/python.exe E:/Akagi-3/Akagi-3/mjai_bot/example/bot.py 0
+Working dir = E:/Akagi-3/Akagi-3/mjai_bot/example
+Lifecycle = one-shot
+Timeout = 10
+Record = enabled
+Replay path = examples/simple_round.jsonl
+```
+
+Create the session, load the replay, step through events, then fetch Decision
+points to inspect the valid recommendation and not-applicable `none` responses.
+
 Engine decisions are validated by the backend before the debug panel shows them
 as recommendations. Invalid, unsupported, malformed, or unavailable external
 engine output is ignored safely, while shanten, waits, ukeire, and other rule
