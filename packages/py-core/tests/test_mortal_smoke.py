@@ -21,6 +21,7 @@ from mahjong_agent.engines.mortal_smoke_cli import main as smoke_cli_main
 
 BOT_DIR = Path(__file__).parent / "fixtures" / "mjai_bots"
 REPLAY_PATH = Path("examples/simple_round.jsonl")
+AKAGI_MORTAL4P_REPLAY_PATH = Path("examples/akagi_mortal4p_start_game.jsonl")
 
 
 def bot_command(name: str) -> tuple[str, str]:
@@ -190,6 +191,46 @@ def test_smoke_cli_passes_cwd_to_directory_based_bot(
     assert code == 0
     assert data["ok"] is True
     assert data["usable_decisions"] == data["predictions_attempted"]
+
+
+def test_smoke_accepts_start_game_bootstrap_fixture(
+    tmp_path: Path,
+) -> None:
+    bot_path = tmp_path / "start_game_required_bot.py"
+    bot_path.write_text(
+        "\n".join(
+            [
+                "import json",
+                "import sys",
+                "events = json.loads(sys.stdin.readline())",
+                "if not events or events[0].get('type') != 'start_game':",
+                "    print('missing start_game', file=sys.stderr)",
+                "    raise SystemExit(4)",
+                "if events[-1].get('type') == 'start_game':",
+                "    print(json.dumps({'type': 'none'}), flush=True)",
+                "else:",
+                "    print(json.dumps({'type': 'dahai', 'actor': 0, 'pai': '1m'}), flush=True)",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    result = run_mortal_smoke(
+        MortalSmokeConfig(
+            command=(sys.executable, str(bot_path)),
+            replay_path=AKAGI_MORTAL4P_REPLAY_PATH,
+            actor=0,
+            engine_kind="mjai-process",
+            lifecycle="one-shot",
+            timeout_seconds=1.0,
+        )
+    )
+
+    assert result.ok is True
+    assert result.events_applied == 9
+    assert result.predictions_attempted == 8
+    assert result.usable_decisions == 8
+    assert result.analysis_errors == []
 
 
 def test_smoke_cli_returns_nonzero_for_configuration_error(

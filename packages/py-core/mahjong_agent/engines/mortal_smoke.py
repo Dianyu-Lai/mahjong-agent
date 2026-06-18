@@ -130,7 +130,10 @@ def run_mortal_smoke(
         for event in ReplayEventSource(str(smoke_config.replay_path)).events():
             result = session.apply_event(event)
             stats.events_applied += 1
-            if result.analysis_error is not None:
+            if result.analysis_error is not None and not _is_bootstrap_analysis_gap(
+                event.type,
+                result.analysis_error,
+            ):
                 stats.analysis_errors.append(result.analysis_error)
             analysis = result.agent_analysis
             if analysis is None or analysis.engine_validation is None:
@@ -347,6 +350,10 @@ def _validation_diagnostic(validation: dict[str, Any]) -> str | None:
         if isinstance(first, dict) and first.get("message"):
             return str(first["message"])
     return None
+
+
+def _is_bootstrap_analysis_gap(event_type: str, analysis_error: str) -> bool:
+    return event_type == "start_game" and analysis_error == "hand_unavailable"
 
 
 def _tail(text: str, *, max_chars: int = 2000) -> str:

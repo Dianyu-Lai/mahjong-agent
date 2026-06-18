@@ -71,6 +71,27 @@ Replay path = examples/simple_round.jsonl
 Create the session, load the replay, step through events, then fetch Decision
 points to inspect the valid recommendation and not-applicable `none` responses.
 
+For the user's Akagi four-player Mortal bot, use the Akagi mortal4p quick-fill.
+It fills the local venv command, working directory, a longer timeout, recording,
+and the dedicated start-game fixture:
+
+```text
+Engine = mjai-process
+Command = D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p/.akagi/venv/Scripts/python.exe D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p/bot.py 0
+Working dir = D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p
+Lifecycle = one-shot
+Timeout = 30
+Record = enabled
+Replay path = examples/akagi_mortal4p_start_game.jsonl
+```
+
+The start-game fixture is important because Akagi Mortal initializes from
+`start_game`; ordinary project fixtures that begin at `start_kyoku` only verify
+that the subprocess starts. The bundled local `mortal.pth` is for smoke-level
+offline validation. Stronger play should be configured later through the
+Akagi/Mortal online API key path, or separately researched as local lightweight
+model hosting.
+
 Engine decisions are validated by the backend before the debug panel shows them
 as recommendations. Invalid, unsupported, malformed, or unavailable external
 engine output is ignored safely, while shanten, waits, ukeire, and other rule

@@ -140,6 +140,38 @@ Decision points. A successful local smoke flow should show at least one valid
 engine recommendation while `{"type":"none"}` responses appear as
 not-applicable guardrail rows.
 
+## Akagi Mortal4p Start-Game Smoke
+
+Akagi Mortal4p requires `start_game` before `start_kyoku`; that event carries
+the bot seat assignment and lets the wrapper initialize its model state. The
+general `examples/simple_round.jsonl` fixture starts at `start_kyoku`, so it
+can check subprocess availability but not the Mortal initialization path.
+
+Use the dedicated fixture for Mortal4p:
+
+```text
+packages/py-core/examples/akagi_mortal4p_start_game.jsonl
+```
+
+With the user's local Akagi release install, the web-debug Mortal4p quick-fill
+uses:
+
+```text
+Engine: mjai-process
+Command: D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p/.akagi/venv/Scripts/python.exe D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p/bot.py 0
+Working dir: D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p
+Lifecycle: one-shot
+Timeout: 30
+Record: enabled
+Replay path: examples/akagi_mortal4p_start_game.jsonl
+```
+
+The bundled `mortal.pth` should be treated as a local smoke model. Stronger
+play is expected to use Akagi/Mortal online inference with `online=true`,
+server URL, and a Discord API key, or a future local lightweight-model research
+path. This repository does not store API keys, download stronger weights, host
+an 8B model, or load model weights internally.
+
 ## Boundary
 
 This project only launches the bot as a local subprocess. It does not import

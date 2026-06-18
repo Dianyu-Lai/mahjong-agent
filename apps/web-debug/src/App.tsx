@@ -45,6 +45,9 @@ const defaultEvent = `{
 }`
 
 const defaultAkagiExampleDirectory = "E:/Akagi-3/Akagi-3/mjai_bot/example"
+const defaultAkagiMortal4pDirectory =
+  "D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
+const akagiMortal4pReplayPath = "examples/akagi_mortal4p_start_game.jsonl"
 
 type AnyRecord = Record<string, any>
 
@@ -59,6 +62,11 @@ export function App() {
   const [akagiExampleDirectory, setAkagiExampleDirectory] = useState(defaultAkagiExampleDirectory)
   const [akagiExamplePython, setAkagiExamplePython] = useState("")
   const [akagiExamplePlayer, setAkagiExamplePlayer] = useState(0)
+  const [akagiMortal4pDirectory, setAkagiMortal4pDirectory] = useState(
+    defaultAkagiMortal4pDirectory,
+  )
+  const [akagiMortal4pPython, setAkagiMortal4pPython] = useState("")
+  const [akagiMortal4pPlayer, setAkagiMortal4pPlayer] = useState(0)
   const [recordingEnabled, setRecordingEnabled] = useState(false)
   const [recordingDirectory, setRecordingDirectory] = useState("recordings")
   const [runtimeConfigPath, setRuntimeConfigPath] = useState("configs/mortal.local.json")
@@ -156,6 +164,22 @@ export function App() {
     setEngineLifecycle("one-shot")
     setRecordingEnabled(true)
     setReplayPath("examples/simple_round.jsonl")
+    setDecisionPointIndex(null)
+  }
+
+  function handleFillAkagiMortal4pBot() {
+    const directory = normalizeLocalPath(akagiMortal4pDirectory || defaultAkagiMortal4pDirectory)
+    const python = normalizeLocalPath(akagiMortal4pPython) || joinLocalPath(directory, ".akagi/venv/Scripts/python.exe")
+    const botPath = joinLocalPath(directory, "bot.py")
+
+    setActor(akagiMortal4pPlayer)
+    setEngine("mjai-process")
+    setEngineCommand(`${python} ${botPath} ${akagiMortal4pPlayer}`)
+    setEngineCwd(directory)
+    setEngineTimeout(30)
+    setEngineLifecycle("one-shot")
+    setRecordingEnabled(true)
+    setReplayPath(akagiMortal4pReplayPath)
     setDecisionPointIndex(null)
   }
 
@@ -382,6 +406,35 @@ export function App() {
             />
           </label>
           <button onClick={handleFillAkagiExampleBot}>Fill Akagi example</button>
+        </div>
+        <div className="engine-preset">
+          <label>
+            Akagi mortal4p folder
+            <input
+              value={akagiMortal4pDirectory}
+              onChange={(event) => setAkagiMortal4pDirectory(event.target.value)}
+              placeholder="D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
+            />
+          </label>
+          <label>
+            Python
+            <input
+              value={akagiMortal4pPython}
+              onChange={(event) => setAkagiMortal4pPython(event.target.value)}
+              placeholder=".akagi/venv/Scripts/python.exe"
+            />
+          </label>
+          <label>
+            Player
+            <input
+              min="0"
+              max="3"
+              type="number"
+              value={akagiMortal4pPlayer}
+              onChange={(event) => setAkagiMortal4pPlayer(Number(event.target.value))}
+            />
+          </label>
+          <button onClick={handleFillAkagiMortal4pBot}>Fill Akagi mortal4p</button>
         </div>
         <div className="session-controls">
           <label>

@@ -317,6 +317,15 @@ does not add a new engine type. The backend still owns subprocess launch and
 guardrail validation, and external process engines still require the local
 debug gate.
 
+M34 adds a dedicated Akagi Mortal4p start-game smoke fixture. The fixture begins
+with `start_game` before round events so Akagi Mortal bots can initialize their
+seat/model state before the project asks for recommendations. The local
+`mortal.pth` bundled with the bot is treated as a smoke-grade offline model:
+useful for subprocess validation, not a claim of strong play. Stronger model
+paths such as Akagi online inference with a Discord API key, or a future local
+lightweight 8B research path, remain outside the runtime implementation until
+the deterministic mjai subprocess boundary is stable.
+
 ### Future Realtime Flow
 
 ```text
