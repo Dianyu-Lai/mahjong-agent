@@ -101,6 +101,19 @@ metadata.json
 case. Keep expected fields semantic; do not add generated ids, full raw output,
 timing values, temporary directories, or process ids.
 
+## Structured Issues
+
+M25 maps engine snapshot QA failures into stable issue codes:
+
+```text
+snapshot.changed
+snapshot.invalid_fixture
+```
+
+The `qa-engine-snapshots` command keeps its existing JSON shape and pass/fail
+behavior. Structured issue helpers can collect these failures for downstream
+tools without relying on natural-language error text.
+
 ## Non-goals
 
 Engine snapshots do not implement real Mortal production deployment, model

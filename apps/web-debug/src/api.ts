@@ -30,6 +30,10 @@ export type RecordingConfigRequest = {
   directory?: string
 }
 
+export type MortalRuntimeConfigPathRequest = {
+  config_path: string
+}
+
 function url(baseUrl: string, path: string): string {
   return `${baseUrl.replace(/\/+$/, "")}${path}`
 }
@@ -65,6 +69,25 @@ async function requestText(input: RequestInfo, init?: RequestInit): Promise<stri
 
 export async function healthCheck(baseUrl: string): Promise<any> {
   return requestJson(url(baseUrl, "/health"))
+}
+
+export async function mortalRuntimePreflight(
+  baseUrl: string,
+  configPath: string,
+): Promise<any> {
+  return requestJson(url(baseUrl, "/runtime/mortal/preflight"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config_path: configPath } satisfies MortalRuntimeConfigPathRequest),
+  })
+}
+
+export async function mortalRuntimeSmoke(baseUrl: string, configPath: string): Promise<any> {
+  return requestJson(url(baseUrl, "/runtime/mortal/smoke"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config_path: configPath } satisfies MortalRuntimeConfigPathRequest),
+  })
 }
 
 export async function createSession(
@@ -140,6 +163,12 @@ export async function resetReplay(baseUrl: string, sessionId: string): Promise<a
 
 export async function getRecording(baseUrl: string, sessionId: string): Promise<any> {
   return requestJson(url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/recording`))
+}
+
+export async function getRecordingDecisionPoints(baseUrl: string, sessionId: string): Promise<any> {
+  return requestJson(
+    url(baseUrl, `/sessions/${encodeURIComponent(sessionId)}/recording/decision-points`),
+  )
 }
 
 export async function finalizeRecording(baseUrl: string, sessionId: string): Promise<any> {

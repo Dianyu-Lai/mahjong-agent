@@ -1,0 +1,13 @@
+{
+  "golden_qa": {
+    "cases": [
+      {
+        "name": "bad_case",
+        "ok": false,
+        "errors": [
+          "bad fixture"
+        ]
+      }
+    ]
+  }
+}

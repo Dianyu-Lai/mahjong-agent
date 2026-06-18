@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "error_count": 1,
+  "issues": [
+    {
+      "category": "fixture",
+      "code": "fixture.invalid_case",
+      "severity": "error"
+    }
+  ]
+}

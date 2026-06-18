@@ -8,10 +8,13 @@ import {
   exportRecordingSteps,
   finalizeRecording,
   getRecording,
+  getRecordingDecisionPoints,
   getSession,
   healthCheck,
   listSessions,
   loadReplay,
+  mortalRuntimePreflight,
+  mortalRuntimeSmoke,
   nextReplayEvent,
   resetSession,
   resetReplay,
@@ -52,10 +55,13 @@ export function App() {
   const [engineLifecycle, setEngineLifecycle] = useState<EngineLifecycle>("one-shot")
   const [recordingEnabled, setRecordingEnabled] = useState(false)
   const [recordingDirectory, setRecordingDirectory] = useState("recordings")
+  const [runtimeConfigPath, setRuntimeConfigPath] = useState("configs/mortal.local.json")
+  const [runtimeResult, setRuntimeResult] = useState<AnyRecord | null>(null)
   const [session, setSession] = useState<CreateSessionResponse | null>(null)
   const [eventJson, setEventJson] = useState(defaultEvent)
   const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
   const [replayStatus, setReplayStatus] = useState<AnyRecord | null>(null)
+  const [decisionPointIndex, setDecisionPointIndex] = useState<AnyRecord | null>(null)
   const [result, setResult] = useState<unknown>(null)
   const [wsStatus, setWsStatus] = useState("disconnected")
   const [wsMessage, setWsMessage] = useState<WebSocketMessage | null>(null)
@@ -102,6 +108,8 @@ export function App() {
     )
     if (data) {
       setSession(data as CreateSessionResponse)
+      setDecisionPointIndex(null)
+      setReplayStatus(null)
     }
   }
 
@@ -144,6 +152,7 @@ export function App() {
   async function handleResetSession() {
     const current = requireSession()
     await run(() => resetSession(baseUrl, current.session_id))
+    setDecisionPointIndex(null)
   }
 
   async function handleDeleteSession() {
@@ -152,6 +161,7 @@ export function App() {
     if (data) {
       setSession(null)
       setReplayStatus(null)
+      setDecisionPointIndex(null)
       disconnectWebSocket()
     }
   }
@@ -176,6 +186,28 @@ export function App() {
     await run(() => exportRecordingSteps(baseUrl, current.session_id))
   }
 
+  async function handleGetDecisionPoints() {
+    const current = requireSession()
+    const data = await run(() => getRecordingDecisionPoints(baseUrl, current.session_id))
+    if (data && typeof data === "object") {
+      setDecisionPointIndex(data as AnyRecord)
+    }
+  }
+
+  async function handleRuntimePreflight() {
+    const data = await run(() => mortalRuntimePreflight(baseUrl, runtimeConfigPath))
+    if (data && typeof data === "object") {
+      setRuntimeResult(data as AnyRecord)
+    }
+  }
+
+  async function handleRuntimeSmoke() {
+    const data = await run(() => mortalRuntimeSmoke(baseUrl, runtimeConfigPath))
+    if (data && typeof data === "object") {
+      setRuntimeResult(data as AnyRecord)
+    }
+  }
+
   function handleConnectWebSocket() {
     const current = requireSession()
     disconnectWebSocket()
@@ -196,6 +228,7 @@ export function App() {
       if (message.type === "session_deleted") {
         setSession(null)
         setReplayStatus(null)
+        setDecisionPointIndex(null)
       }
     }
     websocket.onerror = () => {
@@ -231,6 +264,7 @@ export function App() {
     const current = requireSession()
     const data = await run(() => resetReplay(baseUrl, current.session_id))
     updateReplayStatus(data)
+    setDecisionPointIndex(null)
   }
 
   function updateReplayStatus(data: unknown) {
@@ -260,6 +294,40 @@ export function App() {
           <button onClick={() => run(() => healthCheck(baseUrl))}>Health check</button>
           <button onClick={() => run(() => listSessions(baseUrl))}>List sessions</button>
         </div>
+      </section>
+
+      <section className="panel runtime-panel">
+        <h2>Local Mortal runtime</h2>
+        <label>
+          Runtime config path
+          <input
+            value={runtimeConfigPath}
+            onChange={(event) => setRuntimeConfigPath(event.target.value)}
+            placeholder="configs/mortal.local.json"
+          />
+        </label>
+        <div className="actions">
+          <button onClick={handleRuntimePreflight}>Preflight</button>
+          <button onClick={handleRuntimeSmoke}>Smoke</button>
+        </div>
+        <dl className="session-details runtime-details">
+          <div>
+            <dt>Status</dt>
+            <dd>{formatRuntimeStatus(runtimeResult)}</dd>
+          </div>
+          <div>
+            <dt>Issues</dt>
+            <dd>{formatRuntimeIssues(runtimeResult)}</dd>
+          </div>
+          <div>
+            <dt>Engine</dt>
+            <dd>{formatValue(runtimeResult?.config?.engine_name)}</dd>
+          </div>
+          <div>
+            <dt>Decision</dt>
+            <dd>{formatRecommendation(runtimeResult?.engine_result?.decision?.recommended_action)}</dd>
+          </div>
+        </dl>
       </section>
 
       <section className="panel">
@@ -364,6 +432,7 @@ export function App() {
           <button onClick={handleFinalizeRecording}>Finalize recording</button>
           <button onClick={handleExportRecordingEvents}>Export events</button>
           <button onClick={handleExportRecordingSteps}>Export steps</button>
+          <button onClick={handleGetDecisionPoints}>Decision points</button>
         </div>
       </section>
 
@@ -447,6 +516,55 @@ export function App() {
         <section className="panel error-panel">
           <h2>Error</h2>
           <pre>{error}</pre>
+        </section>
+      ) : null}
+
+      {decisionPointIndex ? (
+        <section className="panel decision-panel">
+          <h2>Decision points</h2>
+          <dl className="session-details decision-summary">
+            <div>
+              <dt>Points</dt>
+              <dd>{formatValue(decisionPointIndex.summary?.point_count)}</dd>
+            </div>
+            <div>
+              <dt>Usable</dt>
+              <dd>{formatValue(decisionPointIndex.summary?.usable_count)}</dd>
+            </div>
+            <div>
+              <dt>Invalid</dt>
+              <dd>{formatValue(decisionPointIndex.summary?.invalid_count)}</dd>
+            </div>
+            <div>
+              <dt>Unavailable</dt>
+              <dd>{formatValue(decisionPointIndex.summary?.unavailable_count)}</dd>
+            </div>
+            <div>
+              <dt>Errors</dt>
+              <dd>{formatValue(decisionPointIndex.summary?.error_count)}</dd>
+            </div>
+            <div>
+              <dt>Warnings</dt>
+              <dd>{formatValue(decisionPointIndex.summary?.warning_count)}</dd>
+            </div>
+          </dl>
+          <div className="decision-list">
+            {getDecisionPoints(decisionPointIndex).map((point) => (
+              <button
+                className="decision-point-row"
+                key={point.sequence ?? point.event_index}
+                onClick={() => setResult(point)}
+              >
+                <span className="decision-sequence">#{formatValue(point.sequence)}</span>
+                <span>{formatValue(point.event_type)}</span>
+                <span>{formatRecommendation(point.recommended_action)}</span>
+                <span className={`status-pill status-${statusClass(point.engine_status)}`}>
+                  {formatValue(point.engine_status)}
+                </span>
+                <span>{formatValue(point.validation_status)}</span>
+              </button>
+            ))}
+          </div>
         </section>
       ) : null}
 
@@ -657,6 +775,30 @@ function formatEngineValidation(validation: AnyRecord | undefined | null): strin
     validation.fallback_reason ??
     (firstIssue && typeof firstIssue === "object" ? firstIssue.message : null)
   return [validation.status, warning].filter(Boolean).join(": ")
+}
+
+function formatRuntimeStatus(result: AnyRecord | null): string {
+  if (!result) {
+    return "-"
+  }
+  return result.ok ? "ok" : formatValue(result.diagnostics?.status ?? "failed")
+}
+
+function formatRuntimeIssues(result: AnyRecord | null): string {
+  if (!result) {
+    return "-"
+  }
+  return `errors=${result.error_count ?? 0} warnings=${result.warning_count ?? 0}`
+}
+
+function getDecisionPoints(index: AnyRecord): AnyRecord[] {
+  return Array.isArray(index.decision_points) ? index.decision_points : []
+}
+
+function statusClass(value: unknown): string {
+  return String(value ?? "unknown")
+    .replace(/[^a-z0-9_-]/gi, "-")
+    .toLowerCase()
 }
 
 function TileList({ tiles }: { tiles: string[] }) {

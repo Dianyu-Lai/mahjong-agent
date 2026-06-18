@@ -241,6 +241,64 @@ metadata key order, warning/error ordering, path separators, process ids, and
 timing noise. It does not change runtime engine behavior, call real Mortal, or
 add scoring, yaku validation, live capture, platform adapters, UI, or training.
 
+M25 adds a stable structured issue taxonomy under `review/issues.py`. It maps
+review, regression, diff, golden QA, engine diagnostics, and engine snapshot QA
+messages into deterministic issue records with severity, category, code,
+message, details, source, and location fields. This is additive: existing
+warning, validation, diagnostics, and report fields remain available. Future UI
+or training extraction should depend on issue codes instead of natural-language
+messages. M25 does not add gameplay review logic, scoring, yaku validation,
+live capture, platform adapters, real Mortal integration, UI, or training
+question generation.
+
+M26 adds a local Mortal runtime preflight and smoke harness under
+`engines/mortal_runtime.py`, exposed through the review CLI. It reads a local
+JSON config for a user-provided Mortal-compatible JSONL wrapper, checks the
+external-engine gate, executable, cwd, optional weights path, and timeout
+values, then can send one `EngineRequest` through `MortalSubprocessEngine`.
+Failures become structured JSON and review issues. This is setup validation
+only: the project still does not download weights, load models, import or
+vendor Mortal, capture live games, score hands, validate yaku, add platform
+adapters, or ship production Mortal inference.
+
+M27 extends that local runtime harness with redacted wrapper profiles, config
+path fallback through `MAHJONG_AGENT_MORTAL_RUNTIME_CONFIG`, optional redacted
+report saving, and a skipped-by-default manual smoke hook. These features are
+for local setup diagnostics and sharing sanitized reports only; they still do
+not add production Mortal integration or model management.
+
+M28 adds a review-side recording bridge for local Mortal-compatible runtimes.
+It replays an mjai JSONL file through `MahjongSession`, records artifacts with
+`SessionRecorder`, then generates review, regression, engine snapshot,
+structured issue, and self-diff output. This validates that runtime engine
+output can pass through the existing offline review pipeline, but it remains
+local replay/debug tooling rather than live capture or production Mortal
+integration.
+
+M29 adds a stable decision point index under the review boundary. It extracts
+per-step event, shanten, ukeire, waits, recommendation, engine status,
+validation status, issue codes, and engine snapshot data from recordings or
+saved M28 reports. This prepares a clean data model for UI and later training
+plumbing, but it does not judge discard quality or detect mistakes.
+
+M30 exposes that decision point index through the local session API and the
+`apps/web-debug` panel. The API reads the active session recording directory
+and returns the existing M29 index at
+`GET /sessions/{session_id}/recording/decision-points`. The web-debug panel
+shows compact summary counts and rows for local inspection. This is still debug
+UI plumbing, not polished product UI, live capture, scoring, yaku validation,
+or gameplay mistake detection.
+
+M31 exposes the existing M26/M27 local Mortal-compatible runtime diagnostics
+through debug-only API endpoints and the `apps/web-debug` panel. The API reads
+a user-provided local config path and runs the same preflight and one-request
+smoke harness as the review CLI:
+`POST /runtime/mortal/preflight` and `POST /runtime/mortal/smoke`. It remains
+setup/connectivity tooling only; it does not download or load weights inside
+this project, import or vendor Mortal, manage a long-running UI lifecycle,
+capture live games, score hands, validate yaku, or provide production
+inference.
+
 ### Future Realtime Flow
 
 ```text
@@ -335,6 +393,8 @@ Replay should use the same TableState and RuleAnalyzer as realtime mode.
 Responsible for:
 
 * Mortal subprocess wrapper
+* local Mortal-compatible runtime preflight and smoke checks
+* redacted local Mortal-compatible wrapper profiles
 * Mortal protocol request/response adapter
 * deterministic Mortal-like raw output normalization
 * mjai bot one-shot and persistent process lifecycle adapters
@@ -352,6 +412,9 @@ Responsible for:
 * replay regression diagnostics
 * recording diff and golden QA
 * stable engine decision snapshots
+* stable structured issue taxonomy
+* local runtime recording review bridge
+* decision point indexing
 
 Review code must remain offline and structural. It must not become gameplay
 mistake detection, scoring, yaku validation, live capture, or production Mortal

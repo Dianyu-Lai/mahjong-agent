@@ -140,6 +140,18 @@ The minimal web debug panel in `../../apps/web-debug` can be used to manually
 create sessions and send mjai event JSON to this local backend. It is a
 development aid only, not the final UI.
 
+The same local backend also exposes setup diagnostics for a user-provided
+Mortal-compatible runtime config:
+
+```text
+POST /runtime/mortal/preflight
+POST /runtime/mortal/smoke
+```
+
+These endpoints reuse the `engines/mortal_runtime.py` harness and return the
+same structured JSON as the review CLI. They are local diagnostics only, not
+production Mortal inference.
+
 The `view/` package converts `TableState` and `SessionStepResult` objects into
 UI-friendly JSON view models. API event responses keep the raw structured
 fields and add a `view` field for readable debug displays. The web debug panel
@@ -343,6 +355,9 @@ Recording API endpoints:
 GET  /sessions/{session_id}/recording
 GET  /sessions/{session_id}/recording/events
 GET  /sessions/{session_id}/recording/steps
+GET  /sessions/{session_id}/recording/review
+GET  /sessions/{session_id}/recording/regression
+GET  /sessions/{session_id}/recording/decision-points
 POST /sessions/{session_id}/recording/finalize
 ```
 
@@ -364,6 +379,14 @@ python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordin
 python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
 python -m mahjong_agent.review.review_cli engine-snapshot recordings/<recording_id> --pretty
 python -m mahjong_agent.review.review_cli qa-engine-snapshots --pretty
+python -m mahjong_agent.review.review_cli issues recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli issues-report report.json --pretty
+python -m mahjong_agent.review.review_cli mortal-preflight --config ../../configs/mortal.local.json --pretty
+python -m mahjong_agent.review.review_cli mortal-smoke --config ../../configs/mortal.local.json --pretty
+python -m mahjong_agent.review.review_cli mortal-profile --config ../../configs/mortal.local.json --pretty
+python -m mahjong_agent.review.review_cli mortal-recording-review --config ../../configs/mortal.local.json --replay examples/simple_round.jsonl --recording-root ../../recordings --pretty
+python -m mahjong_agent.review.review_cli decision-points recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli decision-points-report report.json --pretty
 python -m mahjong_agent.review.review_cli qa-golden --pretty
 ```
 
@@ -487,6 +510,103 @@ non-semantic noise such as score precision, candidate ordering, metadata order,
 diagnostic detail order, path separators, pids, and timing fields. It is used
 by `engine-snapshot` and `qa-engine-snapshots`, and it does not mutate runtime
 engine output. See `../../docs/ENGINE_SNAPSHOTS.md`.
+
+M25 adds stable structured review issues:
+
+```text
+review / regression / diff / engine diagnostics
+  -> review.issues
+  -> severity / category / code / details / source / location
+```
+
+The old warning, validation, diagnostics, and report fields remain available.
+New issue helpers and CLI commands expose stable machine-readable codes such as
+`engine.invalid_response`, `recording.manifest_count_mismatch`, and
+`snapshot.changed`. See `../../docs/REVIEW_ISSUES.md`.
+
+M26 adds a local Mortal-compatible runtime harness:
+
+```text
+local JSON config
+  -> preflight checks
+  -> MortalSubprocessEngine
+  -> one EngineRequest smoke
+  -> structured JSON + ReviewIssue output
+```
+
+Use `../../configs/mortal.local.example.json` as a template, then run:
+
+```bash
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-preflight --config ../../configs/mortal.local.json --pretty
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-smoke --config ../../configs/mortal.local.json --pretty
+```
+
+M27 adds redacted profiles and report saving:
+
+```bash
+python -m mahjong_agent.review.review_cli mortal-profile --config ../../configs/mortal.local.json --pretty
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-smoke --config ../../configs/mortal.local.json --redact --output ../../reports/mortal-smoke.json --pretty
+```
+
+`MAHJONG_AGENT_MORTAL_RUNTIME_CONFIG` can be used instead of repeating
+`--config`. Redacted reports avoid full local paths, env values, stdout/stderr,
+and model paths. See `../../docs/MORTAL_WRAPPER_PROFILE.md`.
+
+The configured wrapper must speak the M22 JSONL protocol or emit a documented
+M23 Mortal-like raw response. The harness does not download weights, load
+models inside this project, import Mortal, vendor Mortal, add platform
+adapters, score hands, validate yaku, or provide production inference. See
+`../../docs/MORTAL_RUNTIME.md`.
+
+M28 adds a local runtime recording review bridge:
+
+```bash
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-recording-review --config ../../configs/mortal.local.json --replay examples/simple_round.jsonl --recording-root ../../recordings --pretty
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-recording-review --config ../../configs/mortal.local.json --replay examples/simple_round.jsonl --recording-root ../../recordings --redact --output ../../reports/mortal-recording-review.json --pretty
+```
+
+This command creates normal recording artifacts, then emits review,
+regression, engine snapshot, structured issue, and self-diff output. It remains
+local replay/debug tooling only. See `../../docs/MORTAL_RUNTIME_RECORDING_REVIEW.md`.
+
+M29 adds stable decision point indexes:
+
+```bash
+python -m mahjong_agent.review.review_cli decision-points ../../recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli decision-points-report ../../reports/mortal-recording-review.json --pretty
+```
+
+The index exposes per-step engine availability, validation status,
+recommendation summaries, issue codes, shanten/waits/ukeire, and engine
+snapshot data for UI and future training plumbing. It does not score moves or
+detect mistakes. See `../../docs/DECISION_POINTS.md`.
+
+M30 exposes the same decision point index for active recorded API sessions:
+
+```text
+GET /sessions/{session_id}/recording/decision-points
+```
+
+The `../../apps/web-debug` panel can fetch this endpoint and show compact local
+decision point rows. This is debug UI plumbing only, not polished product UI or
+gameplay quality judgment.
+
+M31 exposes local Mortal-compatible runtime diagnostics through the debug API
+and web panel:
+
+```text
+POST /runtime/mortal/preflight
+POST /runtime/mortal/smoke
+```
+
+The request body is `{"config_path": "../../configs/mortal.local.json"}`.
+Config read/parse problems return HTTP 400; harness failures return structured
+JSON with `ok: false` and review issues. The backend still requires
+`MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1` to launch external subprocess engines.
+This remains setup/connectivity tooling only and does not download weights,
+load models inside this project, import or vendor Mortal, manage a long-running
+UI engine lifecycle, capture live games, score hands, validate yaku, or provide
+production inference. See `../../docs/MORTAL_RUNTIME.md`.
 
 ## RealtimeAgent
 

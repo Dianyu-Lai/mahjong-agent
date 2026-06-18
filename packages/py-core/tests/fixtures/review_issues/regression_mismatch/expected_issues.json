@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "error_count": 1,
+  "issues": [
+    {
+      "category": "regression",
+      "code": "regression.step_mismatch",
+      "severity": "error"
+    }
+  ]
+}

@@ -19,4 +19,6 @@ testpaths = ["tests"]
 pythonpath = ["."]
 markers = [
     "mortal_smoke_real: optional smoke test for user-provided real Mortal commands",
+    "mortal_runtime_manual: optional manual smoke test for a user-provided Mortal runtime config",
+    "mortal_runtime_recording_manual: optional manual recording review for a user-provided Mortal runtime config",
 ]

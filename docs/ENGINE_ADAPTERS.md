@@ -116,6 +116,19 @@ places, orders candidates deterministically, normalizes metadata and diagnostics
 details, removes timing noise, and replaces process ids. It does not change the
 runtime engine contract or production decision ordering.
 
+M26 adds `mortal_runtime.py`, a local runtime harness for user-provided
+Mortal-compatible subprocess wrappers. The harness loads a small JSON config,
+preflights the external-engine gate, executable, cwd, optional weights path,
+and timeout values, then can send one `EngineRequest` through
+`MortalSubprocessEngine` for a smoke check. It reuses the M21-M23 contract and
+does not add real Mortal production integration, model loading, model download,
+or output formats beyond the documented adapter shapes.
+
+M27 adds redacted wrapper profiles and report saving around the same runtime
+harness. Profiles expose stable setup facts and contract names while hiding
+local paths, env values, raw stderr/stdout, and model paths. They are meant for
+manual setup diagnostics and do not change engine runtime behavior.
+
 ## Serialization
 
 Stable helpers are available:
@@ -132,13 +145,24 @@ Review snapshot helpers are available separately:
 * `normalize_engine_decision_snapshot`
 * `normalize_recording_engine_snapshots`
 
+M25 adds structured issue helpers for diagnostics and review outputs:
+
+* `engine_diagnostics_to_issue`
+* `collect_engine_diagnostic_issues`
+* `collect_recording_issues`
+* `collect_report_issues`
+
 These helpers avoid object memory addresses and keep JSON output deterministic.
+M26 runtime preflight and smoke helpers return the same issue model for local
+setup failures and subprocess diagnostics.
 
 ## Current Limits
 
-M21 does not implement full legal action generation, scoring, yaku validation,
-real Mortal production inference, AGPL isolation details, live capture,
-platform adapters, polished frontend UI, or training generation. M22 adds a
-generic process boundary. M23 adds documented raw output normalization, but
-still does not vendor Mortal, import Mortal code, download weights, or provide
+M21-M27 do not implement full legal action generation, scoring, yaku
+validation, real Mortal production inference, AGPL isolation details, live
+capture, platform adapters, polished frontend UI, or training generation. M22
+adds a generic process boundary, M23 adds documented raw output normalization,
+M26 adds local setup validation, and M27 adds redacted local setup reports, but
+the project still does not vendor
+Mortal, import Mortal code, download weights, load weights, or provide
 production Mortal integration.

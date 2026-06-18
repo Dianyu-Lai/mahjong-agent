@@ -50,3 +50,7 @@ class ResetSessionRequest(BaseModel):
 
 class ReplayLoadRequest(BaseModel):
     path: str
+
+
+class MortalRuntimeConfigPathRequest(BaseModel):
+    config_path: str

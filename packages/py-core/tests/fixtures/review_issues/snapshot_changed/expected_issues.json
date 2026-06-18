@@ -1,0 +1,11 @@
+{
+  "ok": false,
+  "error_count": 1,
+  "issues": [
+    {
+      "category": "snapshot",
+      "code": "snapshot.changed",
+      "severity": "error"
+    }
+  ]
+}

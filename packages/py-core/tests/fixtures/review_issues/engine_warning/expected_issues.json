@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "warning_count": 1,
+  "issues": [
+    {
+      "category": "engine",
+      "code": "engine.warning",
+      "severity": "warning"
+    }
+  ]
+}

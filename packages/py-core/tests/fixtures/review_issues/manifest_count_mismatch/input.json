@@ -1,0 +1,9 @@
+{
+  "issues": [
+    {
+      "code": "manifest_event_count_mismatch",
+      "message": "manifest event_count=99 but events.jsonl contains 1 records.",
+      "severity": "warning"
+    }
+  ]
+}

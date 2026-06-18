@@ -7,11 +7,18 @@ from fastapi.responses import PlainTextResponse
 from mahjong_agent.api.schemas import (
     ApplyEventRequest,
     CreateSessionRequest,
+    MortalRuntimeConfigPathRequest,
     ReplayLoadRequest,
     ResetSessionRequest,
 )
 from mahjong_agent.api.session_manager import SessionManager
 from mahjong_agent.api.ws import WebSocketManager
+from mahjong_agent.engines.mortal_runtime import (
+    load_mortal_runtime_config,
+    run_mortal_runtime_preflight,
+    run_mortal_runtime_smoke,
+)
+from mahjong_agent.review.models import ReviewError
 
 
 def create_app() -> FastAPI:
@@ -29,6 +36,22 @@ def create_app() -> FastAPI:
     @app.get("/health")
     def health() -> dict:
         return {"status": "ok"}
+
+    @app.post("/runtime/mortal/preflight")
+    def mortal_runtime_preflight(request: MortalRuntimeConfigPathRequest) -> dict:
+        try:
+            config = load_mortal_runtime_config(request.config_path)
+            return run_mortal_runtime_preflight(config).to_dict()
+        except ReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    @app.post("/runtime/mortal/smoke")
+    def mortal_runtime_smoke(request: MortalRuntimeConfigPathRequest) -> dict:
+        try:
+            config = load_mortal_runtime_config(request.config_path)
+            return run_mortal_runtime_smoke(config).to_dict()
+        except ReviewError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     @app.post("/sessions")
     def create_session(request: CreateSessionRequest) -> dict:
@@ -109,6 +132,13 @@ def create_app() -> FastAPI:
     def get_recording_regression(session_id: str) -> dict:
         try:
             return manager.recording_regression(session_id)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+    @app.get("/sessions/{session_id}/recording/decision-points")
+    def get_recording_decision_points(session_id: str) -> dict:
+        try:
+            return manager.recording_decision_points(session_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 

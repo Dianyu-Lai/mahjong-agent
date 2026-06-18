@@ -158,9 +158,31 @@ The factory accepts:
 engines, this remains local/debug-only and is gated in API contexts by
 `MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1`.
 
+## Local Runtime Harness
+
+M26 adds a small config/preflight/smoke layer on top of this adapter:
+
+```bash
+python -m mahjong_agent.review.review_cli mortal-preflight --config ../../configs/mortal.local.json --pretty
+python -m mahjong_agent.review.review_cli mortal-smoke --config ../../configs/mortal.local.json --pretty
+```
+
+The harness checks local setup before starting the subprocess, including
+`MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE`, executable path, cwd, optional
+`weights_path`, and timeout values. The smoke command then sends one stable
+`EngineRequest` through this adapter and prints the resulting `EngineResult`.
+
+See `MORTAL_RUNTIME.md` for the config shape and issue codes.
+
+M27 adds `mortal-profile`, `--redact`, `--output`, and
+`MAHJONG_AGENT_MORTAL_RUNTIME_CONFIG` fallback for local manual setup reports.
+See `MORTAL_WRAPPER_PROFILE.md`.
+
 ## Non-goals
 
-M22/M23 do not implement real Mortal production integration, weight loading or
-download, installation automation, platform adapters, live capture, scoring,
-yaku validation, frontend UI, training generation, or LangChain behavior. M23
-only normalizes documented raw JSON shapes that a local subprocess may emit.
+M22/M23/M26/M27 do not implement real Mortal production integration, weight
+loading or download, installation automation, platform adapters, live capture,
+scoring, yaku validation, frontend UI, training generation, or LangChain
+behavior. M23 only normalizes documented raw JSON shapes that a local
+subprocess may emit. M26 only validates local setup and runs a one-request
+smoke check. M27 only adds redacted local setup profiles and report saving.

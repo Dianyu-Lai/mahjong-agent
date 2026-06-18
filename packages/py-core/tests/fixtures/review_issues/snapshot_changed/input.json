@@ -1,0 +1,13 @@
+{
+  "engine_snapshot_qa": {
+    "cases": [
+      {
+        "name": "snapshot_case",
+        "ok": false,
+        "errors": [
+          "engine snapshot mismatch for snapshot_case"
+        ]
+      }
+    ]
+  }
+}

@@ -236,6 +236,29 @@ def test_recording_export_api_returns_events_and_steps_jsonl(tmp_path: Path) -> 
     assert json.loads(steps.text.splitlines()[0])["engine_validation"]["status"] == "valid"
 
 
+def test_recording_decision_points_api_returns_index(tmp_path: Path) -> None:
+    api = api_client()
+    session_id = api.post(
+        "/sessions",
+        json={
+            "actor": 0,
+            "engine": "mock",
+            "recording": {"enabled": True, "directory": str(tmp_path)},
+        },
+    ).json()["session_id"]
+    api.post(f"/sessions/{session_id}/events", json={"event": start_event()})
+
+    response = api.get(f"/sessions/{session_id}/recording/decision-points")
+    data = response.json()
+
+    assert response.status_code == 200
+    assert data["schema"] == "decision_point_index_v0"
+    assert data["summary"]["point_count"] == 1
+    assert data["summary"]["usable_count"] == 1
+    assert data["decision_points"][0]["event_type"] == "start_kyoku"
+    assert data["decision_points"][0]["has_usable_recommendation"] is True
+
+
 def test_recording_cli_inspects_and_exports_artifacts(
     tmp_path: Path,
     capsys: pytest.CaptureFixture[str],
@@ -268,6 +291,18 @@ def test_recording_api_disabled_returns_clear_error() -> None:
     ]
 
     response = api.get(f"/sessions/{session_id}/recording")
+
+    assert response.status_code == 404
+    assert "Recording is not enabled" in response.json()["detail"]
+
+
+def test_recording_decision_points_api_disabled_returns_clear_error() -> None:
+    api = api_client()
+    session_id = api.post("/sessions", json={"actor": 0, "engine": "mock"}).json()[
+        "session_id"
+    ]
+
+    response = api.get(f"/sessions/{session_id}/recording/decision-points")
 
     assert response.status_code == 404
     assert "Recording is not enabled" in response.json()["detail"]

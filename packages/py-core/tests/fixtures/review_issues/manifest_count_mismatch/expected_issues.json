@@ -1,0 +1,11 @@
+{
+  "ok": true,
+  "warning_count": 1,
+  "issues": [
+    {
+      "category": "recording",
+      "code": "recording.manifest_count_mismatch",
+      "severity": "warning"
+    }
+  ]
+}

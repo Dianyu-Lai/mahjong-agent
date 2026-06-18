@@ -140,6 +140,72 @@ textarea {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+.runtime-details {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.decision-summary {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.decision-list {
+  display: grid;
+  gap: 6px;
+}
+
+.decision-point-row {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 70px 140px minmax(160px, 1fr) 130px 130px;
+  justify-items: start;
+  min-height: 40px;
+  padding: 6px 10px;
+  text-align: left;
+  width: 100%;
+}
+
+.decision-sequence {
+  color: #5d6876;
+  font-family: Consolas, "Courier New", monospace;
+  font-weight: 700;
+}
+
+.status-pill {
+  border: 1px solid #b8c1cc;
+  border-radius: 999px;
+  display: inline-flex;
+  font-size: 12px;
+  font-weight: 700;
+  justify-content: center;
+  line-height: 1;
+  min-width: 76px;
+  padding: 5px 8px;
+  text-transform: uppercase;
+}
+
+.status-ok,
+.status-valid {
+  background: #e8f5ef;
+  border-color: #8fc8ad;
+  color: #1f6b49;
+}
+
+.status-warning {
+  background: #fff7e2;
+  border-color: #d6b968;
+  color: #795600;
+}
+
+.status-invalid_response,
+.status-engine_error,
+.status-timeout,
+.status-unavailable {
+  background: #fff0f0;
+  border-color: #d98989;
+  color: #8b2929;
+}
+
 .error-panel {
   border-color: #d86b6b;
   background: #fff6f6;
@@ -251,6 +317,9 @@ pre {
   .session-details,
   .replay-details,
   .websocket-details,
+  .runtime-details,
+  .decision-summary,
+  .decision-point-row,
   .readable-grid,
   .discard-grid {
     grid-template-columns: 1fr;

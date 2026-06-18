@@ -55,18 +55,32 @@ diagnostics. This validation is structural only; it is not scoring, yaku
 validation, full legal action generation, live capture, or production Mortal
 inference.
 
-Real Mortal smoke testing is handled by the backend CLI
-`python -m mahjong_agent.engines.mortal_smoke_cli`, not by this debug panel.
-That harness uses user-provided Mortal/mjai-compatible commands and the same
-backend guardrails. It does not download models, manage weights, implement live
-capture, or add platform integration.
+The Local Mortal runtime panel can run the M26/M27 runtime preflight and one
+request smoke diagnostics for a backend-side config path such as
+`configs/mortal.local.json`. It calls:
+
+```text
+POST /runtime/mortal/preflight
+POST /runtime/mortal/smoke
+```
+
+The backend must still be started with
+`MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1` before smoke can launch a local
+subprocess. The panel only accepts a config path; it does not edit configs or
+accept arbitrary command text. Real Mortal binaries, wrappers, and model files
+remain user-provided, and the project does not download weights, load models
+inside this repository, import Mortal, manage long-running Mortal lifecycles
+from the UI, implement live capture, or add platform integration.
 
 The debug panel can also enable optional local session recording during session
 creation. When enabled, the backend writes `manifest.json`, `events.jsonl`, and
 `steps.jsonl` under the configured recording directory. The panel can fetch
-recording info, finalize the recording, and export event or step JSONL through
-the local API. This is a local debug aid only; it is not a database, cloud sync,
-live capture, platform adapter, or production storage UI.
+recording info, finalize the recording, export event or step JSONL, and fetch
+the M29 decision point index through the local API. The decision point panel
+shows summary counts and compact rows for engine status, validation status, and
+recommendations. This is a local debug aid only; it is not a database, cloud
+sync, live capture, platform adapter, polished product UI, or production
+storage UI.
 
 It also shows a small readable view model panel for round info, hands, dora,
 discards, shanten, waits, ukeire, recommendation, engine guard status, and

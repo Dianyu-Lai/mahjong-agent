@@ -1,0 +1,11 @@
+{
+  "passed": false,
+  "replayed_event_count": 1,
+  "issues": [
+    {
+      "code": "replayed_step_count_mismatch",
+      "message": "Replay produced 0 steps but recording contains 1 steps.",
+      "severity": "error"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "mortal_subprocess",
+  "executable": "E:/path/to/mortal-jsonl-wrapper.exe",
+  "args": [],
+  "cwd": null,
+  "env": {
+    "MORTAL_MODEL_PATH": "E:/path/to/mortal-model.pt"
+  },
+  "weights_path": "E:/path/to/mortal-model.pt",
+  "require_weights": false,
+  "timeout_s": 5.0,
+  "startup_timeout_s": 5.0,
+  "engine_name": "mortal-subprocess",
+  "engine_version": null,
+  "strict_stderr": false
+}

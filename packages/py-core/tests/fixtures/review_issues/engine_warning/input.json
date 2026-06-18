@@ -1,0 +1,14 @@
+{
+  "engine_result": {
+    "ok": true,
+    "decision": {
+      "engine_name": "mortal-subprocess"
+    },
+    "diagnostics": {
+      "status": "warning",
+      "warnings": [
+        "Ignored duplicate candidate action."
+      ]
+    }
+  }
+}

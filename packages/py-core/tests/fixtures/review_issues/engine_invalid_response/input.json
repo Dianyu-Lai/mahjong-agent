@@ -1,0 +1,12 @@
+{
+  "engine_result": {
+    "ok": false,
+    "decision": null,
+    "diagnostics": {
+      "status": "invalid_response",
+      "errors": [
+        "Mortal response was empty."
+      ]
+    }
+  }
+}

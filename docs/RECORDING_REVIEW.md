@@ -66,6 +66,11 @@ python -m mahjong_agent.review.review_cli diff recordings/<baseline_id> recordin
 python -m mahjong_agent.review.review_cli diff-reports baseline-report.json candidate-report.json --pretty
 python -m mahjong_agent.review.review_cli engine-snapshot recordings/<recording_id> --pretty
 python -m mahjong_agent.review.review_cli qa-engine-snapshots --pretty
+python -m mahjong_agent.review.review_cli issues recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli issues-report report.json --pretty
+python -m mahjong_agent.review.review_cli mortal-recording-review --config configs/mortal.local.json --replay examples/simple_round.jsonl --recording-root recordings --pretty
+python -m mahjong_agent.review.review_cli decision-points recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli decision-points-report report.json --pretty
 python -m mahjong_agent.review.review_cli qa-golden --pretty
 ```
 
@@ -155,6 +160,51 @@ These snapshots are regression fixtures for engine behavior. They are not
 mistake detection, scoring, yaku validation, real Mortal integration, or
 training generation. See `docs/ENGINE_SNAPSHOTS.md`.
 
+## Structured Issues
+
+M25 adds a stable issue taxonomy for review-related outputs. Existing `issues`,
+`engine_validation`, and diagnostics fields remain available, but downstream
+tooling should prefer structured issue codes such as
+`recording.manifest_count_mismatch`, `regression.step_mismatch`,
+`engine.invalid_response`, and `snapshot.changed`.
+
+Use:
+
+```bash
+python -m mahjong_agent.review.review_cli issues recordings/<recording_id> --pretty
+```
+
+The command collects review, regression, and engine diagnostic issues from a
+recording and emits deterministic JSON with severity, category, code, details,
+source, and location. See `docs/REVIEW_ISSUES.md`.
+
+## Mortal Runtime Recording Review
+
+M28 adds a local bridge from a configured Mortal-compatible runtime to normal
+recording artifacts:
+
+```bash
+MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-recording-review --config configs/mortal.local.json --replay examples/simple_round.jsonl --recording-root recordings --pretty
+```
+
+The command runs preflight first, replays local mjai JSONL through
+`MahjongSession`, records `manifest.json`, `events.jsonl`, and `steps.jsonl`,
+then emits review, regression, engine snapshot, structured issue, and self-diff
+output. See `docs/MORTAL_RUNTIME_RECORDING_REVIEW.md`.
+
+## Decision Points
+
+M29 adds a stable decision point index:
+
+```bash
+python -m mahjong_agent.review.review_cli decision-points recordings/<recording_id> --pretty
+python -m mahjong_agent.review.review_cli decision-points-report report.json --pretty
+```
+
+The index is for UI and later training-data plumbing. It identifies engine
+availability, recommendations, validation status, issue codes, and snapshot
+data without judging move quality. See `docs/DECISION_POINTS.md`.
+
 ## API
 
 Session-scoped local debug endpoints are available when recording is enabled:
@@ -162,6 +212,7 @@ Session-scoped local debug endpoints are available when recording is enabled:
 ```text
 GET /sessions/{session_id}/recording/review
 GET /sessions/{session_id}/recording/regression
+GET /sessions/{session_id}/recording/decision-points
 ```
 
 These endpoints read the active session recording artifacts. They do not create,

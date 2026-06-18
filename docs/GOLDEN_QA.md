@@ -120,6 +120,11 @@ structure. Engine snapshot fixtures cover detailed `EngineResult`,
 `EngineDecision`, diagnostics, candidate ordering, score rounding, and
 metadata stability.
 
+M25 adds structured issue collection for QA outputs. Failed golden cases map to
+stable `fixture.invalid_case` issues, while existing golden QA JSON fields and
+success criteria remain unchanged. Issue messages are for humans; issue codes
+are the stable API.
+
 ## Adding a Case
 
 1. Add a directory under `tests/fixtures/golden_recordings/`.

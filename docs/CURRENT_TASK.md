@@ -1,10 +1,12 @@
-# Current Task: M25 Review Issue Taxonomy and Severity Model v0
+# Current Task: M31 Local Mortal Runtime Debug Panel v0
+
+Active task file: `docs/tasks/M31_Local_Mortal_Runtime_Debug_Panel.md`
 
 ## Current phase
 
-The project currently has the following offline backend chain:
+The project currently has the following local debug/review chain:
 
-```text id="xh3u29"
+```text
 mjai events
   -> state / replay
   -> event source abstraction
@@ -18,6 +20,12 @@ mjai events
   -> Mortal subprocess transport
   -> Mortal-like raw output normalization
   -> engine snapshot stability / regression fixtures
+  -> structured review issues
+  -> local Mortal runtime preflight / smoke
+  -> redacted local wrapper profiles
+  -> runtime recording review bridge
+  -> decision point index
+  -> decision points API / web-debug panel
 ```
 
 M18 introduced recording review and regression reports.
@@ -34,32 +42,50 @@ M23 introduced Mortal-like raw output normalization.
 
 M24 introduced engine decision snapshot stability and regression fixtures.
 
-M25 now introduces a stable structured issue taxonomy and severity model.
+M25 introduced a stable structured issue taxonomy and severity model.
+
+M26 introduced a local runtime preflight and smoke harness for a user-provided
+Mortal-compatible subprocess wrapper.
+
+M27 added redacted wrapper profiles, report saving, and optional manual smoke
+tooling on top of M26.
+
+M28 bridged a local Mortal-compatible runtime config into recording review by
+replaying a local mjai JSONL file, recording artifacts, and generating
+review/regression/snapshot/issues/self-diff output.
+
+M29 added a stable decision point index for recordings and M28 reports.
+
+M30 exposed the decision point index through the local API and a minimal
+web-debug panel.
+
+M31 adds a local/debug API and web-debug panel for running existing M26/M27
+Mortal-compatible runtime preflight and smoke diagnostics from a user-provided
+config path.
 
 ## Task objective
 
-Add a deterministic issue model for review-related outputs:
+Expose local Mortal-compatible runtime diagnostics through the debug API and UI:
 
-```text id="niqm8a"
-review / regression / diff / golden QA / engine snapshot messages
-  -> structured ReviewIssue taxonomy
+```text
+config path
+  -> POST /runtime/mortal/preflight
+  -> POST /runtime/mortal/smoke
+  -> apps/web-debug runtime config panel
 ```
 
-The goal is to detect and classify problems using stable machine-readable issue codes instead of relying on natural-language warning text.
+This is setup/connectivity diagnostics only, not production Mortal inference.
 
 ## In scope
 
-* Add a structured issue model.
-* Add stable severity values.
-* Add stable category values.
-* Add stable issue codes.
-* Add issue serialization / normalization helpers.
-* Add helpers to collect issues from review / regression / diff outputs.
-* Add engine diagnostics to issue mapping.
-* Add additive issue output to review-related reports or CLI outputs where safe.
-* Add CLI support for listing issues from a recording or report.
-* Add deterministic issue fixtures.
-* Add unit and CLI tests.
+* Add local API request/response schemas for a runtime config path.
+* Add `POST /runtime/mortal/preflight`.
+* Add `POST /runtime/mortal/smoke`.
+* Reuse the existing runtime harness code under `engines/`.
+* Add focused backend API tests with deterministic fake wrapper fixtures and
+  `tmp_path`.
+* Add a compact web-debug runtime panel with config path input, preflight and
+  smoke actions, summary/status output, and raw JSON output.
 * Update documentation.
 
 ## Out of scope
@@ -67,10 +93,13 @@ The goal is to detect and classify problems using stable machine-readable issue 
 Do not implement:
 
 * real Mortal production integration
-* Mortal model weight loading
 * Mortal weight downloading
+* Mortal weight loading inside this project
 * direct Mortal import
 * AGPL Mortal vendoring
+* long-running Mortal lifecycle management from the UI
+* arbitrary command execution from free-form UI fields
+* config editing/writing from the UI
 * platform adapters
 * Mahjong Soul adapter
 * Tenhou adapter
@@ -78,203 +107,48 @@ Do not implement:
 * live capture
 * scoring
 * yaku validation
-* frontend UI
+* polished product UI
+* Tauri desktop packaging
 * training question generation
-* large review algorithm rewrite
-
-## Expected new files
-
-Likely new files:
-
-```text id="y9re06"
-packages/py-core/mahjong_agent/review/issues.py
-packages/py-core/tests/test_review_issues.py
-packages/py-core/tests/test_review_issues_cli.py
-packages/py-core/tests/fixtures/review_issues/
-docs/REVIEW_ISSUES.md
-```
+* gameplay mistake detection
+* discard quality judgment
 
 ## Expected modified files
 
-Likely modified files:
-
-```text id="g3ig5f"
-packages/py-core/mahjong_agent/review/review_cli.py
-docs/RECORDING_REVIEW.md
-docs/GOLDEN_QA.md
-docs/ENGINE_SNAPSHOTS.md
-docs/ENGINE_ADAPTERS.md
+```text
+docs/CURRENT_TASK.md
+docs/tasks/M31_Local_Mortal_Runtime_Debug_Panel.md
+packages/py-core/mahjong_agent/api/app.py
+packages/py-core/mahjong_agent/api/schemas.py
+packages/py-core/tests/test_mortal_runtime_api.py
+apps/web-debug/src/api.ts
+apps/web-debug/src/App.tsx
+apps/web-debug/src/styles.css
 docs/ARCHITECTURE.md
+docs/MORTAL_RUNTIME.md
+apps/web-debug/README.md
 packages/py-core/README.md
-```
-
-## Stable issue shape
-
-Suggested issue schema:
-
-```json id="e5dyc3"
-{
-  "severity": "warning",
-  "category": "engine",
-  "code": "engine.invalid_response",
-  "message": "Engine returned an invalid response.",
-  "details": {
-    "engine_name": "mortal_subprocess"
-  },
-  "source": {
-    "component": "review",
-    "name": "engine_validation"
-  },
-  "location": {
-    "event_index": 3,
-    "step_index": 3,
-    "actor": 0
-  }
-}
-```
-
-## Severity model
-
-Use:
-
-```text id="b3os32"
-info
-warning
-error
-```
-
-Meaning:
-
-```text id="2vawav"
-info: useful structured note, not a failure
-warning: suspicious or degraded result, but processing can continue
-error: invalid or failed result that should be treated as a failure by QA / regression
-```
-
-## Category model
-
-Use an initial small taxonomy:
-
-```text id="dyyaec"
-recording
-replay
-state
-review
-regression
-diff
-engine
-snapshot
-fixture
-cli
-unknown
-```
-
-## Initial issue codes
-
-Suggested initial codes:
-
-```text id="rzx65a"
-recording.missing_artifact
-recording.malformed_artifact
-recording.manifest_count_mismatch
-recording.invalid_manifest
-replay.event_error
-replay.state_error
-review.missing_step
-review.unexpected_step
-regression.step_mismatch
-regression.event_mismatch
-regression.actor_mismatch
-regression.engine_validation_changed
-diff.issue_count_changed
-diff.engine_invalid_increased
-engine.unavailable
-engine.timeout
-engine.process_exit
-engine.broken_pipe
-engine.malformed_json
-engine.invalid_response
-engine.warning
-snapshot.changed
-snapshot.invalid_fixture
-fixture.missing_file
-fixture.invalid_case
-cli.invalid_args
-unknown.issue
-```
-
-The exact set can be adjusted during implementation, but issue codes must be stable, machine-readable strings.
-
-## Compatibility rules
-
-* Additive changes are preferred.
-* Do not remove old warning / validation / diagnostics fields.
-* Do not make message text the stable API.
-* Existing M18-M24 tests should continue to pass.
-* Existing CLI behavior should remain compatible.
-* New issue fields and issue CLI output should be deterministic JSON.
-
-## CLI target
-
-Add:
-
-```bash id="tsk6w5"
-python -m mahjong_agent.review.review_cli issues <recording_dir> --pretty
-```
-
-Optional:
-
-```bash id="0zi43x"
-python -m mahjong_agent.review.review_cli issues-report <report.json> --pretty
-```
-
-Suggested output:
-
-```json id="kgh5xm"
-{
-  "ok": true,
-  "recording_dir": "...",
-  "issue_count": 2,
-  "error_count": 1,
-  "warning_count": 1,
-  "info_count": 0,
-  "issues": []
-}
 ```
 
 ## Validation commands
 
 Run from repository root:
 
-```bash id="c3w8ze"
+```bash
 cd packages/py-core
 python -m pytest
 python -m mahjong_agent.review.review_cli qa-golden --pretty
 python -m mahjong_agent.review.review_cli qa-engine-snapshots --pretty
 ```
 
-Expected result:
+Because frontend files are touched, also run:
 
-```text id="5n3pgf"
-all tests pass
-qa-golden ok: true
-qa-engine-snapshots ok: true
+```bash
+cd apps/web-debug
+npm install
+npm run build
+npx tsc --noEmit
 ```
 
-If the normal Windows managed shell hits the known WindowsApps Python login-session issue, rerun in elevated shell and record the elevated-shell result.
-
-## Current known baseline
-
-Before M25:
-
-```text id="18yyus"
-python -m pytest
-347 passed, 1 skipped
-```
-
-`qa-golden --pretty`:
-
-```text id="lt8kp3"
-normal managed shell: known WindowsApps Python login-session issue
-elevated shell: ok=true, passed_count=3, failed_count=0
-```
+If the normal Windows managed shell hits the known WindowsApps Python
+login-session issue, rerun QA in an elevated shell and record the result.
