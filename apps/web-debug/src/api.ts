@@ -15,6 +15,7 @@ export type EngineConfigRequest =
       kind: EngineKind
       command?: string[]
       cwd?: string
+      env?: Record<string, string>
       timeout_seconds?: number
       lifecycle?: EngineLifecycle
     }

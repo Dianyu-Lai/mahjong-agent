@@ -92,6 +92,18 @@ offline validation. Stronger play should be configured later through the
 Akagi/Mortal online API key path, or separately researched as local lightweight
 model hosting.
 
+The `Fill mortal4p online` control is for that future online path. It does not
+ask for an API key. Instead it sets the engine env field:
+
+```text
+AKAGI_BOT_CONFIG = E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json
+```
+
+Copy `configs/akagi-mortal4p-online-settings.local.example.json` to the ignored
+`.local.json` path and put the real Discord API key only in that local file.
+Use an absolute path because the bot resolves the value from its own working
+directory. The browser form should contain only the path, never the key itself.
+
 Engine decisions are validated by the backend before the debug panel shows them
 as recommendations. Invalid, unsupported, malformed, or unavailable external
 engine output is ignored safely, while shanten, waits, ukeire, and other rule

@@ -326,6 +326,14 @@ paths such as Akagi online inference with a Discord API key, or a future local
 lightweight 8B research path, remain outside the runtime implementation until
 the deterministic mjai subprocess boundary is stable.
 
+M35 adds a safety layer for future Akagi/Mortal online inference configuration.
+Online settings live in an ignored local JSON file and are passed to the Akagi
+bot through the existing `AKAGI_BOT_CONFIG` environment variable. The project
+can validate and redact that settings file locally without calling the online
+server. Web-debug only stores the settings path in the session engine env, not
+the API key itself. Local lightweight 8B hosting remains a later research path,
+separate from this deterministic subprocess boundary.
+
 ### Future Realtime Flow
 
 ```text

@@ -1,5 +1,13 @@
 """External decision engine boundaries."""
 
+from mahjong_agent.engines.akagi_online import (
+    AKAGI_BOT_CONFIG_ENV,
+    DEFAULT_AKAGI_ONLINE_SERVER,
+    API_KEY_PLACEHOLDERS,
+    AkagiOnlineIssue,
+    AkagiOnlineSettingsReport,
+    check_akagi_online_settings,
+)
 from mahjong_agent.engines.base import (
     DecisionCandidate,
     DecisionEngine,
@@ -93,8 +101,13 @@ __all__ = [
     "EngineRequest",
     "EngineResult",
     "EXTERNAL_ENGINE_ENV",
+    "AKAGI_BOT_CONFIG_ENV",
+    "API_KEY_PLACEHOLDERS",
     "ACTION_ALIASES",
+    "AkagiOnlineIssue",
+    "AkagiOnlineSettingsReport",
     "CANDIDATE_ALIASES",
+    "DEFAULT_AKAGI_ONLINE_SERVER",
     "EngineConfigError",
     "EngineKind",
     "EngineRuntimeConfig",
@@ -122,6 +135,7 @@ __all__ = [
     "build_decision_engine",
     "build_engine_request",
     "build_mortal_request",
+    "check_akagi_online_settings",
     "decision_candidate_to_dict",
     "decision_validation_to_dict",
     "engine_candidate_to_dict",

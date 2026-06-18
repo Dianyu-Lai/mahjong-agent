@@ -1,0 +1,15 @@
+{
+  "kind": "mjai-process",
+  "command": [
+    "D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p/.akagi/venv/Scripts/python.exe",
+    "D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p/bot.py",
+    "0"
+  ],
+  "cwd": "D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p",
+  "env": {
+    "AKAGI_BOT_CONFIG": "E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
+  },
+  "actor": 0,
+  "timeout_seconds": 30.0,
+  "lifecycle": "one-shot"
+}

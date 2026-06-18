@@ -47,6 +47,8 @@ const defaultEvent = `{
 const defaultAkagiExampleDirectory = "E:/Akagi-3/Akagi-3/mjai_bot/example"
 const defaultAkagiMortal4pDirectory =
   "D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
+const defaultAkagiMortal4pOnlineSettings =
+  "E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
 const akagiMortal4pReplayPath = "examples/akagi_mortal4p_start_game.jsonl"
 
 type AnyRecord = Record<string, any>
@@ -57,6 +59,7 @@ export function App() {
   const [engine, setEngine] = useState<EngineKind>("mock")
   const [engineCommand, setEngineCommand] = useState("")
   const [engineCwd, setEngineCwd] = useState("")
+  const [engineAkagiBotConfig, setEngineAkagiBotConfig] = useState("")
   const [engineTimeout, setEngineTimeout] = useState(1)
   const [engineLifecycle, setEngineLifecycle] = useState<EngineLifecycle>("one-shot")
   const [akagiExampleDirectory, setAkagiExampleDirectory] = useState(defaultAkagiExampleDirectory)
@@ -67,6 +70,9 @@ export function App() {
   )
   const [akagiMortal4pPython, setAkagiMortal4pPython] = useState("")
   const [akagiMortal4pPlayer, setAkagiMortal4pPlayer] = useState(0)
+  const [akagiMortal4pOnlineSettings, setAkagiMortal4pOnlineSettings] = useState(
+    defaultAkagiMortal4pOnlineSettings,
+  )
   const [recordingEnabled, setRecordingEnabled] = useState(false)
   const [recordingDirectory, setRecordingDirectory] = useState("recordings")
   const [runtimeConfigPath, setRuntimeConfigPath] = useState("configs/mortal.local.json")
@@ -136,9 +142,18 @@ export function App() {
       kind: engine,
       command,
       cwd: engineCwd.trim() || undefined,
+      env: buildEngineEnv(),
       timeout_seconds: engineTimeout,
       lifecycle: engineLifecycle,
     }
+  }
+
+  function buildEngineEnv(): Record<string, string> | undefined {
+    const akagiBotConfig = engineAkagiBotConfig.trim()
+    if (!akagiBotConfig) {
+      return undefined
+    }
+    return { AKAGI_BOT_CONFIG: akagiBotConfig }
   }
 
   function buildRecordingConfig(): RecordingConfigRequest | undefined {
@@ -160,6 +175,7 @@ export function App() {
     setEngine("mjai-process")
     setEngineCommand(`${python} ${botPath} ${akagiExamplePlayer}`)
     setEngineCwd(directory)
+    setEngineAkagiBotConfig("")
     setEngineTimeout(10)
     setEngineLifecycle("one-shot")
     setRecordingEnabled(true)
@@ -176,11 +192,19 @@ export function App() {
     setEngine("mjai-process")
     setEngineCommand(`${python} ${botPath} ${akagiMortal4pPlayer}`)
     setEngineCwd(directory)
+    setEngineAkagiBotConfig("")
     setEngineTimeout(30)
     setEngineLifecycle("one-shot")
     setRecordingEnabled(true)
     setReplayPath(akagiMortal4pReplayPath)
     setDecisionPointIndex(null)
+  }
+
+  function handleFillAkagiMortal4pOnlineBot() {
+    handleFillAkagiMortal4pBot()
+    setEngineAkagiBotConfig(
+      akagiMortal4pOnlineSettings.trim() || defaultAkagiMortal4pOnlineSettings,
+    )
   }
 
   async function handleApplyEvent() {
@@ -436,6 +460,35 @@ export function App() {
           </label>
           <button onClick={handleFillAkagiMortal4pBot}>Fill Akagi mortal4p</button>
         </div>
+        <div className="engine-preset">
+          <label>
+            Akagi online settings
+            <input
+              value={akagiMortal4pOnlineSettings}
+              onChange={(event) => setAkagiMortal4pOnlineSettings(event.target.value)}
+              placeholder="E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
+            />
+          </label>
+          <label>
+            Mortal4p folder
+            <input
+              value={akagiMortal4pDirectory}
+              onChange={(event) => setAkagiMortal4pDirectory(event.target.value)}
+              placeholder="D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
+            />
+          </label>
+          <label>
+            Player
+            <input
+              min="0"
+              max="3"
+              type="number"
+              value={akagiMortal4pPlayer}
+              onChange={(event) => setAkagiMortal4pPlayer(Number(event.target.value))}
+            />
+          </label>
+          <button onClick={handleFillAkagiMortal4pOnlineBot}>Fill mortal4p online</button>
+        </div>
         <div className="session-controls">
           <label>
             Actor
@@ -472,6 +525,14 @@ export function App() {
                   value={engineCwd}
                   onChange={(event) => setEngineCwd(event.target.value)}
                   placeholder="E:/mjai-bots/mortal"
+                />
+              </label>
+              <label>
+                Bot config
+                <input
+                  value={engineAkagiBotConfig}
+                  onChange={(event) => setEngineAkagiBotConfig(event.target.value)}
+                  placeholder="E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
                 />
               </label>
               <label>

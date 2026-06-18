@@ -172,6 +172,56 @@ server URL, and a Discord API key, or a future local lightweight-model research
 path. This repository does not store API keys, download stronger weights, host
 an 8B model, or load model weights internally.
 
+## Online Mortal Settings Safety
+
+For stronger Akagi/Mortal online inference, keep the API key outside committed
+files. Copy the examples and edit only the ignored local copies:
+
+```powershell
+Copy-Item configs/akagi-mortal4p-online-settings.local.example.json configs/akagi-mortal4p-online-settings.local.json
+Copy-Item configs/akagi-mortal4p-online.local.example.json configs/akagi-mortal4p-online.local.json
+```
+
+The settings file should look like this after adding a real Discord API key:
+
+```json
+{
+  "online": true,
+  "server": "http://server.akagiot.org/",
+  "api_key": "REPLACE_WITH_REAL_DISCORD_API_KEY"
+}
+```
+
+The engine config passes only the settings path to the subprocess:
+
+```json
+{
+  "env": {
+    "AKAGI_BOT_CONFIG": "E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
+  }
+}
+```
+
+Web-debug's `Fill mortal4p online` control follows the same pattern: it fills
+`Bot config` with the ignored local settings path. Use an absolute path because
+the Akagi bot resolves `AKAGI_BOT_CONFIG` from its own working directory. Do
+not paste the API key into the web-debug form.
+
+You can validate and redact the settings file from Python without contacting
+the online server:
+
+```powershell
+cd packages/py-core
+python -c "from mahjong_agent.engines.akagi_online import check_akagi_online_settings; import json; print(json.dumps(check_akagi_online_settings('E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json').to_dict(), indent=2))"
+```
+
+Model path summary:
+
+* Local `mortal.pth`: offline smoke and connectivity validation.
+* Online Mortal API key: stronger play path after obtaining a Discord key.
+* Local lightweight 8B model: future research only; not hosted or called by
+  this project yet.
+
 ## Boundary
 
 This project only launches the bot as a local subprocess. It does not import
