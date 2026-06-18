@@ -284,6 +284,24 @@ python -m mahjong_agent.engines.mortal_smoke_cli \
   --timeout 1.0
 ```
 
+Akagi-style mjai bot smoke with an explicit working directory:
+
+```bash
+python -m mahjong_agent.engines.mortal_smoke_cli \
+  --replay examples/simple_round.jsonl \
+  --actor 0 \
+  --command "python E:/mjai-bots/mortal/bot.py" \
+  --cwd E:/mjai-bots/mortal \
+  --engine-kind mjai-process \
+  --lifecycle one-shot \
+  --timeout 10.0
+```
+
+Use this path for `shinkuan/Akagi-MjaiBot-Mortal` style bot folders. The
+working directory is important because the bot may resolve adjacent files such
+as `mortal.pth`, `libriichi.pyd`, `settings.toml`, and `pyproject.toml`. See
+`../../docs/AKAGI_MJAI_BOT.md`.
+
 Fake persistent smoke:
 
 ```bash

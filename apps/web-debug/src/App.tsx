@@ -51,6 +51,7 @@ export function App() {
   const [actor, setActor] = useState(0)
   const [engine, setEngine] = useState<EngineKind>("mock")
   const [engineCommand, setEngineCommand] = useState("")
+  const [engineCwd, setEngineCwd] = useState("")
   const [engineTimeout, setEngineTimeout] = useState(1)
   const [engineLifecycle, setEngineLifecycle] = useState<EngineLifecycle>("one-shot")
   const [recordingEnabled, setRecordingEnabled] = useState(false)
@@ -121,6 +122,7 @@ export function App() {
     return {
       kind: engine,
       command,
+      cwd: engineCwd.trim() || undefined,
       timeout_seconds: engineTimeout,
       lifecycle: engineLifecycle,
     }
@@ -358,7 +360,15 @@ export function App() {
                 <input
                   value={engineCommand}
                   onChange={(event) => setEngineCommand(event.target.value)}
-                  placeholder="python tests/fixtures/mjai_bots/discard_bot.py"
+                  placeholder="python E:/mjai-bots/mortal/bot.py"
+                />
+              </label>
+              <label>
+                Working dir
+                <input
+                  value={engineCwd}
+                  onChange={(event) => setEngineCwd(event.target.value)}
+                  placeholder="E:/mjai-bots/mortal"
                 />
               </label>
               <label>

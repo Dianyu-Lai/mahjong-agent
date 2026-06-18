@@ -8,6 +8,7 @@ import pytest
 from mahjong_agent.engines.config import parse_engine_command
 from mahjong_agent.engines.mortal_smoke import (
     MORTAL_SMOKE_COMMAND_ENV,
+    MORTAL_SMOKE_CWD_ENV,
     MORTAL_SMOKE_LIFECYCLE_ENV,
     MORTAL_SMOKE_REPLAY_ENV,
     MORTAL_SMOKE_TIMEOUT_ENV,
@@ -28,6 +29,10 @@ def bot_command(name: str) -> tuple[str, str]:
 
 def bot_command_text(name: str) -> str:
     return f'"{sys.executable}" "{(BOT_DIR / name).as_posix()}"'
+
+
+def quoted_command(*parts: str | Path) -> str:
+    return " ".join(f'"{str(part)}"' for part in parts)
 
 
 def smoke_config(
@@ -141,6 +146,52 @@ def test_smoke_cli_prints_json_summary(capsys: pytest.CaptureFixture[str]) -> No
     assert data["usable_decisions"] == data["predictions_attempted"]
 
 
+def test_smoke_cli_passes_cwd_to_directory_based_bot(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    bot_path = tmp_path / "cwd_required_bot.py"
+    marker_path = tmp_path / "marker.txt"
+    marker_path.write_text("ok", encoding="utf-8")
+    bot_path.write_text(
+        "\n".join(
+            [
+                "import json",
+                "from pathlib import Path",
+                "import sys",
+                "json.loads(sys.stdin.readline())",
+                "if not Path('marker.txt').is_file():",
+                "    print('missing marker', file=sys.stderr)",
+                "    raise SystemExit(3)",
+                "print(json.dumps({'type': 'dahai', 'actor': 0, 'pai': '4m'}), flush=True)",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    code = smoke_cli_main(
+        [
+            "--replay",
+            str(REPLAY_PATH),
+            "--actor",
+            "0",
+            "--command",
+            quoted_command(sys.executable, bot_path),
+            "--cwd",
+            str(tmp_path),
+            "--engine-kind",
+            "mjai-process",
+            "--timeout",
+            "1.0",
+        ]
+    )
+
+    data = json.loads(capsys.readouterr().out)
+    assert code == 0
+    assert data["ok"] is True
+    assert data["usable_decisions"] == data["predictions_attempted"]
+
+
 def test_smoke_cli_returns_nonzero_for_configuration_error(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
@@ -173,6 +224,7 @@ def test_mortal_smoke_env_helper_uses_env_vars(
     monkeypatch.setenv(MORTAL_SMOKE_LIFECYCLE_ENV, "one-shot")
     monkeypatch.setenv(MORTAL_SMOKE_TIMEOUT_ENV, "1.5")
     monkeypatch.setenv(MORTAL_SMOKE_REPLAY_ENV, str(REPLAY_PATH))
+    monkeypatch.setenv(MORTAL_SMOKE_CWD_ENV, str(BOT_DIR))
 
     config = mortal_smoke_config_from_env(actor=2)
 
@@ -181,6 +233,7 @@ def test_mortal_smoke_env_helper_uses_env_vars(
     assert config.lifecycle == "one-shot"
     assert config.timeout_seconds == 1.5
     assert config.replay_path == str(REPLAY_PATH)
+    assert config.cwd == str(BOT_DIR)
 
 
 def test_optional_real_mortal_smoke_is_skipped_when_env_absent(

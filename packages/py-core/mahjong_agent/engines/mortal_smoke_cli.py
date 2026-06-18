@@ -32,6 +32,11 @@ def main(argv: list[str] | None = None) -> int:
         help="User-provided Mortal/mjai command. Parsed with shlex; shell=True is not used.",
     )
     parser.add_argument(
+        "--cwd",
+        default=None,
+        help="Optional working directory for directory-based mjai bots.",
+    )
+    parser.add_argument(
         "--engine-kind",
         choices=("mjai-process", "mortal"),
         default="mjai-process",
@@ -72,6 +77,7 @@ def main(argv: list[str] | None = None) -> int:
                 lifecycle=args.lifecycle,
                 timeout_seconds=args.timeout,
                 validate=not args.no_validate,
+                cwd=args.cwd,
             )
         )
     except (EngineConfigError, MortalSmokeError) as exc:

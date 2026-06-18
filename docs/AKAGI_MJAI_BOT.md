@@ -1,0 +1,113 @@
+# Akagi Mjai Bot Local Smoke
+
+Akagi v3 documents a practical local bot shape that matches this project's
+existing `mjai-process` boundary: a bot runs as a separate OS subprocess and
+communicates with JSONL over stdin/stdout.
+
+This is useful because official strong Mortal weights are not generally
+available from the upstream Mortal repository. Akagi's Mortal bot package gives
+us a realistic external subprocess target for validating the connection path,
+even if the public bundled weights are only a weak placeholder model.
+
+## What To Install
+
+Use the Akagi Mortal bot package, not the whole Akagi live-capture app:
+
+```text
+shinkuan/Akagi-MjaiBot-Mortal
+```
+
+Expected local folder shape:
+
+```text
+E:/mjai-bots/mortal/
+  bot.py
+  model.py
+  pyproject.toml
+  manifest.toml
+  mortal.pth
+  libriichi.pyd
+  libriichi/
+```
+
+`bot.py` is the subprocess entry point. `mortal.pth` is the bundled model
+weight file. `libriichi.pyd` or `libriichi.so` must be loadable from the bot's
+working directory.
+
+## Local Config
+
+Copy the example and edit the paths:
+
+```powershell
+Copy-Item configs/akagi-mjai-bot.local.example.json configs/akagi-mjai-bot.local.json
+```
+
+Example:
+
+```json
+{
+  "kind": "mjai-process",
+  "command": ["python", "E:/mjai-bots/mortal/bot.py"],
+  "cwd": "E:/mjai-bots/mortal",
+  "actor": 0,
+  "timeout_seconds": 10.0,
+  "lifecycle": "one-shot"
+}
+```
+
+Real local config files matching `configs/*.local.json` are ignored by git.
+
+## Smoke CLI
+
+From `packages/py-core`:
+
+```powershell
+python -m mahjong_agent.engines.mortal_smoke_cli --replay examples/simple_round.jsonl --actor 0 --engine-kind mjai-process --lifecycle one-shot --timeout 10 --cwd E:/mjai-bots/mortal --command "python E:/mjai-bots/mortal/bot.py"
+```
+
+`--cwd` matters for Akagi-style bots because they resolve adjacent files such
+as `mortal.pth`, `libriichi.pyd`, `settings.toml`, and `pyproject.toml` from
+the bot directory.
+
+Expected smoke shape:
+
+```text
+ok=true
+events_applied > 0
+predictions_attempted > 0
+usable_decisions > 0
+```
+
+If the bot returns an action that is structurally invalid for the current hand,
+the smoke command will return JSON with guardrail diagnostics instead of
+crashing.
+
+## Web Debug
+
+Start the backend with external engines enabled:
+
+```powershell
+cd packages/py-core
+$env:MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE="1"
+python -m mahjong_agent.api.app
+```
+
+In `apps/web-debug`:
+
+```text
+Engine: mjai-process
+Command: python E:/mjai-bots/mortal/bot.py
+Working dir: E:/mjai-bots/mortal
+Lifecycle: one-shot
+Timeout: 10
+```
+
+Create a session, apply mjai events or replay events, and inspect the
+recommended action plus engine guard status.
+
+## Boundary
+
+This project only launches the bot as a local subprocess. It does not import
+Akagi, does not import Mortal, does not vendor AGPL code, and does not implement
+Akagi live capture, MITM proxy, Chromium/CDP capture, platform adapters,
+autoplay, scoring, yaku validation, or gameplay mistake detection.

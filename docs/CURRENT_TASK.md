@@ -1,75 +1,66 @@
-# Current Task: M32 Real Mortal Local Wrapper Connection Guide v0
+# Current Task: M32 Akagi-MjaiBot-Mortal Local Smoke v0
 
-Active task file: `docs/tasks/M32_Real_Mortal_Local_Wrapper_Connection_Guide.md`
+Active task file: `docs/tasks/M32_Akagi_MjaiBot_Mortal_Local_Smoke.md`
 
 ## Current phase
 
-The project now has local/debug Mortal-compatible runtime plumbing:
+The project now has local/debug subprocess engine plumbing:
 
 ```text
-local config path
-  -> preflight
-  -> smoke
-  -> optional recording review bridge
-  -> decision point API
-  -> web-debug runtime panel
+mjai event history
+  -> mjai-process subprocess
+  -> RealtimeAgent guardrails
+  -> recording / review / decision points
+  -> web-debug inspection
 ```
 
-M26 introduced local runtime preflight and smoke.
-M27 added redacted profiles and report saving.
-M28 added runtime recording review.
-M29 added decision point indexing.
-M30 exposed decision points through the API and web-debug.
-M31 exposed local runtime preflight/smoke through the API and web-debug.
-
-The repository currently only contains `configs/mortal.local.example.json` with
-placeholder paths. A real local Mortal run still requires a user-provided
-Mortal-compatible wrapper executable/script and model path outside this
-project.
+M26-M31 prepared Mortal-compatible subprocess diagnostics and local debug UI.
+Because official strong Mortal weights are not generally available from the
+upstream repository, M32 uses the Akagi v3 mjai bot path as the first practical
+external AI smoke target.
 
 ## Task objective
 
-Prepare the manual path from placeholder config to a real local
-Mortal-compatible smoke run:
+Make Akagi-MjaiBot-Mortal smoke-testable from this project:
 
 ```text
-local wrapper + model path
-  -> configs/mortal.local.json
-  -> preflight ok
-  -> smoke ok
-  -> optional recording review
+Akagi-MjaiBot-Mortal folder
+  -> python bot.py
+  -> mahjong-agent mjai-process
+  -> replay smoke
+  -> optional web-debug session
 ```
 
-This is a connection guide and local validation task, not production Mortal
-integration.
+This is local subprocess integration only. It is not Akagi live capture,
+platform automation, production Mortal inference, scoring, or move judgment.
 
 ## In scope
 
-* Add a focused real-local connection guide.
-* Document how to create `configs/mortal.local.json` from the example.
-* Document the config fields and wrapper JSONL protocol contract.
-* Document CLI validation commands.
-* Document the equivalent web-debug panel flow.
-* Document troubleshooting for common runtime issue codes.
-* Keep real local paths out of git.
-* Update documentation only unless a small config/docs helper is clearly needed.
+* Document the Akagi-MjaiBot-Mortal local install path.
+* Add an example local engine config for an Akagi-style mjai bot.
+* Keep real local bot paths out of git.
+* Add `cwd` support to the local smoke CLI.
+* Add focused tests for smoke CLI `cwd` behavior.
+* Add `cwd` support to the web-debug process engine form.
+* Document the web-debug flow for creating a session with `mjai-process`.
 
 ## Out of scope
 
 Do not implement:
 
-* Mortal weight downloading
-* Mortal weight loading inside this project
-* direct Mortal import
-* AGPL Mortal vendoring
-* wrapper generation from Mortal internals
-* production Mortal inference service
-* long-running Mortal lifecycle management from the UI
-* platform adapters
+* Akagi live capture
+* MITM proxy
+* Chromium/CDP capture
 * Mahjong Soul adapter
 * Tenhou adapter
-* browser capture
-* live capture
+* autoplay
+* platform adapters
+* Akagi UI embedding
+* direct Mortal import
+* AGPL Mortal vendoring
+* Mortal weight downloading
+* Mortal weight loading inside this project
+* production Mortal inference service
 * scoring
 * yaku validation
 * polished product UI
@@ -81,30 +72,33 @@ Do not implement:
 ## Expected modified files
 
 ```text
+.gitignore
+configs/akagi-mjai-bot.local.example.json
 docs/CURRENT_TASK.md
-docs/tasks/M32_Real_Mortal_Local_Wrapper_Connection_Guide.md
-docs/MORTAL_RUNTIME.md
+docs/tasks/M32_Akagi_MjaiBot_Mortal_Local_Smoke.md
+docs/AKAGI_MJAI_BOT.md
+docs/ARCHITECTURE.md
 docs/MORTAL_SUBPROCESS.md
 apps/web-debug/README.md
+apps/web-debug/src/App.tsx
+apps/web-debug/src/api.ts
+apps/web-debug/src/styles.css
 packages/py-core/README.md
-```
-
-Optional if useful:
-
-```text
-docs/REAL_MORTAL_CONNECTION.md
+packages/py-core/mahjong_agent/engines/mortal_smoke.py
+packages/py-core/mahjong_agent/engines/mortal_smoke_cli.py
+packages/py-core/tests/test_mortal_smoke.py
 ```
 
 ## Validation commands
 
-For documentation-only changes:
+Run from repository root:
 
 ```bash
 cd packages/py-core
-python -m pytest tests/test_mortal_runtime.py tests/test_mortal_runtime_cli.py tests/test_mortal_runtime_api.py
+python -m pytest tests/test_mjai_process.py tests/test_mortal_smoke.py
 ```
 
-If frontend docs or UI text changes are made:
+Because frontend files are touched, also run:
 
 ```bash
 cd apps/web-debug
@@ -112,12 +106,11 @@ npm run build
 npx tsc --noEmit
 ```
 
-Manual real-local validation, only after the user provides real local paths:
+Manual local validation after installing the bot:
 
 ```bash
 cd packages/py-core
-MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-preflight --config ../../configs/mortal.local.json --pretty
-MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.review.review_cli mortal-smoke --config ../../configs/mortal.local.json --pretty
+python -m mahjong_agent.engines.mortal_smoke_cli --replay examples/simple_round.jsonl --actor 0 --engine-kind mjai-process --lifecycle one-shot --timeout 10 --cwd E:/mjai-bots/mortal --command "python E:/mjai-bots/mortal/bot.py"
 ```
 
 If the normal Windows managed shell hits the known WindowsApps Python

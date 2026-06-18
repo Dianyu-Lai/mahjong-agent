@@ -178,6 +178,27 @@ M27 adds `mortal-profile`, `--redact`, `--output`, and
 `MAHJONG_AGENT_MORTAL_RUNTIME_CONFIG` fallback for local manual setup reports.
 See `MORTAL_WRAPPER_PROFILE.md`.
 
+## Akagi-Style mjai Bot Path
+
+For bots that speak the mjai event-history protocol directly, use the existing
+`mjai-process` adapter instead of `mortal_subprocess`. Akagi v3 bot packages
+run as standalone subprocesses and communicate over JSONL stdin/stdout:
+
+```text
+stdin:  one JSON array of mjai events per line
+stdout: one mjai reaction object per line
+```
+
+Smoke example:
+
+```bash
+python -m mahjong_agent.engines.mortal_smoke_cli --replay examples/simple_round.jsonl --actor 0 --engine-kind mjai-process --lifecycle one-shot --timeout 10 --cwd E:/mjai-bots/mortal --command "python E:/mjai-bots/mortal/bot.py"
+```
+
+Use `--cwd` for directory-based bots such as Akagi-MjaiBot-Mortal so adjacent
+files like `mortal.pth`, `libriichi.pyd`, or `settings.toml` can be resolved.
+See `AKAGI_MJAI_BOT.md`.
+
 ## Non-goals
 
 M22/M23/M26/M27 do not implement real Mortal production integration, weight

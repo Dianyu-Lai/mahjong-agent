@@ -33,7 +33,8 @@ the latest `SessionStepResult` JSON response.
 
 Session creation includes debug engine selection for `mock`, `none`,
 `mjai-process`, and `mortal`. `mock` is the safe default. Process-style engines
-require a local command and can choose a `one-shot` or `persistent` lifecycle.
+require a local command, may set a working directory, and can choose a
+`one-shot` or `persistent` lifecycle.
 Persistent mode keeps one local mjai subprocess alive for the session and the
 backend closes it on reset/delete. Process-style engines are only accepted by
 the backend when it is started with:
@@ -45,6 +46,13 @@ MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE=1 python -m mahjong_agent.api.app
 External engines are local/debug-only and do not enable live capture or any
 platform adapter. Real Mortal binaries and model files remain user-provided and
 are not required for tests.
+
+Akagi-style mjai bots such as `shinkuan/Akagi-MjaiBot-Mortal` should use
+`Engine = mjai-process`, `Command = python E:/mjai-bots/mortal/bot.py`, and
+`Working dir = E:/mjai-bots/mortal`. The working directory lets the bot resolve
+adjacent files such as `mortal.pth` and `libriichi.pyd`. This panel only starts
+the bot subprocess; it does not run Akagi live capture, MITM proxy, Chromium
+capture, platform adapters, or autoplay.
 
 Engine decisions are validated by the backend before the debug panel shows them
 as recommendations. Invalid, unsupported, malformed, or unavailable external

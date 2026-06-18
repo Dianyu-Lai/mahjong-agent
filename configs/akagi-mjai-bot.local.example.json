@@ -1,0 +1,11 @@
+{
+  "kind": "mjai-process",
+  "command": [
+    "python",
+    "E:/mjai-bots/mortal/bot.py"
+  ],
+  "cwd": "E:/mjai-bots/mortal",
+  "actor": 0,
+  "timeout_seconds": 10.0,
+  "lifecycle": "one-shot"
+}

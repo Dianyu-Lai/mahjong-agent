@@ -299,6 +299,16 @@ this project, import or vendor Mortal, manage a long-running UI lifecycle,
 capture live games, score hands, validate yaku, or provide production
 inference.
 
+M32 documents and lightly hardens the Akagi-style mjai bot path as a practical
+external AI smoke target. `mjai-process` already exchanges one mjai event
+history JSON line with a subprocess and reads one reaction JSON line, which
+matches Akagi v3 bot documentation. The smoke CLI and web-debug process engine
+form now support a working directory so directory-based bots can resolve files
+such as `mortal.pth` and `libriichi.pyd`. This remains subprocess-only local
+debug integration and does not import Akagi or Mortal, vendor AGPL code, add
+live capture, platform adapters, autoplay, scoring, yaku validation, or
+gameplay mistake detection.
+
 ### Future Realtime Flow
 
 ```text

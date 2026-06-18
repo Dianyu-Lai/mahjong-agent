@@ -31,6 +31,7 @@ MORTAL_SMOKE_COMMAND_ENV = "MAHJONG_AGENT_MORTAL_SMOKE_COMMAND"
 MORTAL_SMOKE_LIFECYCLE_ENV = "MAHJONG_AGENT_MORTAL_SMOKE_LIFECYCLE"
 MORTAL_SMOKE_TIMEOUT_ENV = "MAHJONG_AGENT_MORTAL_SMOKE_TIMEOUT"
 MORTAL_SMOKE_REPLAY_ENV = "MAHJONG_AGENT_MORTAL_SMOKE_REPLAY"
+MORTAL_SMOKE_CWD_ENV = "MAHJONG_AGENT_MORTAL_SMOKE_CWD"
 
 
 class MortalSmokeError(RuntimeError):
@@ -177,6 +178,7 @@ def mortal_smoke_config_from_env(
         engine_kind=engine_kind,
         lifecycle=lifecycle,  # type: ignore[arg-type]
         timeout_seconds=timeout_seconds,
+        cwd=os.environ.get(MORTAL_SMOKE_CWD_ENV),
     )
 
 
