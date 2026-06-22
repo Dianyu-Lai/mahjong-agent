@@ -73,7 +73,7 @@ export function App() {
   const [akagiMortal4pOnlineSettings, setAkagiMortal4pOnlineSettings] = useState(
     defaultAkagiMortal4pOnlineSettings,
   )
-  const [recordingEnabled, setRecordingEnabled] = useState(false)
+  const [recordingEnabled, setRecordingEnabled] = useState(true)
   const [recordingDirectory, setRecordingDirectory] = useState("recordings")
   const [runtimeConfigPath, setRuntimeConfigPath] = useState("configs/mortal.local.json")
   const [runtimeResult, setRuntimeResult] = useState<AnyRecord | null>(null)
@@ -82,6 +82,7 @@ export function App() {
   const [replayPath, setReplayPath] = useState("examples/simple_round.jsonl")
   const [replayStatus, setReplayStatus] = useState<AnyRecord | null>(null)
   const [decisionPointIndex, setDecisionPointIndex] = useState<AnyRecord | null>(null)
+  const [selectedDecisionPoint, setSelectedDecisionPoint] = useState<AnyRecord | null>(null)
   const [result, setResult] = useState<unknown>(null)
   const [wsStatus, setWsStatus] = useState("disconnected")
   const [wsMessage, setWsMessage] = useState<WebSocketMessage | null>(null)
@@ -129,6 +130,7 @@ export function App() {
     if (data) {
       setSession(data as CreateSessionResponse)
       setDecisionPointIndex(null)
+      setSelectedDecisionPoint(null)
       setReplayStatus(null)
     }
   }
@@ -171,9 +173,10 @@ export function App() {
     const python = normalizeLocalPath(akagiExamplePython) || joinLocalPath(directory, ".venv/Scripts/python.exe")
     const botPath = joinLocalPath(directory, "bot.py")
 
-    setActor(akagiExamplePlayer)
+    const player = clampSeat(akagiExamplePlayer)
+    setActor(player)
     setEngine("mjai-process")
-    setEngineCommand(`${python} ${botPath} ${akagiExamplePlayer}`)
+    setEngineCommand(`${python} ${botPath} ${player}`)
     setEngineCwd(directory)
     setEngineAkagiBotConfig("")
     setEngineTimeout(10)
@@ -181,6 +184,7 @@ export function App() {
     setRecordingEnabled(true)
     setReplayPath("examples/simple_round.jsonl")
     setDecisionPointIndex(null)
+    setSelectedDecisionPoint(null)
   }
 
   function handleFillAkagiMortal4pBot() {
@@ -188,9 +192,10 @@ export function App() {
     const python = normalizeLocalPath(akagiMortal4pPython) || joinLocalPath(directory, ".akagi/venv/Scripts/python.exe")
     const botPath = joinLocalPath(directory, "bot.py")
 
-    setActor(akagiMortal4pPlayer)
+    const player = clampSeat(akagiMortal4pPlayer)
+    setActor(player)
     setEngine("mjai-process")
-    setEngineCommand(`${python} ${botPath} ${akagiMortal4pPlayer}`)
+    setEngineCommand(`${python} ${botPath} ${player}`)
     setEngineCwd(directory)
     setEngineAkagiBotConfig("")
     setEngineTimeout(30)
@@ -198,6 +203,7 @@ export function App() {
     setRecordingEnabled(true)
     setReplayPath(akagiMortal4pReplayPath)
     setDecisionPointIndex(null)
+    setSelectedDecisionPoint(null)
   }
 
   function handleFillAkagiMortal4pOnlineBot() {
@@ -224,6 +230,7 @@ export function App() {
     const current = requireSession()
     await run(() => resetSession(baseUrl, current.session_id))
     setDecisionPointIndex(null)
+    setSelectedDecisionPoint(null)
   }
 
   async function handleDeleteSession() {
@@ -233,6 +240,7 @@ export function App() {
       setSession(null)
       setReplayStatus(null)
       setDecisionPointIndex(null)
+      setSelectedDecisionPoint(null)
       disconnectWebSocket()
     }
   }
@@ -258,10 +266,22 @@ export function App() {
   }
 
   async function handleGetDecisionPoints() {
+    await refreshDecisionPoints({ showInRawOutput: true })
+  }
+
+  async function refreshDecisionPoints({
+    showInRawOutput,
+  }: {
+    showInRawOutput: boolean
+  }) {
     const current = requireSession()
-    const data = await run(() => getRecordingDecisionPoints(baseUrl, current.session_id))
+    const data = showInRawOutput
+      ? await run(() => getRecordingDecisionPoints(baseUrl, current.session_id))
+      : await getRecordingDecisionPoints(baseUrl, current.session_id).catch(() => null)
     if (data && typeof data === "object") {
-      setDecisionPointIndex(data as AnyRecord)
+      const index = data as AnyRecord
+      setDecisionPointIndex(index)
+      setSelectedDecisionPoint(getDecisionPoints(index)[0] ?? null)
     }
   }
 
@@ -300,6 +320,7 @@ export function App() {
         setSession(null)
         setReplayStatus(null)
         setDecisionPointIndex(null)
+        setSelectedDecisionPoint(null)
       }
     }
     websocket.onerror = () => {
@@ -329,6 +350,9 @@ export function App() {
     const current = requireSession()
     const data = await run(() => nextReplayEvent(baseUrl, current.session_id))
     updateReplayStatus(data)
+    if (session?.recording?.active) {
+      await refreshDecisionPoints({ showInRawOutput: false })
+    }
   }
 
   async function handleResetReplay() {
@@ -336,6 +360,7 @@ export function App() {
     const data = await run(() => resetReplay(baseUrl, current.session_id))
     updateReplayStatus(data)
     setDecisionPointIndex(null)
+    setSelectedDecisionPoint(null)
   }
 
   function updateReplayStatus(data: unknown) {
@@ -348,505 +373,482 @@ export function App() {
   const view = getView(result)
   const table = view?.table
   const agentAnalysis = view?.agent_analysis
-  const actorPlayer = getActorPlayer(table)
+  const actorPlayer = getActorPlayer(table, session?.actor ?? actor)
+  const decisionPoints = decisionPointIndex ? getDecisionPoints(decisionPointIndex) : []
+  const engineGuardStatus = agentAnalysis?.engine_validation?.status ?? "-"
+  const sessionStatus = session ? "ready" : "not created"
+  const replayLabel = replayStatus
+    ? `${formatValue(replayStatus.current_index)}/${formatValue(replayStatus.event_count)}`
+    : "-"
+  const recordingLabel = formatRecording(session?.recording)
 
   return (
-    <main className="page">
-      <header className="header">
-        <h1>mahjong-agent web debug</h1>
+    <main className="page workspace-page">
+      <header className="workspace-header">
+        <div>
+          <h1>麻将调试台 / Web Debug</h1>
+          <p>本地 Mortal 回放联调工作台 / Local review workspace</p>
+        </div>
+        <div className="header-actions">
+          <label>
+            后端地址 / Backend URL
+            <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
+          </label>
+          <button onClick={() => run(() => healthCheck(baseUrl))}>健康检查 / Health</button>
+          <button onClick={() => run(() => listSessions(baseUrl))}>会话列表 / Sessions</button>
+        </div>
       </header>
 
-      <section className="panel">
-        <label>
-          Backend base URL
-          <input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
-        </label>
-        <div className="actions">
-          <button onClick={() => run(() => healthCheck(baseUrl))}>Health check</button>
-          <button onClick={() => run(() => listSessions(baseUrl))}>List sessions</button>
-        </div>
-      </section>
+      <div className="status-strip">
+        <StatusCard title="会话 / Session" value={sessionStatus} detail={session?.session_id ?? "-"} />
+        <StatusCard title="回放 / Replay" value={replayLabel} detail={`has_next=${formatValue(replayStatus?.has_next)}`} />
+        <StatusCard title="记录 / Recording" value={session?.recording?.active ? "active" : "off"} detail={recordingLabel} />
+        <StatusCard title="引擎校验 / Guard" value={formatValue(engineGuardStatus)} detail={formatEngineValidation(agentAnalysis?.engine_validation)} />
+        <StatusCard title="推送 / WebSocket" value={wsStatus} detail={wsMessage ? `${wsMessage.type} #${wsMessage.sequence}` : "-"} />
+      </div>
 
-      <section className="panel runtime-panel">
-        <h2>Local Mortal runtime</h2>
-        <label>
-          Runtime config path
-          <input
-            value={runtimeConfigPath}
-            onChange={(event) => setRuntimeConfigPath(event.target.value)}
-            placeholder="configs/mortal.local.json"
-          />
-        </label>
-        <div className="actions">
-          <button onClick={handleRuntimePreflight}>Preflight</button>
-          <button onClick={handleRuntimeSmoke}>Smoke</button>
-        </div>
-        <dl className="session-details runtime-details">
-          <div>
-            <dt>Status</dt>
-            <dd>{formatRuntimeStatus(runtimeResult)}</dd>
-          </div>
-          <div>
-            <dt>Issues</dt>
-            <dd>{formatRuntimeIssues(runtimeResult)}</dd>
-          </div>
-          <div>
-            <dt>Engine</dt>
-            <dd>{formatValue(runtimeResult?.config?.engine_name)}</dd>
-          </div>
-          <div>
-            <dt>Decision</dt>
-            <dd>{formatRecommendation(runtimeResult?.engine_result?.decision?.recommended_action)}</dd>
-          </div>
-        </dl>
-      </section>
+      <div className="workflow-strip">
+        <StepCard number="1" title="选模型 / Engine" detail="点 Fill Akagi mortal4p" />
+        <StepCard number="2" title="开会话 / Session" detail="Create session" />
+        <StepCard number="3" title="跑回放 / Replay" detail="Load replay -> Next event" />
+        <StepCard number="4" title="看决策 / Review" detail="Decision points + Table state" />
+      </div>
 
-      <section className="panel">
-        <div className="engine-preset">
-          <label>
-            Akagi example folder
-            <input
-              value={akagiExampleDirectory}
-              onChange={(event) => setAkagiExampleDirectory(event.target.value)}
-              placeholder="E:/Akagi-3/Akagi-3/mjai_bot/example"
-            />
-          </label>
-          <label>
-            Python
-            <input
-              value={akagiExamplePython}
-              onChange={(event) => setAkagiExamplePython(event.target.value)}
-              placeholder=".venv/Scripts/python.exe"
-            />
-          </label>
-          <label>
-            Player
-            <input
-              min="0"
-              max="3"
-              type="number"
-              value={akagiExamplePlayer}
-              onChange={(event) => setAkagiExamplePlayer(Number(event.target.value))}
-            />
-          </label>
-          <button onClick={handleFillAkagiExampleBot}>Fill Akagi example</button>
-        </div>
-        <div className="engine-preset">
-          <label>
-            Akagi mortal4p folder
-            <input
-              value={akagiMortal4pDirectory}
-              onChange={(event) => setAkagiMortal4pDirectory(event.target.value)}
-              placeholder="D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
-            />
-          </label>
-          <label>
-            Python
-            <input
-              value={akagiMortal4pPython}
-              onChange={(event) => setAkagiMortal4pPython(event.target.value)}
-              placeholder=".akagi/venv/Scripts/python.exe"
-            />
-          </label>
-          <label>
-            Player
-            <input
-              min="0"
-              max="3"
-              type="number"
-              value={akagiMortal4pPlayer}
-              onChange={(event) => setAkagiMortal4pPlayer(Number(event.target.value))}
-            />
-          </label>
-          <button onClick={handleFillAkagiMortal4pBot}>Fill Akagi mortal4p</button>
-        </div>
-        <div className="engine-preset">
-          <label>
-            Akagi online settings
-            <input
-              value={akagiMortal4pOnlineSettings}
-              onChange={(event) => setAkagiMortal4pOnlineSettings(event.target.value)}
-              placeholder="E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
-            />
-          </label>
-          <label>
-            Mortal4p folder
-            <input
-              value={akagiMortal4pDirectory}
-              onChange={(event) => setAkagiMortal4pDirectory(event.target.value)}
-              placeholder="D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
-            />
-          </label>
-          <label>
-            Player
-            <input
-              min="0"
-              max="3"
-              type="number"
-              value={akagiMortal4pPlayer}
-              onChange={(event) => setAkagiMortal4pPlayer(Number(event.target.value))}
-            />
-          </label>
-          <button onClick={handleFillAkagiMortal4pOnlineBot}>Fill mortal4p online</button>
-        </div>
-        <div className="session-controls">
-          <label>
-            Actor
-            <input
-              min="0"
-              max="3"
-              type="number"
-              value={actor}
-              onChange={(event) => setActor(Number(event.target.value))}
-            />
-          </label>
-          <label>
-            Engine
-            <select value={engine} onChange={(event) => setEngine(event.target.value as EngineKind)}>
-              <option value="mock">mock</option>
-              <option value="none">none</option>
-              <option value="mjai-process">mjai-process</option>
-              <option value="mortal">mortal</option>
-            </select>
-          </label>
-          {isProcessEngine(engine) ? (
-            <>
+      <div className="workspace-grid">
+        <aside className="control-column">
+          <section className="panel setup-panel">
+            <PanelTitle title="1. 模型预设 / Engine Presets" meta="Akagi / Mortal4p" />
+            <div className="preset-stack">
+              <div className="engine-preset recommended-preset">
+                <div className="preset-heading">
+                  <strong>本地简单模型 / Local Mortal4p</strong>
+                  <span>推荐先用这个跑通 replay 与 decision points</span>
+                </div>
+                <label>
+                  Mortal4p 目录 / Folder
+                  <input
+                    value={akagiMortal4pDirectory}
+                    onChange={(event) => setAkagiMortal4pDirectory(event.target.value)}
+                    placeholder="D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
+                  />
+                </label>
+                <label>
+                  Python
+                  <input
+                    value={akagiMortal4pPython}
+                    onChange={(event) => setAkagiMortal4pPython(event.target.value)}
+                    placeholder=".akagi/venv/Scripts/python.exe"
+                  />
+                </label>
+                <label>
+                  座位 / Player
+                  <input
+                    min="0"
+                    max="3"
+                    type="number"
+                    value={akagiMortal4pPlayer}
+                    onChange={(event) => setAkagiMortal4pPlayer(clampSeat(Number(event.target.value)))}
+                  />
+                </label>
+                <button className="primary-button" onClick={handleFillAkagiMortal4pBot}>
+                  使用本地 Mortal4p / Use Local
+                </button>
+              </div>
+              <details className="nested-details">
+                <summary>其他预设 / Other presets</summary>
+                <div className="engine-preset">
+                <label>
+                  示例 Bot 目录 / Example folder
+                  <input
+                    value={akagiExampleDirectory}
+                    onChange={(event) => setAkagiExampleDirectory(event.target.value)}
+                    placeholder="E:/Akagi-3/Akagi-3/mjai_bot/example"
+                  />
+                </label>
+                <label>
+                  Python
+                  <input
+                    value={akagiExamplePython}
+                    onChange={(event) => setAkagiExamplePython(event.target.value)}
+                    placeholder=".venv/Scripts/python.exe"
+                  />
+                </label>
+                <label>
+                  座位 / Player
+                  <input
+                    min="0"
+                    max="3"
+                    type="number"
+                    value={akagiExamplePlayer}
+                    onChange={(event) => setAkagiExamplePlayer(clampSeat(Number(event.target.value)))}
+                  />
+                </label>
+                <button onClick={handleFillAkagiExampleBot}>填示例 / Fill</button>
+              </div>
+              <div className="engine-preset">
+                <label>
+                  在线配置 / Online settings
+                  <input
+                    value={akagiMortal4pOnlineSettings}
+                    onChange={(event) => setAkagiMortal4pOnlineSettings(event.target.value)}
+                    placeholder="E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
+                  />
+                </label>
+                <label>
+                  Mortal4p 目录 / Folder
+                  <input
+                    value={akagiMortal4pDirectory}
+                    onChange={(event) => setAkagiMortal4pDirectory(event.target.value)}
+                    placeholder="D:/Downloads/akagi-3.1.1-windows-x64/mjai_bot/mortal4p"
+                  />
+                </label>
+                <label>
+                  座位 / Player
+                  <input
+                    min="0"
+                    max="3"
+                    type="number"
+                    value={akagiMortal4pPlayer}
+                    onChange={(event) => setAkagiMortal4pPlayer(clampSeat(Number(event.target.value)))}
+                  />
+                </label>
+                <button onClick={handleFillAkagiMortal4pOnlineBot}>填在线 / Online</button>
+              </div>
+              </details>
+            </div>
+          </section>
+
+          <section className="panel">
+            <PanelTitle title="2. 会话 / Session" meta={formatEngine(session)} />
+            <div className="session-controls">
               <label>
-                Command
+                分析座位 / Actor
                 <input
-                  value={engineCommand}
-                  onChange={(event) => setEngineCommand(event.target.value)}
-                  placeholder="python E:/mjai-bots/mortal/bot.py"
-                />
-              </label>
-              <label>
-                Working dir
-                <input
-                  value={engineCwd}
-                  onChange={(event) => setEngineCwd(event.target.value)}
-                  placeholder="E:/mjai-bots/mortal"
-                />
-              </label>
-              <label>
-                Bot config
-                <input
-                  value={engineAkagiBotConfig}
-                  onChange={(event) => setEngineAkagiBotConfig(event.target.value)}
-                  placeholder="E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
-                />
-              </label>
-              <label>
-                Timeout
-                <input
-                  min="0.1"
-                  step="0.1"
+                  min="0"
+                  max="3"
                   type="number"
-                  value={engineTimeout}
-                  onChange={(event) => setEngineTimeout(Number(event.target.value))}
+                  value={actor}
+                  onChange={(event) => setActor(clampSeat(Number(event.target.value)))}
                 />
               </label>
               <label>
-                Lifecycle
-                <select
-                  value={engineLifecycle}
-                  onChange={(event) => setEngineLifecycle(event.target.value as EngineLifecycle)}
-                >
-                  <option value="one-shot">one-shot</option>
-                  <option value="persistent">persistent</option>
+                引擎 / Engine
+                <select value={engine} onChange={(event) => setEngine(event.target.value as EngineKind)}>
+                  <option value="mock">mock</option>
+                  <option value="none">none</option>
+                  <option value="mjai-process">mjai-process</option>
+                  <option value="mortal">mortal</option>
                 </select>
               </label>
-            </>
-          ) : null}
-          <label className="checkbox-label">
-            <input
-              checked={recordingEnabled}
-              type="checkbox"
-              onChange={(event) => setRecordingEnabled(event.target.checked)}
-            />
-            Record
-          </label>
-          {recordingEnabled ? (
+              {isProcessEngine(engine) ? (
+                <>
+                  <label className="wide-field">
+                    命令 / Command
+                    <input
+                      value={engineCommand}
+                      onChange={(event) => setEngineCommand(event.target.value)}
+                      placeholder="python E:/mjai-bots/mortal/bot.py"
+                    />
+                  </label>
+                  <label>
+                    工作目录 / Working dir
+                    <input
+                      value={engineCwd}
+                      onChange={(event) => setEngineCwd(event.target.value)}
+                      placeholder="E:/mjai-bots/mortal"
+                    />
+                  </label>
+                  <label>
+                    Bot 配置 / Config
+                    <input
+                      value={engineAkagiBotConfig}
+                      onChange={(event) => setEngineAkagiBotConfig(event.target.value)}
+                      placeholder="E:/mahjong-agent/configs/akagi-mortal4p-online-settings.local.json"
+                    />
+                  </label>
+                  <label>
+                    超时 / Timeout
+                    <input
+                      min="0.1"
+                      step="0.1"
+                      type="number"
+                      value={engineTimeout}
+                      onChange={(event) => setEngineTimeout(Number(event.target.value))}
+                    />
+                  </label>
+                  <label>
+                    生命周期 / Lifecycle
+                    <select
+                      value={engineLifecycle}
+                      onChange={(event) => setEngineLifecycle(event.target.value as EngineLifecycle)}
+                    >
+                      <option value="one-shot">one-shot</option>
+                      <option value="persistent">persistent</option>
+                    </select>
+                  </label>
+                </>
+              ) : null}
+              <label className="checkbox-label">
+                <input
+                  checked={recordingEnabled}
+                  type="checkbox"
+                  onChange={(event) => setRecordingEnabled(event.target.checked)}
+                />
+                记录 / Record
+              </label>
+              {recordingEnabled ? (
+                <label>
+                  记录目录 / Recording dir
+                  <input
+                    value={recordingDirectory}
+                    onChange={(event) => setRecordingDirectory(event.target.value)}
+                  />
+                </label>
+              ) : null}
+            </div>
+            <div className="primary-actions">
+              <button className="primary-button" onClick={handleCreateSession}>
+                创建会话 / Create
+              </button>
+              <button onClick={() => run(() => getSession(baseUrl, requireSession().session_id))}>
+                获取 / Get
+              </button>
+              <button onClick={handleResetSession}>重置 / Reset</button>
+              <button onClick={handleDeleteSession}>删除 / Delete</button>
+            </div>
+            <dl className="session-details session-overview">
+              <InfoStat title="会话 ID / Session" value={session?.session_id ?? "-"} />
+              <InfoStat title="座位 / Actor" value={session?.actor ?? "-"} />
+              <InfoStat title="引擎 / Engine" value={formatEngine(session)} />
+              <InfoStat title="记录 / Recording" value={formatRecording(session?.recording)} />
+            </dl>
+            <div className="actions">
+              <button className="primary-button" onClick={handleGetDecisionPoints}>
+                决策点 / Decision Points
+              </button>
+            </div>
+            <details className="nested-details">
+              <summary>记录工具 / Recording tools</summary>
+              <div className="actions">
+                <button onClick={handleGetRecording}>记录信息 / Info</button>
+                <button onClick={handleFinalizeRecording}>结束记录 / Finalize</button>
+                <button onClick={handleExportRecordingEvents}>导出事件 / Events</button>
+                <button onClick={handleExportRecordingSteps}>导出步骤 / Steps</button>
+              </div>
+            </details>
+          </section>
+
+          <section className="panel">
+            <PanelTitle title="3. 回放 / Replay" meta={replayLabel} />
             <label>
-              Recording dir
+              回放路径 / Replay path
+              <input value={replayPath} onChange={(event) => setReplayPath(event.target.value)} />
+            </label>
+            <div className="primary-actions">
+              <button className="primary-button" onClick={handleLoadReplay}>加载 / Load</button>
+              <button onClick={handleNextReplayEvent}>下一步 / Next</button>
+              <button onClick={handleResetReplay}>重置回放 / Reset</button>
+            </div>
+            <dl className="session-details replay-details">
+              <InfoStat title="当前位置 / Index" value={formatValue(replayStatus?.current_index)} />
+              <InfoStat title="事件数 / Events" value={formatValue(replayStatus?.event_count)} />
+              <InfoStat title="还有下一步 / Has next" value={formatValue(replayStatus?.has_next)} />
+            </dl>
+          </section>
+
+          <details className="panel advanced-panel">
+            <summary>高级：手动事件 / Advanced: Manual Event</summary>
+            <label>
+              Event JSON
+              <textarea value={eventJson} onChange={(event) => setEventJson(event.target.value)} />
+            </label>
+            <div className="actions">
+              <button onClick={handleApplyEvent}>应用事件 / Apply</button>
+              <button onClick={() => setQuickEvent({ type: "tsumo", actor: quickActor, pai: "5m" })}>
+                tsumo 5m
+              </button>
+              <button onClick={() => setQuickEvent({ type: "dahai", actor: quickActor, pai: "1m" })}>
+                dahai 1m
+              </button>
+              <button onClick={() => setQuickEvent({ type: "reach", actor: quickActor })}>
+                reach
+              </button>
+              <button onClick={() => setQuickEvent({ type: "reach_accepted", actor: quickActor })}>
+                reach accepted
+              </button>
+              <button onClick={() => setQuickEvent({ type: "dora", dora_marker: "9p" })}>
+                dora 9p
+              </button>
+            </div>
+          </details>
+
+          <details className="panel advanced-panel">
+            <summary>高级：运行时与推送 / Advanced: Runtime & Socket</summary>
+            <label>
+              Runtime 配置路径 / Config path
               <input
-                value={recordingDirectory}
-                onChange={(event) => setRecordingDirectory(event.target.value)}
+                value={runtimeConfigPath}
+                onChange={(event) => setRuntimeConfigPath(event.target.value)}
+                placeholder="configs/mortal.local.json"
               />
             </label>
-          ) : null}
-          <button onClick={handleCreateSession}>Create session</button>
-        </div>
-
-        <dl className="session-details">
-          <div>
-            <dt>Session id</dt>
-            <dd>{session?.session_id ?? "-"}</dd>
-          </div>
-          <div>
-            <dt>Actor</dt>
-            <dd>{session?.actor ?? "-"}</dd>
-          </div>
-          <div>
-            <dt>Engine</dt>
-            <dd>{formatEngine(session)}</dd>
-          </div>
-          <div>
-            <dt>Recording</dt>
-            <dd>{formatRecording(session?.recording)}</dd>
-          </div>
-        </dl>
-
-        <div className="actions">
-          <button onClick={() => run(() => getSession(baseUrl, requireSession().session_id))}>
-            Get current session
-          </button>
-          <button onClick={handleResetSession}>Reset session</button>
-          <button onClick={handleDeleteSession}>Delete session</button>
-          <button onClick={handleGetRecording}>Recording info</button>
-          <button onClick={handleFinalizeRecording}>Finalize recording</button>
-          <button onClick={handleExportRecordingEvents}>Export events</button>
-          <button onClick={handleExportRecordingSteps}>Export steps</button>
-          <button onClick={handleGetDecisionPoints}>Decision points</button>
-        </div>
-      </section>
-
-      <section className="panel">
-        <h2>Realtime WebSocket</h2>
-        <dl className="session-details websocket-details">
-          <div>
-            <dt>Status</dt>
-            <dd>{wsStatus}</dd>
-          </div>
-          <div>
-            <dt>Message</dt>
-            <dd>{wsMessage ? wsMessage.type : "-"}</dd>
-          </div>
-          <div>
-            <dt>Sequence</dt>
-            <dd>{formatValue(wsMessage?.sequence)}</dd>
-          </div>
-        </dl>
-        <div className="actions">
-          <button onClick={handleConnectWebSocket} disabled={!session}>
-            Connect
-          </button>
-          <button onClick={disconnectWebSocket}>Disconnect</button>
-        </div>
-      </section>
-
-      <section className="panel">
-        <label>
-          Event JSON
-          <textarea value={eventJson} onChange={(event) => setEventJson(event.target.value)} />
-        </label>
-        <div className="actions">
-          <button onClick={handleApplyEvent}>Apply event</button>
-          <button onClick={() => setQuickEvent({ type: "tsumo", actor: quickActor, pai: "5m" })}>
-            tsumo 5m
-          </button>
-          <button onClick={() => setQuickEvent({ type: "dahai", actor: quickActor, pai: "1m" })}>
-            dahai 1m
-          </button>
-          <button onClick={() => setQuickEvent({ type: "reach", actor: quickActor })}>
-            reach actor 0
-          </button>
-          <button onClick={() => setQuickEvent({ type: "reach_accepted", actor: quickActor })}>
-            reach_accepted actor 0
-          </button>
-          <button onClick={() => setQuickEvent({ type: "dora", dora_marker: "9p" })}>
-            dora 9p
-          </button>
-        </div>
-      </section>
-
-      <section className="panel">
-        <h2>Replay playback</h2>
-        <label>
-          Replay path
-          <input value={replayPath} onChange={(event) => setReplayPath(event.target.value)} />
-        </label>
-        <div className="actions">
-          <button onClick={handleLoadReplay}>Load replay</button>
-          <button onClick={handleNextReplayEvent}>Next event</button>
-          <button onClick={handleResetReplay}>Reset replay</button>
-        </div>
-        <dl className="session-details replay-details">
-          <div>
-            <dt>Current index</dt>
-            <dd>{formatValue(replayStatus?.current_index)}</dd>
-          </div>
-          <div>
-            <dt>Event count</dt>
-            <dd>{formatValue(replayStatus?.event_count)}</dd>
-          </div>
-          <div>
-            <dt>Has next</dt>
-            <dd>{formatValue(replayStatus?.has_next)}</dd>
-          </div>
-        </dl>
-      </section>
-
-      {error ? (
-        <section className="panel error-panel">
-          <h2>Error</h2>
-          <pre>{error}</pre>
-        </section>
-      ) : null}
-
-      {decisionPointIndex ? (
-        <section className="panel decision-panel">
-          <h2>Decision points</h2>
-          <dl className="session-details decision-summary">
-            <div>
-              <dt>Points</dt>
-              <dd>{formatValue(decisionPointIndex.summary?.point_count)}</dd>
-            </div>
-            <div>
-              <dt>Usable</dt>
-              <dd>{formatValue(decisionPointIndex.summary?.usable_count)}</dd>
-            </div>
-            <div>
-              <dt>Invalid</dt>
-              <dd>{formatValue(decisionPointIndex.summary?.invalid_count)}</dd>
-            </div>
-            <div>
-              <dt>Unavailable</dt>
-              <dd>{formatValue(decisionPointIndex.summary?.unavailable_count)}</dd>
-            </div>
-            <div>
-              <dt>Errors</dt>
-              <dd>{formatValue(decisionPointIndex.summary?.error_count)}</dd>
-            </div>
-            <div>
-              <dt>Warnings</dt>
-              <dd>{formatValue(decisionPointIndex.summary?.warning_count)}</dd>
-            </div>
-          </dl>
-          <div className="decision-list">
-            {getDecisionPoints(decisionPointIndex).map((point) => (
-              <button
-                className="decision-point-row"
-                key={point.sequence ?? point.event_index}
-                onClick={() => setResult(point)}
-              >
-                <span className="decision-sequence">#{formatValue(point.sequence)}</span>
-                <span>{formatValue(point.event_type)}</span>
-                <span>{formatRecommendation(point.recommended_action)}</span>
-                <span className={`status-pill status-${statusClass(point.engine_status)}`}>
-                  {formatValue(point.engine_status)}
-                </span>
-                <span>{formatValue(point.validation_status)}</span>
+            <div className="actions">
+              <button onClick={handleRuntimePreflight}>Preflight</button>
+              <button onClick={handleRuntimeSmoke}>Smoke</button>
+              <button onClick={handleConnectWebSocket} disabled={!session}>
+                Connect WS
               </button>
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      {view ? (
-        <section className="panel readable-panel">
-          <h2>Readable view</h2>
-          {view.summary ? <p className="summary-line">{view.summary}</p> : null}
-          <div className="readable-grid">
-            <div>
-              <h3>Round info</h3>
-              <dl className="compact-list">
-                <div>
-                  <dt>Round</dt>
-                  <dd>{formatRound(table?.round)}</dd>
-                </div>
-                <div>
-                  <dt>Oya</dt>
-                  <dd>{formatValue(table?.round?.oya)}</dd>
-                </div>
-                <div>
-                  <dt>Turn</dt>
-                  <dd>{formatValue(table?.round?.turn)}</dd>
-                </div>
-                <div>
-                  <dt>Wall</dt>
-                  <dd>{formatValue(table?.round?.wall_remaining)}</dd>
-                </div>
-                <div>
-                  <dt>Current actor</dt>
-                  <dd>{formatValue(table?.current_actor)}</dd>
-                </div>
-              </dl>
+              <button onClick={disconnectWebSocket}>Disconnect WS</button>
             </div>
+            <dl className="session-details runtime-details">
+              <InfoStat title="运行时 / Runtime" value={formatRuntimeStatus(runtimeResult)} />
+              <InfoStat title="问题 / Issues" value={formatRuntimeIssues(runtimeResult)} />
+              <InfoStat title="引擎 / Engine" value={formatValue(runtimeResult?.config?.engine_name)} />
+              <InfoStat title="推荐 / Decision" value={formatRecommendation(runtimeResult?.engine_result?.decision?.recommended_action)} />
+            </dl>
+          </details>
+        </aside>
 
-            <div>
-              <h3>Player 0 hand</h3>
-              <TileList tiles={table?.players?.[0]?.hand ?? []} />
-            </div>
-
-            <div>
-              <h3>Dora indicators</h3>
-              <TileList tiles={table?.dora_indicators ?? []} />
-            </div>
-
-            <div>
-              <h3>Shanten summary</h3>
-              <p>{formatShanten(agentAnalysis?.shanten)}</p>
-            </div>
-
-            <div>
-              <h3>Waits</h3>
-              <TileMetricList items={agentAnalysis?.waits ?? []} empty="No waits" />
-            </div>
-
-            <div>
-              <h3>Ukeire</h3>
-              <TileMetricList
-                items={agentAnalysis?.ukeire ?? []}
-                empty="No ukeire"
-                suffix={(item) =>
-                  item.resulting_shanten === undefined
-                    ? ""
-                    : ` -> ${item.resulting_shanten}`
-                }
-              />
-            </div>
-
-            <div>
-              <h3>Recommended action</h3>
-              <p>{formatRecommendation(agentAnalysis?.recommended_action)}</p>
-            </div>
-
-            <div>
-              <h3>Engine guard</h3>
-              <p>{formatEngineValidation(agentAnalysis?.engine_validation)}</p>
-            </div>
-
-            <div>
-              <h3>Explanation</h3>
-              <p>{agentAnalysis?.explanation ?? "-"}</p>
-            </div>
-          </div>
-
-          <div>
-            <h3>Discards by player</h3>
-            <div className="discard-grid">
-              {(table?.players ?? []).map((player: AnyRecord) => (
-                <div className="discard-player" key={player.seat}>
-                  <strong>Player {player.seat}</strong>
-                  <TileList tiles={(player.discards ?? []).map((discard: AnyRecord) => discard.tile)} />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {actorPlayer ? (
-            <div>
-              <h3>Actor hand</h3>
-              <TileList tiles={actorPlayer.hand ?? []} />
-            </div>
+        <section className="review-column">
+          {error ? (
+            <section className="panel error-panel">
+              <PanelTitle title="错误 / Error" />
+              <pre>{error}</pre>
+            </section>
           ) : null}
-        </section>
-      ) : null}
 
-      <section className="panel">
-        <h2>Output</h2>
-        <pre className="output">{result ? JSON.stringify(result, null, 2) : ""}</pre>
-      </section>
+          <section className="panel readable-panel">
+            <PanelTitle title="4. 牌桌状态 / Table State" meta={view?.summary ?? "-"} />
+            {view ? (
+              <>
+                <div className="focus-grid">
+                  <div className="focus-block recommendation-block">
+                    <span>推荐 / Recommendation</span>
+                    <strong>
+                      <RecommendationInline candidate={agentAnalysis?.recommended_action} />
+                    </strong>
+                    <small>{agentAnalysis?.explanation ?? "-"}</small>
+                  </div>
+                  <div className="focus-block">
+                    <span>向听 / Shanten</span>
+                    <strong>{formatShantenLabel(agentAnalysis?.shanten)}</strong>
+                    <small>{formatShanten(agentAnalysis?.shanten)}</small>
+                  </div>
+                  <div className="focus-block">
+                    <span>局况 / Round</span>
+                    <strong>{formatRound(table?.round)}</strong>
+                    <small>turn={formatValue(table?.round?.turn)} wall={formatValue(table?.round?.wall_remaining)}</small>
+                  </div>
+                  <div className="focus-block">
+                    <span>引擎校验 / Guard</span>
+                    <strong>{formatValue(engineGuardStatus)}</strong>
+                    <small>{formatEngineValidation(agentAnalysis?.engine_validation)}</small>
+                  </div>
+                </div>
+
+                <div className="board-grid">
+                  <div className="board-main">
+                    <h3>分析手牌 / Actor hand</h3>
+                    <TileList tiles={actorPlayer?.hand ?? []} />
+                  </div>
+                  <div>
+                    <h3>宝牌指示 / Dora</h3>
+                    <TileList tiles={table?.dora_indicators ?? []} />
+                  </div>
+                  <div>
+                    <h3>听牌 / Waits</h3>
+                    <TileMetricList items={agentAnalysis?.waits ?? []} empty="No waits" />
+                  </div>
+                  <div>
+                    <h3>进张 / Ukeire</h3>
+                    <TileMetricList
+                      items={agentAnalysis?.ukeire ?? []}
+                      empty="No ukeire"
+                      suffix={(item) =>
+                        item.resulting_shanten === undefined
+                          ? ""
+                          : ` -> ${item.resulting_shanten}`
+                      }
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <h3>各家弃牌 / Discards</h3>
+                  <div className="discard-grid">
+                    {(table?.players ?? []).map((player: AnyRecord) => (
+                      <div className="discard-player" key={player.seat}>
+                        <strong>玩家 / Player {player.seat}</strong>
+                        <TileList tiles={(player.discards ?? []).map((discard: AnyRecord) => discard.tile)} />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div className="empty-state">还没有步骤结果 / No session step loaded.</div>
+            )}
+          </section>
+
+          <section className="panel decision-panel">
+            <PanelTitle
+              title="决策点 / Decision Points"
+              meta={`${formatValue(decisionPointIndex?.summary?.point_count)} points`}
+            />
+            <dl className="session-details decision-summary">
+              <InfoStat title="可用 / Usable" value={formatValue(decisionPointIndex?.summary?.usable_count)} />
+              <InfoStat title="无效 / Invalid" value={formatValue(decisionPointIndex?.summary?.invalid_count)} />
+              <InfoStat title="不可用 / Unavailable" value={formatValue(decisionPointIndex?.summary?.unavailable_count)} />
+              <InfoStat title="错误 / Errors" value={formatValue(decisionPointIndex?.summary?.error_count)} />
+              <InfoStat title="警告 / Warnings" value={formatValue(decisionPointIndex?.summary?.warning_count)} />
+            </dl>
+            {decisionPoints.length ? (
+              <div className="decision-workspace">
+                <div className="decision-list">
+                  {decisionPoints.map((point) => {
+                    const isSelected = selectedDecisionPoint === point
+                    return (
+                      <button
+                        className={`decision-point-row${isSelected ? " is-selected" : ""}`}
+                        key={point.sequence ?? point.event_index}
+                        onClick={() => {
+                          setSelectedDecisionPoint(point)
+                          setResult(point)
+                        }}
+                      >
+                        <span className="decision-sequence">#{formatValue(point.sequence)}</span>
+                        <span>{formatValue(point.event_type)}</span>
+                        <span>
+                          <RecommendationInline candidate={point.recommended_action} />
+                        </span>
+                        <span className={`status-pill status-${statusClass(point.engine_status)}`}>
+                          {formatValue(point.engine_status)}
+                        </span>
+                        <span className={`status-pill status-${statusClass(point.validation_status)}`}>
+                          {formatValue(point.validation_status)}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <details className="nested-details decision-detail-toggle">
+                  <summary>选中项 JSON / Selected raw</summary>
+                  <pre className="decision-raw">
+                    {selectedDecisionPoint ? JSON.stringify(selectedDecisionPoint, null, 2) : ""}
+                  </pre>
+                </details>
+              </div>
+            ) : (
+              <div className="empty-state">还没有决策点 / No decision point index loaded.</div>
+            )}
+          </section>
+
+          <details className="panel advanced-panel">
+            <summary>高级：原始输出 / Advanced: Raw Output</summary>
+            <pre className="output">{result ? JSON.stringify(result, null, 2) : ""}</pre>
+          </details>
+        </section>
+      </div>
     </main>
   )
 }
@@ -880,6 +882,13 @@ function joinLocalPath(base: string, child: string): string {
   const normalizedBase = normalizeLocalPath(base)
   const normalizedChild = normalizeLocalPath(child).replace(/^\/+/, "")
   return [normalizedBase, normalizedChild].filter(Boolean).join("/")
+}
+
+function clampSeat(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0
+  }
+  return Math.min(3, Math.max(0, Math.trunc(value)))
 }
 
 function formatEngine(session: CreateSessionResponse | null): string {
@@ -917,11 +926,11 @@ function formatRecording(recording: AnyRecord | null | undefined): string {
     .join(" ")
 }
 
-function getActorPlayer(table: AnyRecord | undefined): AnyRecord | null {
+function getActorPlayer(table: AnyRecord | undefined, actor: number): AnyRecord | null {
   if (!table || !Array.isArray(table.players)) {
     return null
   }
-  return table.players.find((player: AnyRecord) => player.seat === table.actor) ?? null
+  return table.players.find((player: AnyRecord) => player.seat === actor) ?? null
 }
 
 function formatRound(round: AnyRecord | undefined): string {
@@ -940,6 +949,13 @@ function formatShanten(shanten: AnyRecord | undefined): string {
     return "-"
   }
   return `${shanten.label ?? shanten.best} (normal=${shanten.normal}, chiitoitsu=${shanten.chiitoitsu}, kokushi=${shanten.kokushi})`
+}
+
+function formatShantenLabel(shanten: AnyRecord | undefined): string {
+  if (!shanten) {
+    return "-"
+  }
+  return formatValue(shanten.label ?? shanten.best)
 }
 
 function formatRecommendation(candidate: AnyRecord | undefined | null): string {
@@ -985,6 +1001,46 @@ function statusClass(value: unknown): string {
     .toLowerCase()
 }
 
+function PanelTitle({ title, meta }: { title: string; meta?: string }) {
+  return (
+    <div className="panel-title">
+      <h2>{title}</h2>
+      {meta ? <span>{meta}</span> : null}
+    </div>
+  )
+}
+
+function StatusCard({ title, value, detail }: { title: string; value: string; detail?: string }) {
+  return (
+    <div className="status-card">
+      <span>{title}</span>
+      <strong>{value}</strong>
+      {detail ? <small>{detail}</small> : null}
+    </div>
+  )
+}
+
+function StepCard({ number, title, detail }: { number: string; title: string; detail: string }) {
+  return (
+    <div className="step-card">
+      <span className="step-number">{number}</span>
+      <div>
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </div>
+    </div>
+  )
+}
+
+function InfoStat({ title, value }: { title: string; value: unknown }) {
+  return (
+    <div>
+      <dt>{title}</dt>
+      <dd>{formatValue(value)}</dd>
+    </div>
+  )
+}
+
 function TileList({ tiles }: { tiles: string[] }) {
   if (!tiles.length) {
     return <p>-</p>
@@ -992,12 +1048,65 @@ function TileList({ tiles }: { tiles: string[] }) {
   return (
     <div className="tile-list">
       {tiles.map((tile, index) => (
-        <span className="tile" key={`${tile}-${index}`}>
-          {tile}
-        </span>
+        <TileBadge key={`${tile}-${index}`} tile={tile} />
       ))}
     </div>
   )
+}
+
+function RecommendationInline({ candidate }: { candidate: AnyRecord | undefined | null }) {
+  if (!candidate) {
+    return <>-</>
+  }
+  const action = formatValue(candidate.action_type)
+  const tile = typeof candidate.tile === "string" ? candidate.tile : ""
+  return (
+    <span className="recommendation-inline">
+      <span className="recommendation-action">{action}</span>
+      {tile ? <TileBadge tile={tile} compact /> : null}
+    </span>
+  )
+}
+
+function TileBadge({ tile, compact = false }: { tile: string; compact?: boolean }) {
+  const display = tileDisplay(tile)
+  return (
+    <span
+      className={`tile tile-${display.suit}${display.red ? " tile-red" : ""}${compact ? " tile-compact" : ""}`}
+      title={tile}
+    >
+      <span className="tile-rank">{display.rank}</span>
+      {display.suitMark ? <span className="tile-suit-mark">{display.suitMark}</span> : null}
+    </span>
+  )
+}
+
+function tileDisplay(tile: string): { rank: string; red: boolean; suit: string; suitMark: string } {
+  const red = tile.endsWith("r") || tile.startsWith("0")
+  const base = red && tile.endsWith("r") ? tile.slice(0, -1) : tile
+  const honor: Record<string, string> = {
+    E: "東",
+    S: "南",
+    W: "西",
+    N: "北",
+    P: "白",
+    F: "發",
+    C: "中",
+  }
+  if (honor[base]) {
+    return { rank: honor[base], red, suit: "honor", suitMark: "" }
+  }
+
+  const suit = base.slice(-1)
+  const rawRank = base.slice(0, -1)
+  const rank = rawRank === "0" ? "5" : rawRank
+  const suitMap: Record<string, { className: string; mark: string }> = {
+    m: { className: "man", mark: "萬" },
+    p: { className: "pin", mark: "筒" },
+    s: { className: "sou", mark: "索" },
+  }
+  const suitInfo = suitMap[suit] ?? { className: "unknown", mark: suit }
+  return { rank, red, suit: suitInfo.className, suitMark: suitInfo.mark }
 }
 
 function TileMetricList({
@@ -1016,7 +1125,7 @@ function TileMetricList({
     <ul className="metric-list">
       {items.map((item) => (
         <li key={`${item.tile}-${item.tile_kind}`}>
-          {item.tile}: {item.remaining}
+          <TileBadge tile={String(item.tile)} compact /> {item.remaining}
           {suffix ? suffix(item) : ""}
         </li>
       ))}

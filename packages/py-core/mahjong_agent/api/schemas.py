@@ -44,6 +44,18 @@ class ApplyEventRequest(BaseModel):
     event: dict = Field(default_factory=dict)
 
 
+class LiveEventsRequest(BaseModel):
+    event: dict | None = None
+    events: list[dict] | None = None
+
+    def event_list(self) -> list[dict]:
+        if self.events is not None:
+            return self.events
+        if self.event is not None:
+            return [self.event]
+        return []
+
+
 class ResetSessionRequest(BaseModel):
     pass
 

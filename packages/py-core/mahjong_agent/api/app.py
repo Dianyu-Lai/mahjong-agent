@@ -7,6 +7,7 @@ from fastapi.responses import PlainTextResponse
 from mahjong_agent.api.schemas import (
     ApplyEventRequest,
     CreateSessionRequest,
+    LiveEventsRequest,
     MortalRuntimeConfigPathRequest,
     ReplayLoadRequest,
     ResetSessionRequest,
@@ -93,6 +94,30 @@ def create_app() -> FastAPI:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         await ws_manager.broadcast_update(session_id, "session_step", response)
         return response
+
+    @app.post("/sessions/{session_id}/live/events")
+    async def apply_live_events(session_id: str, request: LiveEventsRequest) -> dict:
+        events = request.event_list()
+        if not events:
+            raise HTTPException(status_code=400, detail="No live mjai events provided.")
+
+        results = []
+        for event in events:
+            try:
+                response = manager.apply_raw_event(session_id, event)
+            except KeyError as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except ValueError as exc:
+                raise HTTPException(status_code=400, detail=str(exc)) from exc
+            await ws_manager.broadcast_update(session_id, "session_step", response)
+            results.append(response)
+
+        return {
+            "source": "live",
+            "event_count": len(results),
+            "results": results,
+            "last_result": results[-1],
+        }
 
     @app.get("/sessions/{session_id}/recording")
     def get_recording(session_id: str) -> dict:

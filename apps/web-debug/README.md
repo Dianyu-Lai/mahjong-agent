@@ -28,8 +28,23 @@ Open:
 http://127.0.0.1:5173
 ```
 
-The page can create an in-memory API session, send mjai event JSON, and render
-the latest `SessionStepResult` JSON response.
+The page can create an in-memory API session, send mjai event JSON, step replay
+files, inspect recording decision points, and render the latest
+`SessionStepResult` JSON response.
+
+The M36 layout is organized as a simplified local review workspace:
+
+```text
+main controls: recommended local Mortal4p path, session setup, replay
+main review: table state and decision points
+advanced controls: manual events, runtime checks, WebSocket
+advanced output: selected decision JSON and raw response JSON
+```
+
+The page uses bilingual Chinese/English labels so local manual testing is
+easier to follow. Status cards, raw JSON, recording exports, manual events,
+runtime checks, and WebSocket controls are hidden or collapsed by default. This
+is still a local debug UI, not the final product interface.
 
 Session creation includes debug engine selection for `mock`, `none`,
 `mjai-process`, and `mortal`. `mock` is the safe default. Process-style engines
@@ -135,12 +150,12 @@ creation. When enabled, the backend writes `manifest.json`, `events.jsonl`, and
 `steps.jsonl` under the configured recording directory. The panel can fetch
 recording info, finalize the recording, export event or step JSONL, and fetch
 the M29 decision point index through the local API. The decision point panel
-shows summary counts and compact rows for engine status, validation status, and
-recommendations. This is a local debug aid only; it is not a database, cloud
-sync, live capture, platform adapter, polished product UI, or production
+now shows summary counts, status chips, selectable rows, and a raw detail view
+for the selected point. This is a local debug aid only; it is not a database,
+cloud sync, live capture, platform adapter, polished product UI, or production
 storage UI.
 
-It also shows a small readable view model panel for round info, hands, dora,
+It also shows a readable table state panel for round info, actor hand, dora,
 discards, shanten, waits, ukeire, recommendation, engine guard status, and
 explanation. The raw JSON output remains available for debugging.
 

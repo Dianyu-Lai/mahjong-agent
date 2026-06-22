@@ -334,6 +334,22 @@ server. Web-debug only stores the settings path in the session engine env, not
 the API key itself. Local lightweight 8B hosting remains a later research path,
 separate from this deterministic subprocess boundary.
 
+M36 reorganizes `apps/web-debug` into a local review workspace. The page now
+separates connection/session setup, Akagi quick fills, replay controls, readable
+table state, decision point inspection, runtime diagnostics, and raw JSON into
+clearer functional areas. This is presentation-layer debug ergonomics only: it
+does not change backend contracts, call online inference, add live capture,
+score hands, validate yaku, judge discard quality, or become the production UI.
+
+M37 adds a local live mjai source API at
+`POST /sessions/{session_id}/live/events`. The endpoint accepts one or more
+already-normalized mjai event objects, applies them to the existing
+`MahjongSession`, and reuses the current WebSocket broadcast, recording, and
+decision-point path. It is an ingress boundary for future external capture or
+bridge processes; it does not implement Ichibangai, Mahjong Soul, Tenhou,
+MITM, Chromium/CDP, packet decoding, platform adapters, autoplay, scoring,
+yaku validation, or gameplay judgment.
+
 ### Future Realtime Flow
 
 ```text
@@ -361,6 +377,22 @@ HTTP session/replay mutation
 The WebSocket layer is a local read-only subscription transport. It observes
 session changes produced by existing HTTP APIs and does not replace mjai event
 ingestion, live capture adapters, or platform-specific sources.
+
+### Local Live Mjai Source Flow
+
+```text
+external local producer
+  -> POST /sessions/{session_id}/live/events
+  -> raw mjai event object(s)
+  -> MahjongSession.apply_raw_event()
+  -> existing WebSocket session_step broadcasts
+  -> optional recording / decision point index
+```
+
+The live source API expects mjai events that have already been decoded from any
+platform-specific transport. Platform capture and bridge code belong in future
+`sources/` adapters and must target this boundary instead of entering state or
+rules directly.
 
 ## Module Boundaries
 
