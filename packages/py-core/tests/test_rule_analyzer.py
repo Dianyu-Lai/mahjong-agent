@@ -1,6 +1,10 @@
+import pytest
+
 from mahjong_agent.protocol.mjai import MjaiEvent
 from mahjong_agent.protocol.tiles import Tile
 from mahjong_agent.rules.analyzer import RuleAnalyzer, rule_analysis_to_dict
+from mahjong_agent.rules.shanten import SPECIAL_HAND_SHANTEN_UNAVAILABLE
+from mahjong_agent.state.player_state import Meld
 from mahjong_agent.state.table_state import TableState
 
 
@@ -118,3 +122,121 @@ def test_rule_analysis_to_dict_is_serializable_shape() -> None:
     ]
     assert data["ukeire"] == []
     assert data["total_ukeire"] == 0
+
+
+def test_analyzer_counts_open_meld_as_completed_set() -> None:
+    table = table_with_hand(
+        tiles(["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "4m", "5m"])
+    )
+    table.players[0].melds.append(
+        Meld(
+            type="chi",
+            tiles=tiles(["7p", "8p", "9p"]),
+            actor=0,
+            target=3,
+        )
+    )
+
+    result = RuleAnalyzer().analyze_player(table, 0)
+
+    assert result.shanten.best == 0
+    assert result.shanten.chiitoitsu == SPECIAL_HAND_SHANTEN_UNAVAILABLE
+    assert [wait.tile_kind for wait in result.waits] == [2, 5]
+
+
+def test_analyzer_counts_concealed_kan_as_fixed_set() -> None:
+    table = table_with_hand(
+        tiles(["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "E", "5m", "5m"])
+    )
+    table.players[0].melds.append(
+        Meld(
+            type="ankan",
+            tiles=tiles(["9p", "9p", "9p", "9p"]),
+            actor=0,
+        )
+    )
+
+    result = RuleAnalyzer().analyze_player(table, 0)
+
+    assert result.shanten.best == -1
+    assert result.shanten.best_types == ("normal",)
+
+
+@pytest.mark.parametrize(
+    ("meld_type", "meld_tiles"),
+    [
+        ("chi", ["7p", "8p", "9p"]),
+        ("pon", ["C", "C", "C"]),
+        ("daiminkan", ["9p", "9p", "9p", "9p"]),
+        ("ankan", ["9p", "9p", "9p", "9p"]),
+        ("kakan", ["C", "C", "C", "C"]),
+    ],
+)
+def test_analyzer_treats_every_meld_type_as_one_fixed_set(
+    meld_type: str,
+    meld_tiles: list[str],
+) -> None:
+    table = table_with_hand(
+        tiles(["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "E", "5m", "5m"])
+    )
+    table.players[0].melds.append(
+        Meld(
+            type=meld_type,
+            tiles=tiles(meld_tiles),
+            actor=0,
+        )
+    )
+
+    assert RuleAnalyzer().analyze_player(table, 0).shanten.best == -1
+
+
+def test_mjai_pon_transition_flows_into_fixed_meld_analysis() -> None:
+    table = TableState()
+    table.update(
+        MjaiEvent.from_dict(
+            {
+                "type": "start_kyoku",
+                "oya": 0,
+                "tehais": [
+                    [
+                        "1p",
+                        "2p",
+                        "3p",
+                        "1s",
+                        "2s",
+                        "3s",
+                        "C",
+                        "C",
+                        "4m",
+                        "5m",
+                        "E",
+                        "E",
+                        "9s",
+                    ],
+                    [],
+                    [],
+                    ["E"],
+                ],
+            }
+        )
+    )
+    table.update(MjaiEvent.from_dict({"type": "dahai", "actor": 3, "pai": "E"}))
+    table.update(
+        MjaiEvent.from_dict(
+            {
+                "type": "pon",
+                "actor": 0,
+                "target": 3,
+                "pai": "E",
+                "consumed": ["E", "E"],
+            }
+        )
+    )
+    table.update(MjaiEvent.from_dict({"type": "dahai", "actor": 0, "pai": "9s"}))
+
+    result = RuleAnalyzer().analyze_player(table, 0)
+
+    assert len(table.players[0].melds) == 1
+    assert result.shanten.best == 0
+    assert result.shanten.chiitoitsu == SPECIAL_HAND_SHANTEN_UNAVAILABLE
+    assert [wait.tile_kind for wait in result.waits] == [2, 5]

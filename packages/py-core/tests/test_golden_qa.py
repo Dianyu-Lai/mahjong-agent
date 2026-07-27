@@ -1,4 +1,5 @@
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from mahjong_agent.review.qa import (
     DEFAULT_GOLDEN_FIXTURES_DIR,
     discover_golden_cases,
     normalize_review_report_for_snapshot,
+    _matches_expected_subset,
     run_golden_case,
     run_golden_suite,
 )
@@ -118,3 +120,33 @@ def test_self_diff_of_golden_recording_is_ok(tmp_path: Path) -> None:
 def test_missing_golden_fixture_directory_returns_clear_error(tmp_path: Path) -> None:
     with pytest.raises(ReviewError, match="Golden fixture directory does not exist"):
         discover_golden_cases(tmp_path / "missing")
+
+
+def test_expected_subset_recurses_through_ordered_list_items() -> None:
+    actual = [{"sequence": 1, "status": "exact", "new_field": "additive"}]
+    expected = [{"sequence": 1, "status": "exact"}]
+
+    assert _matches_expected_subset(actual, expected) is True
+    assert _matches_expected_subset(actual, [{"sequence": 2}]) is False
+    assert _matches_expected_subset(actual, []) is False
+
+
+def test_mutated_decision_pipeline_snapshot_fails_golden_case(tmp_path: Path) -> None:
+    source = next(
+        case for case in discover_golden_cases() if case.name == "red_five_equivalence"
+    )
+    fixture_root = tmp_path / "fixtures"
+    copied = fixture_root / source.name
+    shutil.copytree(source.path, copied)
+    snapshot_path = copied / "expected" / "decision_points_snapshot.json"
+    snapshot = json.loads(snapshot_path.read_text(encoding="utf-8"))
+    snapshot["summary"]["actual_shape_kind_count"] = 0
+    snapshot_path.write_text(json.dumps(snapshot, indent=2) + "\n", encoding="utf-8")
+    case = discover_golden_cases(fixture_root)[0]
+
+    result = run_golden_case(case, tmp_path / "out").to_dict()
+
+    assert result["ok"] is False
+    assert result["review_ok"] is True
+    assert result["regression_ok"] is True
+    assert any("decision-points snapshot mismatch" in error for error in result["errors"])

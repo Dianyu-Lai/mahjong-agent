@@ -39,11 +39,16 @@ class RecordingArtifacts:
 class ReviewStepSummary:
     sequence: int
     event_type: str | None
+    event_action: dict[str, Any] | None
     actor: int | None
     shanten: int | None
     waits: list[dict[str, Any]]
     ukeire_total: int | None
+    discard_option_count: int
+    discard_options: list[dict[str, Any]]
+    discard_option_keys: list[dict[str, Any]]
     recommendation: dict[str, Any] | None
+    recommendation_shape_match: dict[str, Any] | None
     engine_validation_status: str | None
     issues: list[ReviewIssue] = field(default_factory=list)
 
@@ -51,11 +56,16 @@ class ReviewStepSummary:
         return {
             "sequence": self.sequence,
             "event_type": self.event_type,
+            "event_action": self.event_action,
             "actor": self.actor,
             "shanten": self.shanten,
             "waits": list(self.waits),
             "ukeire_total": self.ukeire_total,
+            "discard_option_count": self.discard_option_count,
+            "discard_options": list(self.discard_options),
+            "discard_option_keys": list(self.discard_option_keys),
             "recommendation": self.recommendation,
+            "recommendation_shape_match": self.recommendation_shape_match,
             "engine_validation_status": self.engine_validation_status,
             "issues": [issue.to_dict() for issue in self.issues],
         }
@@ -104,6 +114,58 @@ class UkeireSummary:
 
 
 @dataclass(frozen=True, slots=True)
+class DiscardOptionsSummary:
+    draw_phase_step_count: int = 0
+    latest_sequence: int | None = None
+    latest_option_count: int = 0
+    latest_top_options: list[dict[str, Any]] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "draw_phase_step_count": self.draw_phase_step_count,
+            "latest_sequence": self.latest_sequence,
+            "latest_option_count": self.latest_option_count,
+            "latest_top_options": list(self.latest_top_options),
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ShapeMatchSummary:
+    evaluated_count: int = 0
+    exact_count: int = 0
+    kind_count: int = 0
+    unmatched_count: int = 0
+    not_available_count: int = 0
+    not_applicable_count: int = 0
+    latest: dict[str, Any] | None = None
+    latest_evaluated: dict[str, Any] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "evaluated_count": self.evaluated_count,
+            "exact_count": self.exact_count,
+            "kind_count": self.kind_count,
+            "unmatched_count": self.unmatched_count,
+            "not_available_count": self.not_available_count,
+            "not_applicable_count": self.not_applicable_count,
+            "latest": self.latest,
+            "latest_evaluated": self.latest_evaluated,
+        }
+
+
+@dataclass(frozen=True, slots=True)
+class ActualActionsSummary:
+    discard_count: int = 0
+    latest: dict[str, Any] | None = None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "discard_count": self.discard_count,
+            "latest": self.latest,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class EngineDecisionSummary:
     usable_count: int = 0
     invalid_count: int = 0
@@ -137,6 +199,9 @@ class RecordingReviewReport:
     shanten: ShantenSummary
     waits: WaitsSummary
     ukeire: UkeireSummary
+    discard_options: DiscardOptionsSummary
+    recommendation_shape: ShapeMatchSummary
+    actual_actions: ActualActionsSummary
     engine_decisions: EngineDecisionSummary
     steps: list[ReviewStepSummary]
     issues: list[ReviewIssue] = field(default_factory=list)
@@ -153,6 +218,9 @@ class RecordingReviewReport:
             "shanten": self.shanten.to_dict(),
             "waits": self.waits.to_dict(),
             "ukeire": self.ukeire.to_dict(),
+            "discard_options": self.discard_options.to_dict(),
+            "recommendation_shape": self.recommendation_shape.to_dict(),
+            "actual_actions": self.actual_actions.to_dict(),
             "engine_decisions": self.engine_decisions.to_dict(),
             "steps": [step.to_dict() for step in self.steps],
             "issues": [issue.to_dict() for issue in self.issues],

@@ -93,6 +93,25 @@ Frontend later:
 
 ## Completed Stages
 
+### Current progress snapshot
+
+The implementation has advanced beyond the early M1-M2 outline below. M1-M37
+are present on the local main line, covering the deterministic core, local API
+and WebSocket transport, subprocess engine boundaries and guardrails,
+recording/review/regression tooling, debug UI, decision-point indexing, and an
+API for already-normalized live mjai events. M38 capture reconnaissance is
+complete, M39 hardened the screen-recognizer prototype, M40 completed
+fixed-meld rule correctness, and M41 completed draw-phase discard analysis.
+M42 carried those results into recording review and decision points, M43-M45
+completed engine/shape/actual linkage and golden coverage, and M46-M49 built a
+passive real-table hand-analysis loop with stable observations, slot-aware
+matching, and automatic meld-count inference. See `docs/CURRENT_TASK.md` for
+the exact active scope.
+
+The sections below remain useful as historical foundation, but
+`docs/ARCHITECTURE.md` and `docs/CURRENT_TASK.md` are authoritative for the
+current implementation.
+
 ### M1: Initial State Core
 
 Implemented:

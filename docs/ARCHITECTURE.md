@@ -350,6 +350,96 @@ bridge processes; it does not implement Ichibangai, Mahjong Soul, Tenhou,
 MITM, Chromium/CDP, packet decoding, platform adapters, autoplay, scoring,
 yaku validation, or gameplay judgment.
 
+M38 documents the read-only Riichi City Windows-client feasibility findings.
+It identifies a Unity IL2CPP/native WebSocket shape and confirms that passive
+window screenshots are possible in replay view. It does not decode traffic or
+implement a platform adapter.
+
+M39 hardens the passive fixed-region screenshot recognizer. Native Pillow
+image operations replace the Python pixel loop, an explicit empty-slot
+template is supported, configuration is validated, and unsafe continuous or
+low-confidence live posting is blocked. Screenshot classification remains an
+observation prototype, not an authoritative mjai event source.
+
+M40 makes standard-hand shape analysis aware of fixed chi, pon, and kan melds.
+Pure rule functions accept a fixed-meld count, while `RuleAnalyzer` adapts
+`PlayerState.melds` into that input. Chiitoitsu and kokushi paths are disabled
+after any fixed meld, including an ankan. This improves shanten, wait, and
+ukeire correctness without adding scoring or yaku validation.
+
+M41 separates discard-phase and draw-phase rule analysis. A 13-tile effective
+hand continues to expose waits or ukeire. A 14-tile effective hand instead
+enumerates exact discard labels and reports post-discard shanten, waits,
+ukeire, and total effective tiles. The hypothetical discard is counted as
+visible, and red and non-red fives remain distinct choices. Candidate ordering
+is deterministic shape analysis, not strategic discard judgment.
+
+M42 adds bounded discard-option summaries to recording review and
+decision-point index v1. Derived reports retain at most eight ranked candidate
+summaries per draw-phase step plus the untruncated count. Review diff treats
+summary changes as warnings, old recordings default to zero candidates, and
+malformed entries become structural review warnings. Full nested candidate
+details remain only in the canonical recorded step.
+
+M43 adds a deterministic recommendation-to-shape cross-reference in review and
+decision points. It distinguishes normalized exact tile matches, red-five
+equivalent kind matches, unmatched discards, unavailable candidates, and
+non-discard actions. Matched records retain the candidate's original rank and
+metrics, even beyond the bounded review list. This is engine/protocol
+observability only and does not label recommendations as correct or mistaken.
+
+M44 upgrades decision-point indexes to v2 with conservative temporal linkage
+from a shape-bearing decision state to the first subsequent same-actor discard.
+The scan stops at draws, round boundaries, calls, accepted reach, or any
+different-actor discard rather than guessing across action windows. Linked
+points expose actual-to-shape and engine-to-actual exact/kind/different
+correspondence. Recording review also retains normalized discard actions and a
+warning-diffable action summary. No quality judgment is produced.
+
+M45 makes the M41-M44 decision semantics authoritative in golden QA. Focused
+review and decision-point snapshots cover candidates, red-five equivalence,
+actual-action linkage, and engine-to-actual comparison without pinning unstable
+runtime fields.
+
+M46 adds a passive screenshot-to-own-hand-analysis smoke path for a calibrated
+Riichi City layout. M47 debounces successful observations across two frames,
+while gate failures remain immediate. M48 makes position-specific templates
+slot-local and retains canonical cross-slot fallbacks, reducing measured
+matching time as template coverage grows.
+
+M49 infers 0-4 fixed melds from a stable concealed tile count for passive
+analysis. Invalid transient counts remain unresolved, explicit CLI overrides
+remain available, and no screen observation is promoted into an authoritative
+mjai call or discard. Closed-hand geometry is verified; called-hand geometry
+still requires direct calibration evidence.
+
+M50 adds a human-readable presentation mode over the same passive observation.
+It emits and flushes one bounded line per stable hand while full and compact
+JSON modes remain available. This is output formatting only, not a decision
+engine, overlay, event decoder, or automation path.
+
+M51 makes template calibration sparse and slot-exact. Optional region indices
+map labels to original configured slots, so one missing position variant can be
+added without rewriting a hand prefix. Runtime matching and confidence gates
+are unchanged; local real-frame coverage rises through better evidence, not a
+lower threshold.
+
+M52 adds a batch QA path around the same recognizer. One process loads templates
+once, evaluates a directory of image fixtures, reports per-case gate evidence,
+and can fail automation if any gate is rejected. It does not change live
+matching or treat screenshot sequences as events.
+
+M53 bounds screenshot resource ownership: capture-only, one-shot window, and
+watch paths close each Pillow image deterministically. An opt-in local failure
+artifact path can retain newly emitted gate failures for later calibration;
+observation deduplication prevents repeated identical failures from filling the
+directory.
+
+M54 separates template-file count from canonical tile-face coverage. The CLI
+normalizes aliases to the 37 expected visible faces, reports missing labels,
+and embeds coverage in batch QA. This is a calibration-readiness metric, not a
+recognition accuracy claim for unseen layouts.
+
 ### Future Realtime Flow
 
 ```text
@@ -555,18 +645,20 @@ storage
   training questions
 ```
 
-## Current Limitation
+## Current Limitations
 
-The current project is still in the local backend/debug stage.
+The project is still in the local backend/debug stage. Recording review,
+decision-point indexing, golden QA, and passive own-hand screen observation are
+implemented and tested, but the screen path is not an authoritative table
+event source.
 
 Not yet implemented:
 
-* production Mortal integration
-* realtime platform adapter
+* production-strength Mortal deployment
+* authoritative realtime platform event adapter
 * product UI
 * Tauri desktop app
-* scoring
-* yaku validation
-* danger tile analysis
-* replay review
+* scoring and yaku validation
+* opponent-aware danger and deal-in risk analysis
+* verified open-hand screen geometry and complete tile-template coverage
 * training system

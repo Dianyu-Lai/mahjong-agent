@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from mahjong_agent.review.diff import diff_recording_dirs
+from mahjong_agent.review.decision_points import build_decision_point_index
 from mahjong_agent.review.models import GoldenCaseResult, GoldenSuiteReport, ReviewError
 from mahjong_agent.review.recording_review import generate_recording_review
 from mahjong_agent.review.regression import run_recording_regression
@@ -94,6 +95,7 @@ def run_golden_case(case: GoldenCase, output_root: Path) -> GoldenCaseResult:
             engine=_metadata_engine(case.metadata),
         )
         review = generate_recording_review(recording_dir).to_dict()
+        decision_points = build_decision_point_index(recording_dir)
         regression = run_recording_regression(recording_dir).to_dict()
         diff = diff_recording_dirs(recording_dir, recording_dir).to_dict()
 
@@ -107,6 +109,12 @@ def run_golden_case(case: GoldenCase, output_root: Path) -> GoldenCaseResult:
             case.path / "expected" / "review_snapshot.json",
             normalize_review_report_for_snapshot(review),
             "review",
+        )
+        _compare_expected_snapshot(
+            errors,
+            case.path / "expected" / "decision_points_snapshot.json",
+            normalize_decision_point_index_for_snapshot(decision_points),
+            "decision-points",
         )
         _compare_expected_snapshot(
             errors,
@@ -140,6 +148,36 @@ def normalize_review_report_for_snapshot(report: dict[str, Any]) -> dict[str, An
         "shanten": report.get("shanten"),
         "waits": report.get("waits"),
         "ukeire": report.get("ukeire"),
+        "discard_options": report.get("discard_options"),
+        "recommendation_shape": report.get("recommendation_shape"),
+        "actual_actions": report.get("actual_actions"),
+        "steps": _stable_review_steps(report.get("steps")),
+    }
+
+
+def normalize_decision_point_index_for_snapshot(
+    index: dict[str, Any],
+) -> dict[str, Any]:
+    summary = index.get("summary")
+    summary = summary if isinstance(summary, dict) else {}
+    summary_keys = (
+        "point_count",
+        "shape_candidate_point_count",
+        "shape_exact_match_count",
+        "shape_kind_match_count",
+        "shape_unmatched_count",
+        "actual_action_link_count",
+        "actual_shape_exact_count",
+        "actual_shape_kind_count",
+        "actual_shape_unmatched_count",
+        "engine_actual_exact_count",
+        "engine_actual_kind_count",
+        "engine_actual_different_count",
+    )
+    return {
+        "schema": index.get("schema"),
+        "summary": {key: summary.get(key) for key in summary_keys},
+        "decision_points": _stable_decision_points(index.get("decision_points")),
     }
 
 
@@ -254,6 +292,50 @@ def _stable_engine_decisions(value: Any) -> dict[str, Any]:
     return {key: value.get(key) for key in keys}
 
 
+def _stable_review_steps(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    keys = (
+        "sequence",
+        "event_type",
+        "actor",
+        "shanten",
+        "discard_option_count",
+        "discard_options",
+        "recommendation_shape_match",
+        "event_action",
+    )
+    return [
+        {key: step.get(key) for key in keys}
+        for step in value
+        if isinstance(step, dict)
+    ]
+
+
+def _stable_decision_points(value: Any) -> list[dict[str, Any]]:
+    if not isinstance(value, list):
+        return []
+    keys = (
+        "sequence",
+        "event_type",
+        "actor",
+        "shanten",
+        "discard_option_count",
+        "discard_options",
+        "recommended_action",
+        "recommendation_shape_match",
+        "event_action",
+        "actual_action",
+        "actual_shape_match",
+        "engine_actual_match",
+    )
+    return [
+        {key: point.get(key) for key in keys}
+        for point in value
+        if isinstance(point, dict)
+    ]
+
+
 def _list_count(value: Any) -> int:
     return len(value) if isinstance(value, list) else 0
 
@@ -267,5 +349,10 @@ def _matches_expected_subset(actual: Any, expected: Any) -> bool:
             for key, value in expected.items()
         )
     if isinstance(expected, list):
-        return actual == expected
+        if not isinstance(actual, list) or len(actual) != len(expected):
+            return False
+        return all(
+            _matches_expected_subset(actual_item, expected_item)
+            for actual_item, expected_item in zip(actual, expected)
+        )
     return actual == expected

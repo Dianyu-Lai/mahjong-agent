@@ -1,1 +1,70 @@
 # mahjong-agent
+
+Local, deterministic Japanese riichi mahjong analysis tooling built around an
+mjai event stream. The working application core is Python; React provides a
+local debug workspace, and Mortal/Akagi-compatible engines remain isolated
+behind subprocess boundaries.
+
+## Current progress
+
+The committed main line implements state reconstruction, shanten/waits/ukeire,
+session orchestration, FastAPI/WebSocket debug transport, external engine
+guardrails, recording/review/regression tooling, decision-point indexing, and
+an ingress API for already-normalized live mjai events (M1-M37).
+
+M38 completed Riichi City capture feasibility research. M39 hardened a passive
+screenshot/template-recognition prototype for replay and local experiments.
+M40 completed fixed-meld shanten, waits, and ukeire across the Python and
+experimental Rust cores. M41 adds correct draw-phase discard shape candidates
+instead of calculating invalid 15-tile pseudo-waits.
+M42 carries bounded candidate summaries into recording review, regression
+diffs, decision-point index v1, and the review workspace.
+M43 cross-references engine discard recommendations with shape candidates,
+including red-five equivalence, without assigning gameplay-quality labels.
+M44 conservatively links those decision states to the subsequent actual
+discard, enabling three-way engine/shape/actual replay inspection.
+M45 makes that decision pipeline part of golden QA: curated fixtures now pin
+discard candidates, red-five matching, actual-action linkage, and
+engine/shape/actual relationships, including a mutation test that proves
+semantic regressions fail the suite.
+M46 adds the first passive in-client smoke loop: calibrated window capture,
+confidence-gated hand recognition, and own-hand shanten/ukeire/discard-shape
+output. It does not automate gameplay or reconstruct authoritative events.
+M47 debounces successful live observations across consecutive frames while
+keeping recognition failures immediate, reducing animation-frame flicker.
+M48 limits position-specific templates to their matching slots while retaining
+portable canonical fallbacks, more than doubling measured matcher throughput
+as local coverage grows.
+M49 lets passive analysis infer completed meld count from a stable concealed
+hand, while refusing to guess during transient invalid tile counts. Open-hand
+screen geometry still requires live calibration evidence.
+M50 adds an immediately flushed `--human` watch mode that condenses each stable
+observation into one terminal line while preserving the existing JSON modes.
+M51 adds exact `--region-indices` template calibration. Four confirmed local
+templates raised the 15-frame historical replay set from 2/15 to 15/15 gate
+passes while retaining about 21.6 fps matcher throughput.
+M52 adds one-process `--image-dir --require-all-gates` QA, reducing the known
+15-frame audit from about 13 seconds to about 2.5 seconds while preserving
+per-frame hand and failed-slot evidence.
+M53 closes every captured Pillow image deterministically and adds opt-in
+`--failure-capture-dir` evidence saving for newly emitted watch gate failures.
+M54 reports canonical tile-face coverage: the current 49-file local library
+covers 18/37 faces (48.65%) plus `empty`, so historical 15/15 success is not
+mistaken for complete live-game coverage.
+
+See:
+
+* `docs/PROJECT_CONTEXT.md` for product direction;
+* `docs/ARCHITECTURE.md` for boundaries and data flow;
+* `docs/CURRENT_TASK.md` for the active milestone;
+* `docs/LIVE_SCREEN_SMOKE.md` for the first in-client passive smoke test;
+* `packages/py-core/README.md` for backend commands;
+* `apps/web-debug/README.md` for the debug UI.
+
+## Validation
+
+```text
+cd packages/py-core && python -m pytest
+cd apps/web-debug && npm run build
+cd packages/rust-core && cargo test
+```

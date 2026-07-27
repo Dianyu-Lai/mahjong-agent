@@ -1,0 +1,48 @@
+{
+  "schema": "decision_point_index_v2",
+  "summary": {
+    "point_count": 3,
+    "shape_candidate_point_count": 1,
+    "shape_exact_match_count": 1,
+    "actual_action_link_count": 1,
+    "actual_shape_exact_count": 1,
+    "actual_shape_kind_count": 0,
+    "engine_actual_different_count": 1
+  },
+  "decision_points": [
+    {
+      "sequence": 1,
+      "event_type": "start_kyoku",
+      "discard_option_count": 0,
+      "recommendation_shape_match": {"status": "not_available"},
+      "actual_action": null
+    },
+    {
+      "sequence": 2,
+      "event_type": "tsumo",
+      "discard_option_count": 14,
+      "recommended_action": {"action_type": "dahai", "tile": "1m"},
+      "recommendation_shape_match": {
+        "status": "exact",
+        "matched_option": {"rank": 5, "tile": "1m"}
+      },
+      "actual_action": {"action_type": "dahai", "tile": "5p", "sequence": 3},
+      "actual_shape_match": {
+        "status": "exact",
+        "matched_option": {"rank": 1, "tile": "5p"}
+      },
+      "engine_actual_match": {
+        "status": "different",
+        "engine_tile": "1m",
+        "actual_tile": "5p"
+      }
+    },
+    {
+      "sequence": 3,
+      "event_type": "dahai",
+      "discard_option_count": 0,
+      "event_action": {"action_type": "dahai", "tile": "5p"},
+      "actual_action": null
+    }
+  ]
+}

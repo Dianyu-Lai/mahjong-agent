@@ -252,7 +252,7 @@ def test_recording_decision_points_api_returns_index(tmp_path: Path) -> None:
     data = response.json()
 
     assert response.status_code == 200
-    assert data["schema"] == "decision_point_index_v0"
+    assert data["schema"] == "decision_point_index_v2"
     assert data["summary"]["point_count"] == 1
     assert data["summary"]["usable_count"] == 1
     assert data["decision_points"][0]["event_type"] == "start_kyoku"

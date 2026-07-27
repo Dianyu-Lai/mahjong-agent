@@ -1,0 +1,29 @@
+{
+  "template_dir": "templates/riichi-city-2586x1530",
+  "min_confidence": 0.9,
+  "min_margin": 0.02,
+  "actor": 0,
+  "bakaze": "E",
+  "kyoku": 1,
+  "honba": 0,
+  "kyotaku": 0,
+  "oya": 0,
+  "scores": [25000, 25000, 25000, 25000],
+  "hand_regions": [
+    { "x": 306, "y": 1244, "width": 140, "height": 244 },
+    { "x": 448, "y": 1244, "width": 140, "height": 244 },
+    { "x": 590, "y": 1244, "width": 140, "height": 244 },
+    { "x": 732, "y": 1244, "width": 140, "height": 244 },
+    { "x": 874, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1016, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1158, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1300, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1442, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1584, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1726, "y": 1244, "width": 140, "height": 244 },
+    { "x": 1868, "y": 1244, "width": 140, "height": 244 },
+    { "x": 2010, "y": 1244, "width": 140, "height": 244 },
+    { "x": 2210, "y": 1244, "width": 140, "height": 244 }
+  ],
+  "dora_regions": []
+}

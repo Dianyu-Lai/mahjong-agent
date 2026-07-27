@@ -5,6 +5,7 @@ from mahjong_agent.rules.analyzer import (
     RuleAnalysisResult,
     rule_analysis_to_dict,
 )
+from mahjong_agent.rules.discards import DiscardOption, analyze_discards
 from mahjong_agent.rules.shanten import (
     ShantenResult,
     calculate_shanten,
@@ -24,10 +25,12 @@ from mahjong_agent.rules.ukeire import (
 __all__ = [
     "RuleAnalysisResult",
     "RuleAnalyzer",
+    "DiscardOption",
     "ShantenResult",
     "Ukeire",
     "Wait",
     "calculate_shanten",
+    "analyze_discards",
     "calculate_ukeire",
     "chiitoitsu_shanten",
     "find_waits",

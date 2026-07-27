@@ -771,6 +771,10 @@ export function App() {
                       }
                     />
                   </div>
+                  <div>
+                    <h3>牌效打牌候选 / Shape discards</h3>
+                    <DiscardOptionList items={agentAnalysis?.discard_options ?? []} />
+                  </div>
                 </div>
 
                 <div>
@@ -801,6 +805,30 @@ export function App() {
               <InfoStat title="不可用 / Unavailable" value={formatValue(decisionPointIndex?.summary?.unavailable_count)} />
               <InfoStat title="错误 / Errors" value={formatValue(decisionPointIndex?.summary?.error_count)} />
               <InfoStat title="警告 / Warnings" value={formatValue(decisionPointIndex?.summary?.warning_count)} />
+              <InfoStat
+                title="牌效候选 / Shape"
+                value={formatValue(decisionPointIndex?.summary?.shape_candidate_point_count)}
+              />
+              <InfoStat
+                title="精确匹配 / Exact"
+                value={formatValue(decisionPointIndex?.summary?.shape_exact_match_count)}
+              />
+              <InfoStat
+                title="同种匹配 / Kind"
+                value={formatValue(decisionPointIndex?.summary?.shape_kind_match_count)}
+              />
+              <InfoStat
+                title="未匹配 / Unmatched"
+                value={formatValue(decisionPointIndex?.summary?.shape_unmatched_count)}
+              />
+              <InfoStat
+                title="实际弃牌关联 / Actual"
+                value={formatValue(decisionPointIndex?.summary?.actual_action_link_count)}
+              />
+              <InfoStat
+                title="引擎与实际不同 / Different"
+                value={formatValue(decisionPointIndex?.summary?.engine_actual_different_count)}
+              />
             </dl>
             {decisionPoints.length ? (
               <div className="decision-workspace">
@@ -820,6 +848,7 @@ export function App() {
                         <span>{formatValue(point.event_type)}</span>
                         <span>
                           <RecommendationInline candidate={point.recommended_action} />
+                          <DecisionPointShapeSummary point={point} />
                         </span>
                         <span className={`status-pill status-${statusClass(point.engine_status)}`}>
                           {formatValue(point.engine_status)}
@@ -1068,6 +1097,37 @@ function RecommendationInline({ candidate }: { candidate: AnyRecord | undefined 
   )
 }
 
+function DecisionPointShapeSummary({ point }: { point: AnyRecord }) {
+  const match = point.recommendation_shape_match
+  const matchedOption = match?.matched_option
+  const option = matchedOption ?? (
+    Array.isArray(point.discard_options) ? point.discard_options[0] : null
+  )
+  const actual = point.actual_action
+  const actualShape = point.actual_shape_match
+  const engineActual = point.engine_actual_match
+  if (!option && !actual) {
+    return match ? <small>shape match: {formatValue(match.status)}</small> : null
+  }
+  return (
+    <span>
+      {option ? (
+        <small>
+          shape {formatValue(match?.status ?? "top")} #{formatValue(option.rank)}: {" "}
+          <TileBadge tile={String(option.tile)} compact /> {option.resulting_shanten}-shanten ·
+          {` ${option.total_effective_tiles} effective`}
+        </small>
+      ) : null}
+      {actual ? (
+        <small>
+          actual: <TileBadge tile={String(actual.tile)} compact /> · shape {formatValue(actualShape?.status)}
+          {` · engine ${formatValue(engineActual?.status)}`}
+        </small>
+      ) : null}
+    </span>
+  )
+}
+
 function TileBadge({ tile, compact = false }: { tile: string; compact?: boolean }) {
   const display = tileDisplay(tile)
   return (
@@ -1130,5 +1190,21 @@ function TileMetricList({
         </li>
       ))}
     </ul>
+  )
+}
+
+function DiscardOptionList({ items }: { items: AnyRecord[] }) {
+  if (!items.length) {
+    return <p>No draw-phase discard options</p>
+  }
+  return (
+    <ol className="metric-list">
+      {items.slice(0, 8).map((item) => (
+        <li key={String(item.tile)}>
+          <TileBadge tile={String(item.tile)} compact /> {item.resulting_shanten}-shanten
+          {` · ${item.total_effective_tiles} effective`}
+        </li>
+      ))}
+    </ol>
   )
 }

@@ -119,6 +119,19 @@ def test_session_step_result_to_view_includes_summary() -> None:
     assert view["table"]["players"][0]["hand_count"] == 13
 
 
+def test_draw_step_view_exposes_discard_options_instead_of_waits() -> None:
+    session = MahjongSession(actor=0)
+    session.apply_event(start_kyoku_event())
+
+    result = session.apply_event(
+        MjaiEvent.from_dict({"type": "tsumo", "actor": 0, "pai": "5m"})
+    )
+    view = session_step_result_to_view(result, table=session.table)
+
+    assert view["agent_analysis"]["waits"] == []
+    assert view["agent_analysis"]["discard_options"]
+
+
 def test_api_event_response_includes_view() -> None:
     api = TestClient(create_app())
     session_id = api.post("/sessions", json={"actor": 0, "engine": "mock"}).json()[

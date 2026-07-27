@@ -2,5 +2,21 @@
   "actor": 0,
   "event_count": 4,
   "issue_count": 0,
-  "step_count": 4
+  "step_count": 4,
+  "discard_options": {
+    "draw_phase_step_count": 0,
+    "latest_option_count": 0
+  },
+  "recommendation_shape": {
+    "evaluated_count": 0,
+    "not_available_count": 4,
+    "latest_evaluated": null
+  },
+  "actual_actions": {"discard_count": 0, "latest": null},
+  "steps": [
+    {"sequence": 1, "event_type": "start_kyoku", "discard_option_count": 0, "event_action": null},
+    {"sequence": 2, "event_type": "reach", "discard_option_count": 0, "event_action": null},
+    {"sequence": 3, "event_type": "reach_accepted", "discard_option_count": 0, "event_action": null},
+    {"sequence": 4, "event_type": "dora", "discard_option_count": 0, "event_action": null}
+  ]
 }

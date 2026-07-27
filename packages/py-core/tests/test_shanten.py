@@ -1,5 +1,6 @@
 from mahjong_agent.protocol.tiles import Tile
 from mahjong_agent.rules.shanten import (
+    SPECIAL_HAND_SHANTEN_UNAVAILABLE,
     calculate_shanten,
     chiitoitsu_shanten,
     kokushi_shanten,
@@ -140,3 +141,49 @@ def test_red_five_does_not_break_combined_shanten() -> None:
     )
 
     assert calculate_shanten(hand).best == 0
+
+
+def test_fixed_meld_completed_standard_hand_returns_minus_one() -> None:
+    concealed = tiles(
+        ["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "E", "5m", "5m"]
+    )
+
+    result = calculate_shanten(concealed, fixed_melds=1)
+
+    assert result.normal == -1
+    assert result.best == -1
+    assert result.best_types == ("normal",)
+
+
+def test_fixed_meld_tenpai_and_one_shanten() -> None:
+    tenpai = tiles(
+        ["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "4m", "5m"]
+    )
+    one_shanten = tiles(
+        ["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "4m", "7m"]
+    )
+
+    assert calculate_shanten(tenpai, fixed_melds=1).best == 0
+    assert calculate_shanten(one_shanten, fixed_melds=1).best == 1
+
+
+def test_fixed_meld_disables_special_hand_paths() -> None:
+    concealed_pairs = tiles(
+        ["1m", "1m", "2m", "2m", "3p", "3p", "4p", "4p", "5s", "5s"]
+    )
+
+    result = calculate_shanten(concealed_pairs, fixed_melds=1)
+
+    assert result.chiitoitsu == SPECIAL_HAND_SHANTEN_UNAVAILABLE
+    assert result.kokushi == SPECIAL_HAND_SHANTEN_UNAVAILABLE
+    assert result.best_types == ("normal",)
+
+
+def test_fixed_meld_count_is_validated() -> None:
+    for invalid in (-1, 5, 1.5, True):
+        try:
+            calculate_shanten([], fixed_melds=invalid)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"fixed_melds={invalid!r} should be rejected")

@@ -72,6 +72,104 @@ Then check the local health endpoint:
 curl http://127.0.0.1:8000/health
 ```
 
+## Screen recognizer prototype
+
+Install the optional Pillow dependency and use a calibrated config/template
+directory:
+
+```bash
+pip install -e ".[screen]"
+python -m mahjong_agent.sources.screen_recognizer_cli --image screenshot.png --config examples/screen_recognizer_config.example.json
+```
+
+Template filenames use mjai tile labels such as `1m.png`, `5pr.png`, or
+`E.png`. The reserved `empty.png` label represents an unoccupied draw slot and
+is omitted from the recognized hand.
+
+Continuous `--watch` mode emits observations only. It intentionally cannot be
+combined with `--post-live-url`, because frame-to-frame hand changes are not
+yet authoritative mjai draw/discard/call events. One-shot posting also refuses
+results below `min_confidence`.
+
+For a passive in-game smoke test, add `--analyze-hand`. High-confidence
+closed-hand observations include shanten/waits/ukeire or ranked discard
+shapes. Analysis is blocked if any configured hand slot is below
+`min_confidence`, and all effective-tile counts are explicitly based on the own
+hand only (no opponent discards are recognized yet):
+
+```bash
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --window-title "麻雀一番街" --watch --analyze-hand --human \
+  --top-discard-options 3 \
+  --failure-capture-dir artifacts/screen-capture/failures
+```
+
+`--human` prints and immediately flushes one concise line per stable hand.
+Choose `--compact` instead for bounded JSON, or omit both for the full payload.
+Optional `--failure-capture-dir` stores one frame per newly emitted recognition
+failure for later targeted calibration. Watch and one-shot capture images are
+closed after use so long runs do not retain every Pillow image.
+
+`--fixed-melds auto` is the default and infers 0-4 fixed melds from stable
+concealed counts (13/14, 10/11, 7/8, 4/5, or 1/2). Explicit values 0-4 remain
+available as overrides. This removes the analysis-side restart after a call,
+but the included geometry is only verified for a closed hand; called-hand
+layouts may need separate calibration. This mode never clicks the game and
+still cannot post watch frames to the live API.
+
+Before editing region coordinates, capture the exact current client geometry:
+
+```bash
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --window-title "SakuraCat" --capture-out artifacts/screen-capture/current.png
+```
+
+`--capture-out` does not require a recognizer config and reports the captured
+pixel dimensions.
+
+For a known missing position variant, use `--region-indices` to avoid rewriting
+unrelated slots. Labels map one-to-one to the listed zero-based indices:
+
+```bash
+python -m mahjong_agent.sources.screen_template_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --source-image artifacts/screen-capture/calibration.png \
+  --labels 5p,N --region-indices 3,11 --slot-variants
+```
+
+Batch-check a calibrated image directory without reloading templates per file:
+
+```bash
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --image-dir artifacts/screen-capture/replay_steps_20260625 \
+  --require-all-gates
+```
+
+Use `--template-audit` with the same config to list present and missing
+canonical tile faces. This is separate from directory pass rate because many
+slot variants may still cover only a small subset of the 37 visible faces.
+
+For the installed 2586x1530 Riichi City client, the repository includes exact
+hand-slot coordinates recovered from the existing replay artifacts. Populate
+its local template directory from a visible known hand (labels must be the
+actual left-to-right tiles; use `empty` for an unoccupied draw slot):
+
+```bash
+python -m mahjong_agent.sources.screen_template_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --window-title "麻雀一番街" \
+  --labels 1m,2m,3m,4m,5m,6m,7m,8m,9m,E,S,W,N,empty \
+  --slot-variants --overwrite
+```
+
+Repeat calibration with different known hands to cover more tile faces. The
+example labels are not inferred from the screen and must be replaced with what
+is visibly present. Slot calibration also writes one canonical `tile.png`
+fallback per distinct label; `tile__slotN.png` variants are only compared at
+their matching position to keep live matching fast as coverage grows.
+
 The replay analysis flow is:
 
 ```text
@@ -192,6 +290,14 @@ The first rule-analysis layer supports:
 * tenpai wait detection
 * ukeire calculation
 * one-player `RuleAnalyzer` over `TableState`
+* fixed chi / pon / kan support in standard shanten, waits, and ukeire
+* draw-phase discard shape candidates with post-discard waits / ukeire
+
+For a 13-tile effective hand, `RuleAnalyzer` returns waits or ukeire. For a
+14-tile effective hand after a draw, it returns `discard_options` instead of
+adding an invalid fifteenth tile. Options are ordered by shape only: lower
+resulting shanten, then more effective tiles, then deterministic tile order.
+Mortal/Akagi remains the decision engine for strategy beyond this rule metric.
 
 ## Engine boundary
 
@@ -599,6 +705,24 @@ recommendation summaries, issue codes, shanten/waits/ukeire, and engine
 snapshot data for UI and future training plumbing. It does not score moves or
 detect mistakes. See `../../docs/DECISION_POINTS.md`.
 
+M42 upgrades the decision point index to `decision_point_index_v1`. Draw-phase
+points additionally expose a bounded list of shape-only discard summaries and
+the total candidate count. Recording review reports include the latest bounded
+summary, and review diff reports candidate-summary changes as warnings.
+
+M43 adds `recommendation_shape_match` to review steps and decision points.
+Discard recommendations are matched by normalized exact tile first, then by
+34-kind for red-five equivalence. Reports count exact, kind, unmatched,
+unavailable, and non-discard statuses; review diff treats summary changes as
+warnings. This is a debugging cross-reference, not discard-quality judgment.
+
+M44 upgrades the index to `decision_point_index_v2`. Draw/call decision points
+can link to a subsequent same-actor `dahai` inside a strict action window and
+expose `actual_action`, `actual_shape_match`, and `engine_actual_match`.
+Recording review retains compact normalized discard actions, and review diff
+treats actual-action summary changes as warnings. Links describe what happened;
+they do not label it good or bad.
+
 M30 exposes the same decision point index for active recorded API sessions:
 
 ```text
@@ -675,5 +799,7 @@ not implement UI, Tauri, real Mortal protocol integration, real model weights,
 yaku validation, full scoring, danger analysis, live capture, authentication,
 database-backed sessions, file upload, or platform-specific adapters.
 
-The current shanten implementation is focused on closed hand tile counts. It
-does not yet fully account for open melds when calculating shanten.
+Standard-hand shanten, waits, and ukeire account for fixed chi, pon, daiminkan,
+ankan, and kakan melds. The rule layer still evaluates tile shape only: it does
+not validate yaku, calculate scoring, or prove that every reported completed
+shape is legally winnable.

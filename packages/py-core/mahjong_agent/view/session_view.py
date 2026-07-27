@@ -49,6 +49,7 @@ def _agent_analysis_to_view(result: AgentAnalysisResult | None) -> dict | None:
         "waits": rule_analysis["waits"],
         "ukeire": rule_analysis["ukeire"],
         "total_ukeire": rule_analysis["total_ukeire"],
+        "discard_options": rule_analysis["discard_options"],
         "recommended_action": _candidate_to_view(result.recommended_action),
         "engine_decision": (
             agent_analysis_to_dict(result)["engine_decision"]

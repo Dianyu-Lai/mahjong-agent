@@ -100,3 +100,33 @@ def test_agent_explanation_is_non_empty() -> None:
     result = RealtimeAgent(engine=MockDecisionEngine()).analyze(table, 0)
 
     assert result.explanation
+
+
+def test_agent_explains_draw_phase_discard_shape() -> None:
+    table = table_with_hand(
+        tiles(
+            [
+                "4m",
+                "5m",
+                "1p",
+                "2p",
+                "3p",
+                "5p",
+                "5p",
+                "1s",
+                "2s",
+                "3s",
+                "E",
+                "E",
+                "E",
+                "9s",
+            ]
+        )
+    )
+
+    result = RealtimeAgent().analyze(table, 0)
+
+    assert result.rule_analysis.waits == []
+    assert result.rule_analysis.discard_options[0].tile.to_mjai() == "9s"
+    assert "draw phase" in result.explanation
+    assert "discarding 9s" in result.explanation

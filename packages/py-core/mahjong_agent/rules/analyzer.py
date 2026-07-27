@@ -3,6 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mahjong_agent.protocol.tiles import kind_index_to_mjai
+from mahjong_agent.rules.discards import DiscardOption, analyze_discards
 from mahjong_agent.rules.shanten import ShantenResult, calculate_shanten
 from mahjong_agent.rules.ukeire import (
     Ukeire,
@@ -21,6 +22,7 @@ class RuleAnalysisResult:
     waits: list[Wait]
     ukeire: list[Ukeire]
     total_ukeire: int
+    discard_options: list[DiscardOption]
 
 
 class RuleAnalyzer:
@@ -28,16 +30,35 @@ class RuleAnalyzer:
         if not 0 <= actor < len(table.players):
             raise ValueError(f"actor must be a valid player seat, got {actor}.")
 
-        hand = table.players[actor].hand
+        player = table.players[actor]
+        hand = player.hand
+        fixed_melds = len(player.melds)
         visible_counts = _table_visible_counts34(table)
-        shanten = calculate_shanten(hand)
+        shanten = calculate_shanten(hand, fixed_melds=fixed_melds)
 
         waits: list[Wait] = []
         ukeire: list[Ukeire] = []
-        if shanten.best == 0:
-            waits = find_waits(hand, visible_counts)
+        discard_options: list[DiscardOption] = []
+        effective_tile_count = len(hand) + 3 * fixed_melds
+        is_draw_phase = effective_tile_count % 3 == 2
+        if shanten.best >= 0 and is_draw_phase:
+            discard_options = analyze_discards(
+                hand,
+                visible_counts,
+                fixed_melds=fixed_melds,
+            )
+        elif shanten.best == 0:
+            waits = find_waits(
+                hand,
+                visible_counts,
+                fixed_melds=fixed_melds,
+            )
         elif shanten.best >= 1:
-            ukeire = calculate_ukeire(hand, visible_counts)
+            ukeire = calculate_ukeire(
+                hand,
+                visible_counts,
+                fixed_melds=fixed_melds,
+            )
 
         return RuleAnalysisResult(
             actor=actor,
@@ -45,6 +66,7 @@ class RuleAnalyzer:
             waits=waits,
             ukeire=ukeire,
             total_ukeire=total_ukeire_tiles(ukeire),
+            discard_options=discard_options,
         )
 
 
@@ -58,24 +80,38 @@ def rule_analysis_to_dict(result: RuleAnalysisResult) -> dict:
             "best": result.shanten.best,
             "best_types": list(result.shanten.best_types),
         },
-        "waits": [
-            {
-                "tile": kind_index_to_mjai(wait.tile_kind),
-                "tile_kind": wait.tile_kind,
-                "remaining": wait.remaining,
-            }
-            for wait in result.waits
-        ],
-        "ukeire": [
-            {
-                "tile": kind_index_to_mjai(item.tile_kind),
-                "tile_kind": item.tile_kind,
-                "remaining": item.remaining,
-                "resulting_shanten": item.resulting_shanten,
-            }
-            for item in result.ukeire
-        ],
+        "waits": [_wait_to_dict(wait) for wait in result.waits],
+        "ukeire": [_ukeire_to_dict(item) for item in result.ukeire],
         "total_ukeire": result.total_ukeire,
+        "discard_options": [
+            {
+                "tile": option.tile.to_mjai(),
+                "tile_kind": option.tile.kind_index(),
+                "resulting_shanten": option.shanten.best,
+                "best_types": list(option.shanten.best_types),
+                "waits": [_wait_to_dict(wait) for wait in option.waits],
+                "ukeire": [_ukeire_to_dict(item) for item in option.ukeire],
+                "total_effective_tiles": option.total_effective_tiles,
+            }
+            for option in result.discard_options
+        ],
+    }
+
+
+def _wait_to_dict(wait: Wait) -> dict:
+    return {
+        "tile": kind_index_to_mjai(wait.tile_kind),
+        "tile_kind": wait.tile_kind,
+        "remaining": wait.remaining,
+    }
+
+
+def _ukeire_to_dict(item: Ukeire) -> dict:
+    return {
+        "tile": kind_index_to_mjai(item.tile_kind),
+        "tile_kind": item.tile_kind,
+        "remaining": item.remaining,
+        "resulting_shanten": item.resulting_shanten,
     }
 
 

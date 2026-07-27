@@ -1,1 +1,14 @@
 configs/*.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Rust
+target/
+
+# Local captures and generated debug artifacts
+artifacts/
+packages/py-core/artifacts/
+packages/py-core/examples/templates/

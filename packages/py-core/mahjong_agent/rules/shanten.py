@@ -10,6 +10,7 @@ from mahjong_agent.protocol.tiles import Tile
 HAND_TYPE_NORMAL = "normal"
 HAND_TYPE_CHIITOITSU = "chiitoitsu"
 HAND_TYPE_KOKUSHI = "kokushi"
+SPECIAL_HAND_SHANTEN_UNAVAILABLE = 99
 
 YAOCHU_INDICES = (0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33)
 
@@ -47,10 +48,19 @@ def kokushi_shanten(counts34: Sequence[int]) -> int:
     return 13 - unique_yaochu - int(has_pair)
 
 
-def normal_shanten(counts34: Sequence[int]) -> int:
+def normal_shanten(
+    counts34: Sequence[int],
+    *,
+    fixed_melds: int = 0,
+) -> int:
     _validate_counts34_shape(counts34)
+    _validate_fixed_melds(fixed_melds)
     counts_tuple = tuple(counts34)
-    best = _normal_shanten_with_pair_choice(counts_tuple, pair=0)
+    best = _normal_shanten_with_pair_choice(
+        counts_tuple,
+        pair=0,
+        fixed_melds=fixed_melds,
+    )
 
     for index, count in enumerate(counts_tuple):
         if count >= 2:
@@ -58,17 +68,30 @@ def normal_shanten(counts34: Sequence[int]) -> int:
             mutable_counts[index] -= 2
             best = min(
                 best,
-                _normal_shanten_with_pair_choice(tuple(mutable_counts), pair=1),
+                _normal_shanten_with_pair_choice(
+                    tuple(mutable_counts),
+                    pair=1,
+                    fixed_melds=fixed_melds,
+                ),
             )
 
     return best
 
 
-def calculate_shanten(tiles: Iterable[Tile]) -> ShantenResult:
+def calculate_shanten(
+    tiles: Iterable[Tile],
+    *,
+    fixed_melds: int = 0,
+) -> ShantenResult:
+    _validate_fixed_melds(fixed_melds)
     counts = tiles_to_counts34(tiles)
-    normal = normal_shanten(counts)
-    chiitoitsu = chiitoitsu_shanten(counts)
-    kokushi = kokushi_shanten(counts)
+    normal = normal_shanten(counts, fixed_melds=fixed_melds)
+    if fixed_melds:
+        chiitoitsu = SPECIAL_HAND_SHANTEN_UNAVAILABLE
+        kokushi = SPECIAL_HAND_SHANTEN_UNAVAILABLE
+    else:
+        chiitoitsu = chiitoitsu_shanten(counts)
+        kokushi = kokushi_shanten(counts)
     values = {
         HAND_TYPE_NORMAL: normal,
         HAND_TYPE_CHIITOITSU: chiitoitsu,
@@ -90,11 +113,26 @@ def _validate_counts34_shape(counts34: Sequence[int]) -> None:
         raise ValueError(f"Expected 34 tile counts, got {len(counts34)}.")
 
 
-def _normal_shanten_with_pair_choice(counts34: tuple[int, ...], pair: int) -> int:
-    best = 8
+def _validate_fixed_melds(fixed_melds: int) -> None:
+    if isinstance(fixed_melds, bool) or not isinstance(fixed_melds, int):
+        raise ValueError("fixed_melds must be an integer between 0 and 4.")
+    if not 0 <= fixed_melds <= 4:
+        raise ValueError("fixed_melds must be between 0 and 4.")
+
+
+def _normal_shanten_with_pair_choice(
+    counts34: tuple[int, ...],
+    pair: int,
+    fixed_melds: int,
+) -> int:
+    concealed_meld_slots = 4 - fixed_melds
+    best = 8 - 2 * fixed_melds - pair
     for melds, taatsu in _extract_melds_and_taatsu(counts34):
-        capped_taatsu = min(taatsu, 4 - melds)
-        best = min(best, 8 - 2 * melds - capped_taatsu - pair)
+        if melds > concealed_meld_slots:
+            continue
+        capped_taatsu = min(taatsu, concealed_meld_slots - melds)
+        total_melds = fixed_melds + melds
+        best = min(best, 8 - 2 * total_melds - capped_taatsu - pair)
     return best
 
 

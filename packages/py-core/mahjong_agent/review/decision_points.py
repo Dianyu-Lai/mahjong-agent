@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -17,6 +17,25 @@ from mahjong_agent.review.recording_review import (
     generate_recording_review,
     load_recording_artifacts,
 )
+from mahjong_agent.review.shape_match import (
+    match_engine_to_actual_action,
+    match_recommendation_to_shape_options,
+)
+
+
+ACTION_WINDOW_BOUNDARIES = {
+    "tsumo",
+    "start_kyoku",
+    "end_kyoku",
+    "hora",
+    "ryukyoku",
+    "chi",
+    "pon",
+    "daiminkan",
+    "ankan",
+    "kakan",
+    "reach_accepted",
+}
 
 
 def build_decision_point_index(recording_dir: str | Path) -> dict[str, Any]:
@@ -49,10 +68,11 @@ def build_decision_point_index_from_report(report: Mapping[str, Any]) -> dict[st
         _decision_point(step, snapshots=snapshots, issues=issues, fallback_sequence=index)
         for index, step in enumerate(steps, start=1)
     ]
+    points = _link_actual_actions(points)
     return _ordered(
         {
             "ok": True,
-            "schema": "decision_point_index_v0",
+            "schema": "decision_point_index_v2",
             "summary": _summary(points),
             "decision_points": points,
         }
@@ -81,19 +101,52 @@ def _decision_point(
     )
     engine_status = _engine_status(engine_result, validation_status)
     point_issues = _issues_for_point(issues, sequence)
+    discard_options = _stable_ranked_options(step.get("discard_options"))
+    discard_option_keys = _stable_ranked_options(step.get("discard_option_keys"))
+    all_discard_options = _merge_shape_options(discard_options, discard_option_keys)
+    discard_option_count = _int_or(
+        step.get("discard_option_count"),
+        len(discard_options),
+    )
+    recommendation_shape_match = _mapping(step.get("recommendation_shape_match"))
+    if not recommendation_shape_match:
+        recommendation_shape_match = (
+            match_recommendation_to_shape_options(
+                recommendation,
+                all_discard_options,
+            )
+            or {}
+        )
     return _ordered(
         {
             "actor": _optional_int(step.get("actor")),
+            "actual_action": None,
+            "actual_shape_match": None,
             "engine_status": engine_status,
             "event_index": sequence - 1,
             "event_type": _string_or(step.get("event_type"), None),
             "has_engine_result": bool(engine_result),
+            "has_shape_discard_options": discard_option_count > 0,
             "has_usable_recommendation": bool(
                 recommendation is not None and validation_status == "valid"
             ),
             "issue_codes": sorted({issue.code for issue in point_issues}),
             "issues": [issue_to_dict(issue) for issue in point_issues],
             "recommended_action": recommendation,
+            "recommendation_shape_match": (
+                _stable_value(recommendation_shape_match)
+                if recommendation_shape_match
+                else None
+            ),
+            "discard_option_count": discard_option_count,
+            "discard_options": discard_options,
+            "discard_option_keys": discard_option_keys,
+            "engine_actual_match": None,
+            "event_action": (
+                _stable_value(_mapping(step.get("event_action")))
+                if _mapping(step.get("event_action"))
+                else None
+            ),
             "sequence": sequence,
             "shanten": _optional_int(step.get("shanten")),
             "snapshot": _snapshot_summary(sequence, snapshot),
@@ -124,7 +177,13 @@ def _action_summary(value: Mapping[str, Any]) -> dict[str, Any]:
         value.get("action_type"),
         _string_or(value.get("type"), _string_or(raw.get("type"), raw.get("action_type"))),
     )
-    tile = _string_or(value.get("tile"), _string_or(value.get("pai"), _string_or(raw.get("pai"), raw.get("tile"))))
+    tile = _string_or(
+        value.get("tile"),
+        _string_or(
+            value.get("pai"),
+            _string_or(raw.get("pai"), raw.get("tile")),
+        ),
+    )
     data = {
         "action_type": action_type,
         "tile": tile,
@@ -172,6 +231,33 @@ def _summary(points: list[dict[str, Any]]) -> dict[str, Any]:
                 if point.get("validation_status") in {"illegal", "unsupported"}
             ),
             "point_count": len(points),
+            "shape_candidate_point_count": sum(
+                1 for point in points if point.get("has_shape_discard_options")
+            ),
+            "shape_exact_match_count": _shape_status_count(points, "exact"),
+            "shape_kind_match_count": _shape_status_count(points, "kind"),
+            "shape_unmatched_count": _shape_status_count(points, "unmatched"),
+            "actual_action_link_count": sum(
+                1 for point in points if point.get("actual_action") is not None
+            ),
+            "actual_shape_exact_count": _nested_status_count(
+                points, "actual_shape_match", "exact"
+            ),
+            "actual_shape_kind_count": _nested_status_count(
+                points, "actual_shape_match", "kind"
+            ),
+            "actual_shape_unmatched_count": _nested_status_count(
+                points, "actual_shape_match", "unmatched"
+            ),
+            "engine_actual_exact_count": _nested_status_count(
+                points, "engine_actual_match", "exact"
+            ),
+            "engine_actual_kind_count": _nested_status_count(
+                points, "engine_actual_match", "kind"
+            ),
+            "engine_actual_different_count": _nested_status_count(
+                points, "engine_actual_match", "different"
+            ),
             "unavailable_count": sum(
                 1
                 for point in points
@@ -190,6 +276,78 @@ def _is_error(point: Mapping[str, Any]) -> bool:
     return any(
         isinstance(issue, Mapping) and issue.get("severity") == "error"
         for issue in _list_of_mappings(point.get("issues"))
+    )
+
+
+def _shape_status_count(points: list[dict[str, Any]], status: str) -> int:
+    return sum(
+        1
+        for point in points
+        if _mapping(point.get("recommendation_shape_match")).get("status") == status
+    )
+
+
+def _nested_status_count(
+    points: list[dict[str, Any]],
+    field: str,
+    status: str,
+) -> int:
+    return sum(
+        1 for point in points if _mapping(point.get(field)).get("status") == status
+    )
+
+
+def _link_actual_actions(points: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    for index, point in enumerate(points):
+        if not point.get("has_shape_discard_options"):
+            continue
+        actor = _optional_int(point.get("actor"))
+        if actor is None:
+            continue
+        for candidate in points[index + 1 :]:
+            event_type = _string_or(candidate.get("event_type"), None)
+            if event_type == "dahai":
+                actual_action = _mapping(candidate.get("event_action"))
+                if _optional_int(actual_action.get("actor")) == actor:
+                    if actual_action:
+                        shape_options = _merge_shape_options(
+                            _list_of_mappings(point.get("discard_options")),
+                            _list_of_mappings(point.get("discard_option_keys")),
+                        )
+                        point["actual_action"] = _stable_value(actual_action)
+                        point["actual_shape_match"] = (
+                            match_recommendation_to_shape_options(
+                                actual_action,
+                                shape_options,
+                            )
+                        )
+                        point["engine_actual_match"] = match_engine_to_actual_action(
+                            _mapping(point.get("recommended_action")),
+                            actual_action,
+                        )
+                break
+            if event_type in ACTION_WINDOW_BOUNDARIES:
+                break
+    return [_ordered(point) for point in points]
+
+
+def _merge_shape_options(
+    summaries: Sequence[Mapping[str, Any]],
+    keys: Sequence[Mapping[str, Any]],
+) -> list[Mapping[str, Any]]:
+    merged = [dict(option) for option in summaries]
+    seen_ranks = {_optional_int(option.get("rank")) for option in merged}
+    merged.extend(
+        dict(option)
+        for option in keys
+        if _optional_int(option.get("rank")) not in seen_ranks
+    )
+    return sorted(
+        merged,
+        key=lambda option: (
+            _int_or(option.get("rank"), 999),
+            json.dumps(option, sort_keys=True, separators=(",", ":")),
+        ),
     )
 
 
@@ -249,6 +407,20 @@ def _stable_list(value: Any) -> list[Any]:
     return sorted(
         [_stable_value(item) for item in value],
         key=lambda item: json.dumps(item, sort_keys=True, separators=(",", ":")),
+    )
+
+
+def _stable_ranked_options(value: Any) -> list[dict[str, Any]]:
+    options = [
+        _ordered({str(key): _stable_value(item) for key, item in option.items()})
+        for option in _list_of_mappings(value)
+    ]
+    return sorted(
+        options,
+        key=lambda option: (
+            _int_or(option.get("rank"), 999),
+            json.dumps(option, sort_keys=True, separators=(",", ":")),
+        ),
     )
 
 

@@ -2,5 +2,28 @@
   "actor": 0,
   "event_count": 3,
   "issue_count": 0,
-  "step_count": 3
+  "step_count": 3,
+  "discard_options": {
+    "draw_phase_step_count": 1,
+    "latest_sequence": 2,
+    "latest_option_count": 12
+  },
+  "recommendation_shape": {
+    "evaluated_count": 1,
+    "exact_count": 1,
+    "latest_evaluated": {
+      "status": "exact",
+      "recommended_tile": "1m",
+      "matched_option": {"rank": 4, "tile": "1m"}
+    }
+  },
+  "actual_actions": {
+    "discard_count": 1,
+    "latest": {"action_type": "dahai", "tile": "5m", "sequence": 3}
+  },
+  "steps": [
+    {"sequence": 1, "event_type": "start_kyoku", "discard_option_count": 0, "event_action": null},
+    {"sequence": 2, "event_type": "tsumo", "discard_option_count": 12, "recommendation_shape_match": {"status": "exact", "matched_option": {"rank": 4, "tile": "1m"}}, "event_action": null},
+    {"sequence": 3, "event_type": "dahai", "discard_option_count": 0, "event_action": {"action_type": "dahai", "tile": "5m"}}
+  ]
 }

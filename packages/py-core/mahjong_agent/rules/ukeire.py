@@ -21,7 +21,10 @@ class Ukeire:
 
 
 def find_waits(
-    tiles: Iterable[Tile], visible_counts34: Sequence[int] | None = None
+    tiles: Iterable[Tile],
+    visible_counts34: Sequence[int] | None = None,
+    *,
+    fixed_melds: int = 0,
 ) -> list[Wait]:
     hand = list(tiles)
     own_counts = tiles_to_counts34(hand)
@@ -33,7 +36,7 @@ def find_waits(
         if remaining <= 0:
             continue
         candidate_hand = [*hand, tile_from_kind(tile_kind)]
-        if calculate_shanten(candidate_hand).best == -1:
+        if calculate_shanten(candidate_hand, fixed_melds=fixed_melds).best == -1:
             waits.append(Wait(tile_kind=tile_kind, remaining=remaining))
 
     return sorted(waits, key=lambda wait: wait.tile_kind)
@@ -42,9 +45,11 @@ def find_waits(
 def calculate_ukeire(
     tiles: Iterable[Tile],
     visible_counts34: Sequence[int] | None = None,
+    *,
+    fixed_melds: int = 0,
 ) -> list[Ukeire]:
     hand = list(tiles)
-    current_shanten = calculate_shanten(hand).best
+    current_shanten = calculate_shanten(hand, fixed_melds=fixed_melds).best
     own_counts = tiles_to_counts34(hand)
     visible_counts = _visible_counts(visible_counts34)
     ukeire = []
@@ -54,7 +59,10 @@ def calculate_ukeire(
         if remaining <= 0:
             continue
         candidate_hand = [*hand, tile_from_kind(tile_kind)]
-        resulting_shanten = calculate_shanten(candidate_hand).best
+        resulting_shanten = calculate_shanten(
+            candidate_hand,
+            fixed_melds=fixed_melds,
+        ).best
         if resulting_shanten < current_shanten:
             ukeire.append(
                 Ukeire(

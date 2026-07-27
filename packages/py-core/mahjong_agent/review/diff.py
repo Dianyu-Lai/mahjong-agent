@@ -78,6 +78,27 @@ def diff_review_dicts(
     _compare_warning_field(diffs, baseline, candidate, "shanten", "Shanten summary changed.")
     _compare_warning_field(diffs, baseline, candidate, "waits", "Waits summary changed.")
     _compare_warning_field(diffs, baseline, candidate, "ukeire", "Ukeire summary changed.")
+    _compare_warning_field(
+        diffs,
+        baseline,
+        candidate,
+        "discard_options",
+        "Discard option summary changed.",
+    )
+    _compare_warning_field(
+        diffs,
+        baseline,
+        candidate,
+        "recommendation_shape",
+        "Recommendation shape cross-reference changed.",
+    )
+    _compare_warning_field(
+        diffs,
+        baseline,
+        candidate,
+        "actual_actions",
+        "Actual action summary changed.",
+    )
     _compare_recommendation(diffs, baseline, candidate)
     _compare_warning_engine_counts(diffs, baseline, candidate)
 

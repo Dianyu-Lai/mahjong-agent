@@ -96,3 +96,36 @@ def test_red_five_does_not_break_ukeire() -> None:
 
     assert 2 in by_kind
     assert 5 in by_kind
+
+
+def test_fixed_meld_tenpai_waits() -> None:
+    concealed = tiles(
+        ["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "4m", "5m"]
+    )
+
+    waits = find_waits(concealed, fixed_melds=1)
+
+    assert [(wait.tile_kind, wait.remaining) for wait in waits] == [(2, 4), (5, 4)]
+
+
+def test_fixed_meld_waits_respect_visible_tiles() -> None:
+    concealed = tiles(
+        ["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "4m", "5m"]
+    )
+    visible_counts = [0] * 34
+    visible_counts[2] = 3
+
+    waits = find_waits(concealed, visible_counts, fixed_melds=1)
+
+    assert [(wait.tile_kind, wait.remaining) for wait in waits] == [(2, 1), (5, 4)]
+
+
+def test_fixed_meld_ukeire_improves_shanten() -> None:
+    concealed = tiles(
+        ["1p", "2p", "3p", "1s", "2s", "3s", "E", "E", "4m", "7m"]
+    )
+
+    ukeire = calculate_ukeire(concealed, fixed_melds=1)
+
+    assert ukeire
+    assert all(item.resulting_shanten == 0 for item in ukeire)

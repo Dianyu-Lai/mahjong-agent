@@ -27,6 +27,14 @@ def _hand_status(rule_analysis: RuleAnalysisResult) -> str:
     best = rule_analysis.shanten.best
     if best == -1:
         return "Current hand is complete."
+    if rule_analysis.discard_options:
+        top = rule_analysis.discard_options[0]
+        return (
+            "Current hand is in the draw phase with "
+            f"{len(rule_analysis.discard_options)} shape discard options; "
+            f"discarding {top.tile.to_mjai()} leaves {top.shanten.best}-shanten "
+            f"with {top.total_effective_tiles} effective tiles."
+        )
     if best == 0:
         if rule_analysis.waits:
             waits = ", ".join(

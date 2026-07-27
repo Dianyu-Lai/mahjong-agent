@@ -1,6 +1,8 @@
 """Recording review and replay regression helpers."""
 
 from mahjong_agent.review.models import (
+    ActualActionsSummary,
+    DiscardOptionsSummary,
     EngineDecisionSummary,
     GoldenCaseResult,
     GoldenSuiteReport,
@@ -12,6 +14,7 @@ from mahjong_agent.review.models import (
     ReviewError,
     ReviewIssue,
     ReviewStepSummary,
+    ShapeMatchSummary,
     ShantenSummary,
     UkeireSummary,
     WaitsSummary,
@@ -28,6 +31,7 @@ from mahjong_agent.review.diff import (
 )
 from mahjong_agent.review.qa import (
     discover_golden_cases,
+    normalize_decision_point_index_for_snapshot,
     normalize_regression_report_for_snapshot,
     normalize_review_report_for_snapshot,
     run_golden_suite,
@@ -67,6 +71,8 @@ from mahjong_agent.review.issues import (
 )
 
 __all__ = [
+    "ActualActionsSummary",
+    "DiscardOptionsSummary",
     "EngineDecisionSummary",
     "GoldenCaseResult",
     "GoldenSuiteReport",
@@ -79,6 +85,7 @@ __all__ = [
     "ReviewIssue",
     "StructuredReviewIssue",
     "ReviewStepSummary",
+    "ShapeMatchSummary",
     "ShantenSummary",
     "UkeireSummary",
     "WaitsSummary",
@@ -90,6 +97,7 @@ __all__ = [
     "diff_review_report_files",
     "diff_review_reports",
     "discover_golden_cases",
+    "normalize_decision_point_index_for_snapshot",
     "normalize_regression_report_for_snapshot",
     "normalize_review_report_for_snapshot",
     "run_golden_suite",

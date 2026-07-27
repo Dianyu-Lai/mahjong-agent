@@ -10,6 +10,7 @@ from mahjong_agent.api.session_manager import SessionManager
 from mahjong_agent.engines.config import EXTERNAL_ENGINE_ENV
 from mahjong_agent.review import (
     ReviewError,
+    collect_recording_issues,
     generate_recording_review,
     load_recording_artifacts,
     run_recording_regression,
@@ -138,6 +139,120 @@ def test_review_report_includes_latest_waits_when_available(tmp_path: Path) -> N
     assert report["shanten"]["last"] == 0
     assert report["waits"]["first_tenpai_step"] == 1
     assert report["waits"]["latest"]
+
+
+def test_review_report_includes_bounded_discard_option_summary(tmp_path: Path) -> None:
+    manager = SessionManager()
+    session_id = manager.create_session(
+        actor=0,
+        engine="mock",
+        recording={"enabled": True, "directory": str(tmp_path)},
+    )
+    manager.apply_raw_event(session_id, start_event())
+    manager.apply_raw_event(session_id, {"type": "tsumo", "actor": 0, "pai": "9s"})
+    recording_dir = Path(manager.recording_info(session_id)["path"])
+
+    report = generate_recording_review(recording_dir).to_dict()
+
+    draw_step = report["steps"][1]
+    assert draw_step["discard_option_count"] > 0
+    assert len(draw_step["discard_options"]) <= 8
+    assert draw_step["discard_options"][0]["tile"] == "9s"
+    assert draw_step["discard_options"][0]["wait_count"] == 2
+    assert report["discard_options"]["draw_phase_step_count"] == 1
+    assert report["discard_options"]["latest_sequence"] == 2
+    assert report["discard_options"]["latest_top_options"][0]["tile"] == "9s"
+    assert draw_step["recommendation_shape_match"]["status"] == "exact"
+    assert draw_step["recommendation_shape_match"]["matched_option"]["tile"] == "4m"
+    assert report["recommendation_shape"]["evaluated_count"] == 1
+    assert report["recommendation_shape"]["exact_count"] == 1
+    assert report["recommendation_shape"]["not_available_count"] == 1
+    assert report["recommendation_shape"]["latest_evaluated"]["status"] == "exact"
+
+
+def test_shape_match_uses_candidates_beyond_bounded_review_list(tmp_path: Path) -> None:
+    recording_dir = create_recording(tmp_path)
+    steps_path = recording_dir / "steps.jsonl"
+    step = json.loads(steps_path.read_text(encoding="utf-8"))
+    labels = ["1m", "2m", "3m", "4m", "5m", "6m", "7m", "8m", "9m"]
+    step["result"]["agent_analysis"]["rule_analysis"]["discard_options"] = [
+        {
+            "tile": tile,
+            "tile_kind": index,
+            "resulting_shanten": 1,
+            "best_types": ["normal"],
+            "waits": [],
+            "ukeire": [],
+            "total_effective_tiles": 4,
+        }
+        for index, tile in enumerate(labels)
+    ]
+    step["result"]["agent_analysis"]["recommended_action"] = {
+        "action_type": "dahai",
+        "tile": "9m",
+        "tile_kind": 8,
+    }
+    steps_path.write_text(json.dumps(step) + "\n", encoding="utf-8")
+
+    report = generate_recording_review(recording_dir).to_dict()
+    summary = report["steps"][0]
+
+    assert summary["discard_option_count"] == 9
+    assert len(summary["discard_options"]) == 8
+    assert summary["recommendation_shape_match"]["status"] == "exact"
+    assert summary["recommendation_shape_match"]["matched_option"]["rank"] == 9
+
+
+def test_review_flags_malformed_discard_option(tmp_path: Path) -> None:
+    recording_dir = create_recording(tmp_path)
+    steps_path = recording_dir / "steps.jsonl"
+    step = json.loads(steps_path.read_text(encoding="utf-8"))
+    step["result"]["agent_analysis"]["rule_analysis"]["discard_options"] = [
+        {"tile": "9s"}
+    ]
+    steps_path.write_text(json.dumps(step) + "\n", encoding="utf-8")
+
+    report = generate_recording_review(recording_dir).to_dict()
+
+    assert report["steps"][0]["discard_option_count"] == 0
+    assert any(issue["code"] == "invalid_discard_option" for issue in report["issues"])
+    assert any(
+        issue.code == "review.invalid_discard_option"
+        for issue in collect_recording_issues(recording_dir)
+    )
+
+
+def test_review_retains_normalized_actual_discard_action(tmp_path: Path) -> None:
+    manager = SessionManager()
+    session_id = manager.create_session(
+        actor=0,
+        engine="mock",
+        recording={"enabled": True, "directory": str(tmp_path)},
+    )
+    manager.apply_raw_event(session_id, start_event())
+    manager.apply_raw_event(session_id, {"type": "tsumo", "actor": 0, "pai": "9s"})
+    manager.apply_raw_event(
+        session_id,
+        {"type": "dahai", "actor": 0, "pai": "9s", "tsumogiri": True},
+    )
+    recording_dir = Path(manager.recording_info(session_id)["path"])
+
+    report = generate_recording_review(recording_dir).to_dict()
+    action = report["steps"][2]["event_action"]
+
+    assert action == {
+        "action_type": "dahai",
+        "actor": 0,
+        "tile": "9s",
+        "tile_kind": 26,
+        "sequence": 3,
+        "event_index": 2,
+        "tsumogiri": True,
+    }
+    assert report["actual_actions"] == {
+        "discard_count": 1,
+        "latest": action,
+    }
 
 
 def test_review_report_includes_engine_validation_counts(tmp_path: Path) -> None:

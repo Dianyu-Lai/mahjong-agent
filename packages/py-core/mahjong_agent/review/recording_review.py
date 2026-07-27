@@ -4,17 +4,23 @@ import json
 from pathlib import Path
 from typing import Any
 
+from mahjong_agent.protocol.tiles import Tile
+
 from mahjong_agent.review.models import (
+    ActualActionsSummary,
+    DiscardOptionsSummary,
     EngineDecisionSummary,
     RecordingArtifacts,
     RecordingReviewReport,
     ReviewError,
     ReviewIssue,
     ReviewStepSummary,
+    ShapeMatchSummary,
     ShantenSummary,
     UkeireSummary,
     WaitsSummary,
 )
+from mahjong_agent.review.shape_match import match_recommendation_to_shape_options
 
 REQUIRED_FILES = ("manifest.json", "events.jsonl", "steps.jsonl")
 VALIDATION_STATUSES = {
@@ -25,6 +31,7 @@ VALIDATION_STATUSES = {
     "engine_error",
     "unavailable",
 }
+MAX_REVIEW_DISCARD_OPTIONS = 8
 
 
 def load_recording_artifacts(path: str | Path) -> RecordingArtifacts:
@@ -80,6 +87,9 @@ def summarize_recording_artifacts(
         shanten=_shanten_summary(step_summaries),
         waits=_waits_summary(step_summaries),
         ukeire=_ukeire_summary(step_summaries),
+        discard_options=_discard_options_summary(step_summaries),
+        recommendation_shape=_shape_match_summary(step_summaries),
+        actual_actions=_actual_actions_summary(step_summaries),
         engine_decisions=_engine_decision_summary(step_summaries),
         steps=step_summaries,
         issues=issues,
@@ -196,16 +206,39 @@ def _step_summary(
     shanten = _extract_shanten(rule_analysis, analysis)
     waits = _extract_waits(rule_analysis, analysis)
     ukeire_total = _extract_ukeire_total(rule_analysis, analysis)
+    (
+        discard_option_count,
+        discard_options,
+        invalid_discard_option_count,
+        all_discard_options,
+        discard_option_keys,
+    ) = _extract_discard_options(rule_analysis, analysis)
     recommendation = _dict_or_none(analysis.get("recommended_action")) if analysis else None
+    recommendation_shape_match = match_recommendation_to_shape_options(
+        recommendation,
+        all_discard_options,
+    )
     actor = _optional_int(result.get("actor")) if result else None
     if actor is None and event is not None:
         actor = _optional_int(event.get("actor"))
+    event_action = _event_action(event, sequence)
 
     if analysis is not None and rule_analysis is not None and shanten is None:
         issues.append(
             _step_issue(
                 "missing_shanten",
                 "Step has rule analysis but no shanten.best value.",
+                sequence,
+            )
+        )
+    if invalid_discard_option_count:
+        issues.append(
+            _step_issue(
+                "invalid_discard_option",
+                (
+                    "Step contains "
+                    f"{invalid_discard_option_count} malformed discard option(s)."
+                ),
                 sequence,
             )
         )
@@ -242,11 +275,16 @@ def _step_summary(
     return ReviewStepSummary(
         sequence=sequence,
         event_type=_optional_str(event.get("type")) if event else None,
+        event_action=event_action,
         actor=actor,
         shanten=shanten,
         waits=waits,
         ukeire_total=ukeire_total,
+        discard_option_count=discard_option_count,
+        discard_options=discard_options,
+        discard_option_keys=discard_option_keys,
         recommendation=recommendation,
+        recommendation_shape_match=recommendation_shape_match,
         engine_validation_status=status,
         issues=issues,
     )
@@ -309,6 +347,106 @@ def _extract_ukeire_total(
     return None
 
 
+def _event_action(
+    event: dict[str, Any] | None,
+    sequence: int,
+) -> dict[str, Any] | None:
+    if event is None or event.get("type") != "dahai":
+        return None
+    tile = _optional_str(event.get("pai"))
+    tile_kind = None
+    if tile:
+        try:
+            tile_kind = Tile.from_mjai(tile).kind_index()
+        except ValueError:
+            tile_kind = None
+    data: dict[str, Any] = {
+        "action_type": "dahai",
+        "actor": _optional_int(event.get("actor")),
+        "tile": tile,
+        "tile_kind": tile_kind,
+        "sequence": sequence,
+        "event_index": sequence - 1,
+    }
+    if isinstance(event.get("tsumogiri"), bool):
+        data["tsumogiri"] = event["tsumogiri"]
+    return {key: value for key, value in data.items() if value is not None}
+
+
+def _extract_discard_options(
+    rule_analysis: dict[str, Any] | None,
+    analysis: dict[str, Any] | None,
+) -> tuple[
+    int,
+    list[dict[str, Any]],
+    int,
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+]:
+    raw_options: Any = None
+    if rule_analysis is not None:
+        raw_options = rule_analysis.get("discard_options")
+    if raw_options is None and analysis is not None:
+        raw_options = analysis.get("discard_options")
+    if raw_options is None:
+        return 0, [], 0, [], []
+    if not isinstance(raw_options, list):
+        return 0, [], 1, [], []
+
+    summaries: list[dict[str, Any]] = []
+    invalid_count = 0
+    for raw in raw_options:
+        if not isinstance(raw, dict):
+            invalid_count += 1
+            continue
+        tile = _optional_str(raw.get("tile"))
+        tile_kind = _optional_int(raw.get("tile_kind"))
+        resulting_shanten = _optional_int(raw.get("resulting_shanten"))
+        total_effective_tiles = _optional_int(raw.get("total_effective_tiles"))
+        if not tile or None in (
+            tile_kind,
+            resulting_shanten,
+            total_effective_tiles,
+        ):
+            invalid_count += 1
+            continue
+        best_types = raw.get("best_types")
+        best_types = (
+            sorted(item for item in best_types if isinstance(item, str))
+            if isinstance(best_types, list)
+            else []
+        )
+        waits = raw.get("waits")
+        ukeire = raw.get("ukeire")
+        summaries.append(
+            {
+                "rank": len(summaries) + 1,
+                "tile": tile,
+                "tile_kind": tile_kind,
+                "resulting_shanten": resulting_shanten,
+                "best_types": best_types,
+                "total_effective_tiles": total_effective_tiles,
+                "wait_count": _mapping_list_count(waits),
+                "ukeire_kind_count": _mapping_list_count(ukeire),
+            }
+        )
+
+    return (
+        len(summaries),
+        summaries[:MAX_REVIEW_DISCARD_OPTIONS],
+        invalid_count,
+        summaries,
+        [
+            {
+                "rank": option["rank"],
+                "tile": option["tile"],
+                "tile_kind": option["tile_kind"],
+            }
+            for option in summaries
+        ],
+    )
+
+
 def _shanten_summary(steps: list[ReviewStepSummary]) -> ShantenSummary:
     values = [(step.sequence, step.shanten) for step in steps if step.shanten is not None]
     if not values:
@@ -364,6 +502,55 @@ def _ukeire_summary(steps: list[ReviewStepSummary]) -> UkeireSummary:
     )
 
 
+def _discard_options_summary(
+    steps: list[ReviewStepSummary],
+) -> DiscardOptionsSummary:
+    draw_steps = [step for step in steps if step.discard_option_count > 0]
+    if not draw_steps:
+        return DiscardOptionsSummary()
+    latest = draw_steps[-1]
+    return DiscardOptionsSummary(
+        draw_phase_step_count=len(draw_steps),
+        latest_sequence=latest.sequence,
+        latest_option_count=latest.discard_option_count,
+        latest_top_options=list(latest.discard_options),
+    )
+
+
+def _shape_match_summary(steps: list[ReviewStepSummary]) -> ShapeMatchSummary:
+    matches = [
+        step.recommendation_shape_match
+        for step in steps
+        if step.recommendation_shape_match is not None
+    ]
+    statuses = [match.get("status") for match in matches]
+    evaluated = [
+        match
+        for match in matches
+        if match.get("status") in {"exact", "kind", "unmatched"}
+    ]
+    return ShapeMatchSummary(
+        evaluated_count=sum(
+            status in {"exact", "kind", "unmatched"} for status in statuses
+        ),
+        exact_count=statuses.count("exact"),
+        kind_count=statuses.count("kind"),
+        unmatched_count=statuses.count("unmatched"),
+        not_available_count=statuses.count("not_available"),
+        not_applicable_count=statuses.count("not_applicable"),
+        latest=dict(matches[-1]) if matches else None,
+        latest_evaluated=dict(evaluated[-1]) if evaluated else None,
+    )
+
+
+def _actual_actions_summary(steps: list[ReviewStepSummary]) -> ActualActionsSummary:
+    actions = [step.event_action for step in steps if step.event_action is not None]
+    return ActualActionsSummary(
+        discard_count=len(actions),
+        latest=dict(actions[-1]) if actions else None,
+    )
+
+
 def _engine_decision_summary(
     steps: list[ReviewStepSummary],
 ) -> EngineDecisionSummary:
@@ -402,6 +589,12 @@ def _step_issue(code: str, message: str, sequence: int) -> ReviewIssue:
 
 def _dict_or_none(value: Any) -> dict[str, Any] | None:
     return value if isinstance(value, dict) else None
+
+
+def _mapping_list_count(value: Any) -> int:
+    if not isinstance(value, list):
+        return 0
+    return sum(1 for item in value if isinstance(item, dict))
 
 
 def _optional_int(value: Any) -> int | None:

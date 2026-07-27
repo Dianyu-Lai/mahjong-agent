@@ -123,6 +123,12 @@ def rewrite_first_step(recording_dir: Path, updates: dict) -> None:
         rule_analysis["waits"] = updates["waits"]
     if "total_ukeire" in updates:
         rule_analysis["total_ukeire"] = updates["total_ukeire"]
+    if "discard_options" in updates:
+        rule_analysis["discard_options"] = updates["discard_options"]
+    if "recommendation" in updates:
+        analysis["recommended_action"] = updates["recommendation"]
+    if "event" in updates:
+        step["event"] = updates["event"]
     steps_path.write_text(
         json.dumps(step, ensure_ascii=False, sort_keys=True) + "\n",
         encoding="utf-8",
@@ -244,6 +250,80 @@ def test_shanten_waits_and_ukeire_changes_are_warnings(tmp_path: Path) -> None:
     assert "warning" in severities_for(report, "shanten")
     assert "warning" in severities_for(report, "waits")
     assert "warning" in severities_for(report, "ukeire")
+
+
+def test_discard_option_summary_change_is_warning(tmp_path: Path) -> None:
+    baseline = create_recording(tmp_path / "baseline")
+    candidate = copy_recording(baseline, tmp_path, "candidate")
+    rewrite_first_step(
+        candidate,
+        {
+            "discard_options": [
+                {
+                    "tile": "9s",
+                    "tile_kind": 26,
+                    "resulting_shanten": 0,
+                    "best_types": ["normal"],
+                    "waits": [],
+                    "ukeire": [],
+                    "total_effective_tiles": 8,
+                }
+            ]
+        },
+    )
+
+    report = diff_recording_dirs(baseline, candidate).to_dict()
+
+    assert "warning" in severities_for(report, "discard_options")
+
+
+def test_recommendation_shape_match_change_is_warning(tmp_path: Path) -> None:
+    baseline = create_recording(tmp_path / "baseline")
+    candidate = copy_recording(baseline, tmp_path, "candidate")
+    shape_options = [
+        {
+            "tile": "4m",
+            "tile_kind": 3,
+            "resulting_shanten": 0,
+            "best_types": ["normal"],
+            "waits": [],
+            "ukeire": [],
+            "total_effective_tiles": 8,
+        }
+    ]
+    rewrite_first_step(baseline, {"discard_options": shape_options})
+    rewrite_first_step(
+        candidate,
+        {
+            "discard_options": shape_options,
+            "recommendation": {
+                "action_type": "dahai",
+                "tile": "1m",
+                "tile_kind": 0,
+            },
+        },
+    )
+
+    report = diff_recording_dirs(baseline, candidate).to_dict()
+
+    assert "warning" in severities_for(report, "recommendation_shape")
+
+
+def test_actual_action_summary_change_is_warning(tmp_path: Path) -> None:
+    baseline = create_recording(tmp_path / "baseline")
+    candidate = copy_recording(baseline, tmp_path, "candidate")
+    rewrite_first_step(
+        baseline,
+        {"event": {"type": "dahai", "actor": 0, "pai": "1m"}},
+    )
+    rewrite_first_step(
+        candidate,
+        {"event": {"type": "dahai", "actor": 0, "pai": "9s"}},
+    )
+
+    report = diff_recording_dirs(baseline, candidate).to_dict()
+
+    assert "warning" in severities_for(report, "actual_actions")
 
 
 def test_cli_diff_outputs_json_and_pretty_json(

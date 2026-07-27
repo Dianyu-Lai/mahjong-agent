@@ -237,12 +237,69 @@ evidence still points to the main Unity process reusing the existing `443`
 connection for lobby and replay traffic, with proxy-influenced local side
 connections around `127.0.0.1:7897`.
 
+### Visual capture pass
+
+A separate screen-observation route was also tested in replay view. The
+Windows client exposes a normal top-level window titled `麻雀一番街`; after
+enabling DPI awareness, `PrintWindow` with rendered-content flags can capture
+the full client surface while the window is mostly offscreen.
+
+Observed window metadata:
+
+```text
+HWND 592476
+Title 麻雀一番街
+Rect x=-2100 y=0 width=2586 height=1530
+```
+
+This produced complete 2586x1530 replay screenshots, including the table,
+hands, rivers, score display, and replay controls. The first successful replay
+capture is stored as a local artifact:
+
+```text
+packages/py-core/artifacts/screen-capture/riichi_city_replay_loaded_20260625_122341.png
+```
+
+The bottom player hand was cropped successfully from the captured replay image
+using fixed boxes for this client size. Additional replay steps were advanced
+with the window kept mostly offscreen, and per-tile crops/contact sheets were
+saved under:
+
+```text
+packages/py-core/artifacts/tile-crops/replay_20260625_bottom_hand/
+packages/py-core/artifacts/tile-crops/replay_steps_20260625/
+packages/py-core/artifacts/tile-crops/replay_more_20260625/
+```
+
+The crop pass confirms that visual recognition is plausible for a later
+prototype, but it has several important constraints:
+
+* the window must not be minimized, because minimized windows can collapse to a
+  sentinel rectangle and stop rendering useful content;
+* DPI awareness is required, otherwise only a scaled top-left portion may be
+  captured;
+* fixed crop boxes are tied to the observed 2586x1530 client geometry and need
+  either geometry normalization or per-resolution calibration;
+* the bottom draw slot can be empty in replay, so a recognizer must support an
+  explicit empty-slot result;
+* replay navigation clicks may briefly require focus even when the window is
+  mostly offscreen, but passive screenshot capture itself does not require the
+  client to be visibly foregrounded.
+
+This visual path is separate from mjai/network observation. It can support a
+future OCR/template-matching prototype for replay or safe local analysis, but
+it does not by itself provide an authoritative event stream and should not be
+treated as a packet decoder or platform adapter.
+
 ### M38 conclusion
 
 M38 confirms a feasible observation boundary but not a decoded event stream.
 The client is a Unity IL2CPP game with an explicit `wss://` game endpoint and
 Lua/protobuf/sproto clues in its assets. Runtime checks show the main game
 process owns the persistent remote `443` connection in both lobby and replay.
+The additional visual pass confirms that full-window screenshot observation is
+also feasible for a later prototype, provided the client remains rendered and
+the capture geometry is calibrated.
 
 The recommended next milestone is a separate, explicitly scoped M39 design
 task for a read-only Riichi City bridge strategy. That task should choose one
@@ -252,6 +309,7 @@ safe path before implementation:
 * user-provided external capture artifact importer, if the user captures data
   with their own tool and wants only offline conversion;
 * local replay/log/file discovery if the client stores replay data on disk;
+* calibrated visual screenshot recognizer for replay/safe local analysis;
 * documentation-only protocol research notes.
 
 Do not start M39 by implementing MITM, CA trust changes, packet dumping,

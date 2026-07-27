@@ -48,6 +48,7 @@ KNOWN_ISSUE_CODES = {
     "replay.state_error",
     "review.missing_step",
     "review.unexpected_step",
+    "review.invalid_discard_option",
     "regression.step_mismatch",
     "regression.event_mismatch",
     "regression.actor_mismatch",
@@ -520,6 +521,8 @@ def _review_code(code: str) -> str:
         return "review.missing_step"
     if code == "unknown_engine_validation_status":
         return "engine.warning"
+    if code == "invalid_discard_option":
+        return "review.invalid_discard_option"
     if code == "engine_validation_unavailable":
         return "engine.unavailable"
     if code == "engine_validation_engine_error":

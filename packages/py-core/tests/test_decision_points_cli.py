@@ -83,5 +83,5 @@ def test_decision_points_cli_from_report_file(tmp_path: Path, monkeypatch, capsy
 
     data = json.loads(capsys.readouterr().out)
     assert code == 0
-    assert data["schema"] == "decision_point_index_v0"
+    assert data["schema"] == "decision_point_index_v2"
     assert data["decision_points"][0]["validation_status"] == "valid"

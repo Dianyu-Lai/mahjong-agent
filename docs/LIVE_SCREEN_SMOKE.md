@@ -1,0 +1,143 @@
+# Passive Live Screen Smoke Runbook
+
+This runbook is for the first Riichi City in-client observation test. It is
+passive: no clicks, autoplay, packet decoding, or continuous mjai posting.
+
+## Verified baseline
+
+* Installed client window title: `麻雀一番街`.
+* Captured client geometry: `2586x1530`.
+* Exact closed-hand regions are stored in
+  `packages/py-core/examples/screen_recognizer_config.riichi-city-2586x1530.json`.
+* Local starter templates are generated under the ignored
+  `packages/py-core/examples/templates/` directory.
+* Existing 13-tile and 14-tile replay screenshots pass the full
+  screenshot-to-recognition-to-analysis path.
+* A real non-table client frame fails all 14 recognition gates and therefore
+  produces no analysis recommendation.
+* A live replay-table frame passed all 14 gates and matched captured-image
+  analysis exactly: 3 shanten and 12 discard-shape candidates.
+
+## First table test
+
+Enter a replay, training table, or game manually and keep the client at
+2586x1530. Then run from `packages/py-core`:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --window-title "麻雀一番街" \
+  --watch --analyze-hand --human --top-discard-options 3 \
+  --failure-capture-dir artifacts/screen-capture/failures
+```
+
+Use `--human` while playing for one immediately flushed status line per stable
+hand. Use `--compact` for bounded JSON or omit both flags for the full debug
+payload; `--human` and `--compact` are mutually exclusive.
+
+`--failure-capture-dir` is optional. When enabled, each newly emitted gate
+failure saves one full frame and prints its absolute path. Repeated identical
+failures remain deduplicated; label the saved frame later instead of guessing a
+tile during play.
+
+`--fixed-melds auto` is the default. Stable concealed counts infer 13/14 -> 0
+melds, 10/11 -> 1, 7/8 -> 2, 4/5 -> 3, and 1/2 -> 4. Use
+`--fixed-melds 0..4` only as an explicit override. Transient 0/3/6/9/12-tile
+frames remain `not_ready`.
+
+Only changed hands are printed. A usable frame has:
+
+```text
+recognition_gate.passed = true
+analysis.status = ready
+analysis.phase = waiting | draw
+```
+
+Stop with Ctrl+C.
+
+Reliable changes require two identical frames by default. Use
+`--stable-frames 1` only for diagnostics; failed recognition gates are always
+emitted immediately regardless of this setting.
+
+## Add missing templates
+
+If a visible hand is known but one or more regions fail the gate, capture it:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --window-title "麻雀一番街" \
+  --capture-out artifacts/screen-capture/calibration.png
+```
+
+Then provide the actual 14 left-to-right labels. Use `empty` for the separated
+draw slot when it is unoccupied. `--slot-variants` preserves background and
+position variants of the same tile and also writes one portable canonical
+template per distinct label:
+
+```text
+python -m mahjong_agent.sources.screen_template_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --source-image artifacts/screen-capture/calibration.png \
+  --labels 1m,2m,3m,4m,5m,6m,7m,8m,9m,E,S,W,N,empty \
+  --slot-variants --overwrite
+```
+
+To add only known missing slots, pair labels with exact zero-based indices:
+
+```text
+python -m mahjong_agent.sources.screen_template_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --source-image artifacts/screen-capture/calibration.png \
+  --labels 5p,N --region-indices 3,11 --slot-variants
+```
+
+This leaves unrelated templates untouched. Use only labels confirmed from the
+visible tile face and hand ordering; never calibrate from a guessed match.
+
+After calibration, verify a whole screenshot directory in one process:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --image-dir artifacts/screen-capture/replay_steps_20260625 \
+  --require-all-gates
+```
+
+Add `--recursive` for nested directories. With `--require-all-gates`, any
+failed frame returns exit code 1 and lists its exact failed region indices.
+
+Audit canonical tile-face coverage independently of fixture pass rate:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --template-audit
+```
+
+Fixture success only covers tiles visible in those fixtures. The audit lists
+unseen canonical faces that still need real, visually confirmed calibration.
+
+The labels above are syntax examples, not inferred labels. Incorrect labels
+poison the template library, so always transcribe the visible hand exactly.
+
+## Recognition gates
+
+Analysis is blocked when either condition fails:
+
+* absolute best-match confidence (`min_confidence`);
+* separation between best and second-best tile (`min_margin`).
+
+Multiple files such as `5p__slot4.png` and `5p__slot13.png` are treated as
+variants of the same mjai tile and collapsed before ambiguity scoring.
+
+## Current limitations
+
+* Starter templates cover only tiles seen in the existing local replay sample;
+  live coverage must be expanded incrementally.
+* The included geometry is validated for the closed 2586x1530 layout. Automatic
+  fixed-meld inference removes the analysis-side restart, but called hands may
+  still shift/resize and require separate calibrated regions.
+* Effective-tile counts use the own hand only. Opponent discards, calls, dora,
+  defense, yaku, score/value, and remaining visible tiles are not included.
+* Shape ranking is not a full gameplay recommendation and must not be presented
+  as Mortal-strength analysis.
