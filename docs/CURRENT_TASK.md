@@ -1,31 +1,35 @@
-# Current Task: M54 Canonical Template Coverage Audit
+# Current Task: M55 Opponent Discard Safety Evidence
 
-Active task file: `docs/tasks/M54_template_coverage_audit.md`
+Active task file: `docs/tasks/M55_opponent_discard_safety_evidence.md`
 
 ## Status
 
-M54 is complete.
+M55 is complete.
+
+## Goal
+
+Add deterministic per-opponent defensive evidence to every draw-phase discard
+option in the authoritative mjai analysis path. Keep genbutsu separate from
+weaker suji and visibility heuristics, and do not claim calibrated deal-in
+probabilities.
 
 ## Delivered
 
-* `--template-audit` reports canonical tile-face coverage;
-* aliases normalize to 37 expected faces, including three red fives;
-* directory QA embeds the same coverage evidence;
-* real local coverage is 18/37 (`48.65%`) plus `empty`;
-* a consolidated development status and P0-P3 roadmap is recorded.
+* every draw-phase discard option has evidence against all three opponents;
+* riichi and open opponents become priority threats;
+* red-five-equivalent genbutsu and fourth copies are `confirmed_safe`;
+* simple/double suji and honor visibility remain weaker evidence;
+* API/view serialization and the Web debug option list expose the result;
+* explanations mention the top shape discard's priority safety.
 
 ## Validation
 
-* targeted screen/analysis suite: `62 passed`;
-* real template audit: 49 files, 18/37 faces, 48.65%;
-* directory QA embeds the same 49/18/37/48.65% evidence;
-* Python: `525 passed, 3 skipped`;
-* web production build: passed;
-* Rust: `12 passed`;
-* `cargo fmt --check`: passed.
+* focused defense/rule/agent/view suite: `40 passed`;
+* full Python regression: `533 passed, 3 skipped`;
+* Web production build: passed.
 
 ## Next product boundary
 
-The next P0 action is a bounded manual table trial with failure capture. It
-requires the user to restore and enter the client; no window state is changed
-automatically.
+M56 should introduce a bounded hand-value/scoring kernel before attempting
+value-aware discard ranking. Passive screen mode still needs opponent discard,
+call, round, and dora observation before M55 can power in-client defense.

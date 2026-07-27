@@ -130,3 +130,4 @@ def test_agent_explains_draw_phase_discard_shape() -> None:
     assert result.rule_analysis.discard_options[0].tile.to_mjai() == "9s"
     assert "draw phase" in result.explanation
     assert "discarding 9s" in result.explanation
+    assert "Defensive evidence" in result.explanation

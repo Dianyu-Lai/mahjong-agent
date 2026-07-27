@@ -29,11 +29,27 @@ def _hand_status(rule_analysis: RuleAnalysisResult) -> str:
         return "Current hand is complete."
     if rule_analysis.discard_options:
         top = rule_analysis.discard_options[0]
+        safety = next(
+            (
+                item
+                for item in rule_analysis.discard_safety
+                if item.tile == top.tile
+            ),
+            None,
+        )
+        defense = ""
+        if safety is not None:
+            opponents = ",".join(str(seat) for seat in safety.priority_opponents)
+            defense = (
+                f" Defensive evidence is {safety.priority_safety}"
+                f" against priority opponents {opponents}."
+            )
         return (
             "Current hand is in the draw phase with "
             f"{len(rule_analysis.discard_options)} shape discard options; "
             f"discarding {top.tile.to_mjai()} leaves {top.shanten.best}-shanten "
             f"with {top.total_effective_tiles} effective tiles."
+            f"{defense}"
         )
     if best == 0:
         if rule_analysis.waits:

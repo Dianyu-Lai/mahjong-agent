@@ -51,6 +51,10 @@ M53 closes every captured Pillow image deterministically and adds opt-in
 M54 reports canonical tile-face coverage: the current 49-file local library
 covers 18/37 faces (48.65%) plus `empty`, so historical 15/15 success is not
 mistaken for complete live-game coverage.
+M55 adds per-opponent defensive evidence to each draw-phase shape candidate in
+the authoritative mjai path. Genbutsu and fully accounted fourth copies remain
+distinct from weaker suji and honor-visibility heuristics; the result is not a
+calibrated deal-in probability.
 
 See:
 
@@ -58,6 +62,8 @@ See:
 * `docs/ARCHITECTURE.md` for boundaries and data flow;
 * `docs/CURRENT_TASK.md` for the active milestone;
 * `docs/LIVE_SCREEN_SMOKE.md` for the first in-client passive smoke test;
+* `docs/DEVELOPMENT_PLAN_2026-07-27.md` for efficiency, scoring, defense, and
+  custom-model priorities;
 * `packages/py-core/README.md` for backend commands;
 * `apps/web-debug/README.md` for the debug UI.
 

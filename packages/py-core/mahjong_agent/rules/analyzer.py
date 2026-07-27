@@ -3,6 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mahjong_agent.protocol.tiles import kind_index_to_mjai
+from mahjong_agent.rules.defense import (
+    DiscardSafety,
+    analyze_discard_safety,
+    discard_safety_to_dict,
+)
 from mahjong_agent.rules.discards import DiscardOption, analyze_discards
 from mahjong_agent.rules.shanten import ShantenResult, calculate_shanten
 from mahjong_agent.rules.ukeire import (
@@ -23,6 +28,7 @@ class RuleAnalysisResult:
     ukeire: list[Ukeire]
     total_ukeire: int
     discard_options: list[DiscardOption]
+    discard_safety: list[DiscardSafety]
 
 
 class RuleAnalyzer:
@@ -60,6 +66,12 @@ class RuleAnalyzer:
                 fixed_melds=fixed_melds,
             )
 
+        discard_safety = analyze_discard_safety(
+            table,
+            actor,
+            [option.tile for option in discard_options],
+        )
+
         return RuleAnalysisResult(
             actor=actor,
             shanten=shanten,
@@ -67,6 +79,7 @@ class RuleAnalyzer:
             ukeire=ukeire,
             total_ukeire=total_ukeire_tiles(ukeire),
             discard_options=discard_options,
+            discard_safety=discard_safety,
         )
 
 
@@ -94,6 +107,9 @@ def rule_analysis_to_dict(result: RuleAnalysisResult) -> dict:
                 "total_effective_tiles": option.total_effective_tiles,
             }
             for option in result.discard_options
+        ],
+        "discard_safety": [
+            discard_safety_to_dict(item) for item in result.discard_safety
         ],
     }
 

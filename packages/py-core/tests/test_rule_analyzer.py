@@ -122,6 +122,40 @@ def test_rule_analysis_to_dict_is_serializable_shape() -> None:
     ]
     assert data["ukeire"] == []
     assert data["total_ukeire"] == 0
+    assert data["discard_safety"] == []
+
+
+def test_draw_phase_serializes_per_opponent_discard_safety() -> None:
+    table = table_with_hand(
+        tiles(
+            [
+                "4m",
+                "5m",
+                "1p",
+                "2p",
+                "3p",
+                "5p",
+                "5p",
+                "1s",
+                "2s",
+                "3s",
+                "E",
+                "E",
+                "E",
+                "9s",
+            ]
+        )
+    )
+    table.update(MjaiEvent.from_dict({"type": "dahai", "actor": 1, "pai": "9s"}))
+    table.players[1].riichi_declared = True
+
+    data = rule_analysis_to_dict(RuleAnalyzer().analyze_player(table, 0))
+    safety = next(item for item in data["discard_safety"] if item["tile"] == "9s")
+    opponent = next(item for item in safety["opponents"] if item["opponent"] == 1)
+
+    assert safety["priority_opponents"] == [1]
+    assert safety["priority_safety"] == "confirmed_safe"
+    assert opponent["evidence"] == ["genbutsu"]
 
 
 def test_analyzer_counts_open_meld_as_completed_set() -> None:

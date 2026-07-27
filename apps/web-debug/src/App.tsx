@@ -773,7 +773,10 @@ export function App() {
                   </div>
                   <div>
                     <h3>牌效打牌候选 / Shape discards</h3>
-                    <DiscardOptionList items={agentAnalysis?.discard_options ?? []} />
+                    <DiscardOptionList
+                      items={agentAnalysis?.discard_options ?? []}
+                      safetyItems={agentAnalysis?.rule_analysis?.discard_safety ?? []}
+                    />
                   </div>
                 </div>
 
@@ -1193,15 +1196,39 @@ function TileMetricList({
   )
 }
 
-function DiscardOptionList({ items }: { items: AnyRecord[] }) {
+function DefenseSafetyInline({ item }: { item: AnyRecord | undefined }) {
+  if (!item) {
+    return null
+  }
+  const opponents = Array.isArray(item.priority_opponents)
+    ? item.priority_opponents.join(",")
+    : "-"
+  return (
+    <small>
+      {` defense=${formatValue(item.priority_safety)} vs ${opponents}`}
+    </small>
+  )
+}
+
+function DiscardOptionList({
+  items,
+  safetyItems,
+}: {
+  items: AnyRecord[]
+  safetyItems: AnyRecord[]
+}) {
   if (!items.length) {
     return <p>No draw-phase discard options</p>
   }
+  const safetyByTile = new Map(
+    safetyItems.map((item) => [String(item.tile), item]),
+  )
   return (
     <ol className="metric-list">
       {items.slice(0, 8).map((item) => (
         <li key={String(item.tile)}>
           <TileBadge tile={String(item.tile)} compact /> {item.resulting_shanten}-shanten
+          <DefenseSafetyInline item={safetyByTile.get(String(item.tile))} />
           {` · ${item.total_effective_tiles} effective`}
         </li>
       ))}

@@ -130,6 +130,7 @@ def test_draw_step_view_exposes_discard_options_instead_of_waits() -> None:
 
     assert view["agent_analysis"]["waits"] == []
     assert view["agent_analysis"]["discard_options"]
+    assert view["agent_analysis"]["rule_analysis"]["discard_safety"]
 
 
 def test_api_event_response_includes_view() -> None:

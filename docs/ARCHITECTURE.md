@@ -440,6 +440,12 @@ normalizes aliases to the 37 expected visible faces, reports missing labels,
 and embeds coverage in batch QA. This is a calibration-readiness metric, not a
 recognition accuracy claim for unseen layouts.
 
+M55 adds deterministic per-opponent discard-safety evidence to draw-phase rule
+analysis. Genbutsu and fully accounted fourth copies are confirmed evidence;
+simple/double suji and honor visibility remain weaker labels. This is not a
+probability model, and passive own-hand screenshots cannot use it until table
+discards and calls are observed.
+
 ### Future Realtime Flow
 
 ```text
