@@ -59,6 +59,10 @@ M56 adds the deterministic scoring payment kernel: resolved han/fu can now be
 converted into dealer/non-dealer ron or tsumo payments, including limits,
 honba, kyotaku, dora-indicator cycling, and red-dora counts. Automatic yaku/fu
 inference remains the next boundary.
+M57 adds explicit winning context, standard and chiitoitsu decomposition,
+supported common yaku and fu, configurable rule variants, and structured
+invalid/no-yaku outcomes. Results remain a labelled lower bound until broader
+yaku coverage is complete.
 
 See:
 
@@ -68,6 +72,7 @@ See:
 * `docs/LIVE_SCREEN_SMOKE.md` for the first in-client passive smoke test;
 * `docs/DEVELOPMENT_PLAN_2026-07-27.md` for efficiency, scoring, defense, and
   custom-model priorities;
+* `docs/SCORING_RULES.md` for scoring coverage and rule-variant configuration;
 * `packages/py-core/README.md` for backend commands;
 * `apps/web-debug/README.md` for the debug UI.
 

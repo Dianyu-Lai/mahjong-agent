@@ -451,6 +451,12 @@ It covers standard four-player ron/tsumo splits, limit hands, honba, kyotaku,
 indicator dora, and red dora. It deliberately does not infer winning context,
 yaku, fu, or expected value.
 
+M57 adds a conservative automatic layer over M56. It recursively decomposes
+standard winning hands, handles chiitoitsu, evaluates a documented common-yaku
+set and fu, and chooses the highest supported interpretation. Its
+`common_yaku_lower_bound_v0` label and warnings are part of the contract:
+unsupported yaku may increase the true score, so the value is not yet exact.
+
 ### Future Realtime Flow
 
 ```text

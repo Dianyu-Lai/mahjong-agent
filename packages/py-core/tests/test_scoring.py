@@ -40,6 +40,32 @@ def test_mangan_threshold_and_ron_payments() -> None:
     assert dealer.ron_payment == 12000
 
 
+@pytest.mark.parametrize(
+    ("han", "fu"),
+    [(4, 30), (3, 60)],
+)
+def test_kiriage_mangan_is_explicitly_configurable(han: int, fu: int) -> None:
+    regular = calculate_points(
+        han=han,
+        fu=fu,
+        dealer=False,
+        tsumo=False,
+    )
+    kiriage = calculate_points(
+        han=han,
+        fu=fu,
+        dealer=False,
+        tsumo=False,
+        kiriage_mangan=True,
+    )
+
+    assert regular.ron_payment == 7700
+    assert regular.limit_name is None
+    assert kiriage.ron_payment == 8000
+    assert kiriage.limit_name == "mangan"
+    assert kiriage.kiriage_mangan is True
+
+
 def test_non_dealer_mangan_tsumo_payments() -> None:
     result = calculate_points(han=5, fu=30, dealer=False, tsumo=True)
 

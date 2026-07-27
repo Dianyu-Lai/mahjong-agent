@@ -15,6 +15,7 @@ class PointResult:
     base_points: int
     dealer: bool
     tsumo: bool
+    kiriage_mangan: bool
     ron_payment: int | None
     tsumo_from_dealer: int | None
     tsumo_from_each_non_dealer: int | None
@@ -40,6 +41,7 @@ def calculate_points(
     kyotaku: int = 0,
     yakuman_count: int = 0,
     kazoe_yakuman: bool = True,
+    kiriage_mangan: bool = False,
 ) -> PointResult:
     """Calculate standard four-player riichi payments from resolved han/fu.
 
@@ -62,6 +64,7 @@ def calculate_points(
         fu=fu,
         yakuman_count=yakuman_count,
         kazoe_yakuman=kazoe_yakuman,
+        kiriage_mangan=kiriage_mangan,
     )
     kyotaku_points = kyotaku * 1000
 
@@ -76,6 +79,7 @@ def calculate_points(
             base_points=base_points,
             dealer=dealer,
             tsumo=False,
+            kiriage_mangan=kiriage_mangan,
             ron_payment=ron_payment,
             tsumo_from_dealer=None,
             tsumo_from_each_non_dealer=None,
@@ -102,6 +106,7 @@ def calculate_points(
         base_points=base_points,
         dealer=dealer,
         tsumo=True,
+        kiriage_mangan=kiriage_mangan,
         ron_payment=None,
         tsumo_from_dealer=dealer_payment,
         tsumo_from_each_non_dealer=non_dealer_payment,
@@ -153,6 +158,7 @@ def point_result_to_dict(result: PointResult) -> dict:
         "base_points": result.base_points,
         "dealer": result.dealer,
         "tsumo": result.tsumo,
+        "kiriage_mangan": result.kiriage_mangan,
         "ron_payment": result.ron_payment,
         "tsumo_from_dealer": result.tsumo_from_dealer,
         "tsumo_from_each_non_dealer": result.tsumo_from_each_non_dealer,
@@ -168,6 +174,7 @@ def _base_points(
     fu: int,
     yakuman_count: int,
     kazoe_yakuman: bool,
+    kiriage_mangan: bool,
 ) -> tuple[int, str | None]:
     if yakuman_count:
         name = "yakuman" if yakuman_count == 1 else f"{yakuman_count}x_yakuman"
@@ -182,7 +189,11 @@ def _base_points(
         return 3000, "haneman"
 
     uncapped = fu * (2 ** (han + 2))
-    if han >= 5 or uncapped >= 2000:
+    is_kiriage = kiriage_mangan and (
+        (han == 4 and fu == 30)
+        or (han == 3 and fu == 60)
+    )
+    if han >= 5 or uncapped >= 2000 or is_kiriage:
         return 2000, "mangan"
     return uncapped, None
 

@@ -57,6 +57,8 @@ Status: complete.
 
 ### M57 — winning context and common-yaku kernel
 
+Status: complete as `common_yaku_lower_bound_v0`.
+
 * define a stable `WinningContext`;
 * count dora/red dora separately from yaku;
 * implement riichi, menzen tsumo, tanyao, yakuhai, chiitoitsu, and limit-hand

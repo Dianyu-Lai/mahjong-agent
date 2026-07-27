@@ -28,6 +28,20 @@ from mahjong_agent.rules.scoring import (
     dora_from_indicator,
     point_result_to_dict,
 )
+from mahjong_agent.rules.hand_value import (
+    HandValueResult,
+    WinningContext,
+    Yaku,
+    evaluate_hand_value,
+    hand_value_result_to_dict,
+)
+from mahjong_agent.rules.hand_value import (
+    HandValueResult,
+    WinningContext,
+    Yaku,
+    evaluate_hand_value,
+    hand_value_result_to_dict,
+)
 from mahjong_agent.rules.scoring import (
     DoraCount,
     PointResult,
@@ -52,6 +66,12 @@ __all__ = [
     "OpponentSafety",
     "DoraCount",
     "PointResult",
+    "HandValueResult",
+    "WinningContext",
+    "Yaku",
+    "HandValueResult",
+    "WinningContext",
+    "Yaku",
     "DoraCount",
     "PointResult",
     "ShantenResult",
@@ -69,10 +89,14 @@ __all__ = [
     "find_waits",
     "discard_safety_to_dict",
     "dora_from_indicator",
+    "evaluate_hand_value",
+    "evaluate_hand_value",
     "dora_from_indicator",
     "kokushi_shanten",
     "normal_shanten",
     "point_result_to_dict",
+    "hand_value_result_to_dict",
+    "hand_value_result_to_dict",
     "point_result_to_dict",
     "rule_analysis_to_dict",
     "tiles_to_counts34",

@@ -1,33 +1,35 @@
-# Current Task: M56 Scoring Payment Kernel
+# Current Task: M57 Winning Context and Common-Yaku Lower Bound
 
-Active task file: `docs/tasks/M56_scoring_payment_kernel.md`
+Active task file: `docs/tasks/M57_winning_context_common_yaku.md`
 
 ## Status
 
-M56 is complete.
+M57 is complete.
 
 ## Goal
 
-Provide a deterministic han/fu-to-points and dora-counting kernel without
-guessing yaku or winning-hand decomposition.
+Add explicit winning context, hand decomposition, supported common yaku, and
+fu calculation over the M56 payment kernel.
 
 ## Delivered
 
-* dealer/non-dealer ron and tsumo payments;
-* mangan through yakuman limits;
-* honba and kyotaku accounting;
-* chiitoitsu 25-fu input support;
-* dora indicator cycling and red-dora counting;
-* stable JSON-ready result shape.
+* explicit ron/tsumo, dealer, wind, riichi, honba, kyotaku, dora, and rule
+  context;
+* recursive standard-hand decomposition plus chiitoitsu;
+* common-yaku lower-bound evaluation with exact supported fu;
+* highest supported result across decomposition and winning-placement choices;
+* configurable open tanyao, kiriage mangan, and double-wind pair fu;
+* structured rejection for malformed counts, impossible copies, open riichi,
+  absent winning tiles, incomplete hands, and no supported yaku;
+* concealed kans remain closed but cannot satisfy pinfu.
 
 ## Validation
 
-* focused scoring suite: `24 passed`;
-* full Python regression: `557 passed, 3 skipped`;
+* focused hand-value/scoring suite: `45 passed`;
+* full Python regression: `578 passed, 3 skipped`;
 * `git diff --check`: passed.
 
 ## Next product boundary
 
-M57 should add explicit winning context plus a supported-subset yaku/fu
-evaluator. Unsupported or ambiguous decompositions must remain explicit rather
-than being assigned a guessed score.
+M58 should evaluate every tenpai wait under explicit ron and tsumo contexts,
+retaining unsupported reasons and the lower-bound coverage label.
