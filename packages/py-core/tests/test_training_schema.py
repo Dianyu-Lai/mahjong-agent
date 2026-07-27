@@ -9,6 +9,12 @@ from mahjong_agent.protocol.mjai import MjaiEvent
 from mahjong_agent.protocol.tiles import Tile
 from mahjong_agent.state.table_state import TableState
 from mahjong_agent.training.dataset import build_policy_dataset
+from mahjong_agent.training.benchmark import benchmark_policies
+from mahjong_agent.training.corpus import (
+    CORPUS_SCHEMA,
+    build_policy_corpus,
+    frozen_game_split,
+)
 from mahjong_agent.training.model import SmallPolicyResNetConfig
 from mahjong_agent.training.predict import predict_example
 from mahjong_agent.training.schema import (
@@ -120,6 +126,116 @@ def test_model_and_training_configs_match_rtx4060_baseline() -> None:
     assert training.batch_size == 64
     assert training.gradient_accumulation_steps == 4
     assert training.amp
+
+
+def test_corpus_builder_audits_sources_freezes_games_and_writes_shards(
+    tmp_path: Path,
+) -> None:
+    config = tmp_path / "corpus.json"
+    config.write_text(
+        json.dumps(
+            {
+                "schema": CORPUS_SCHEMA,
+                "seed": 7,
+                "shard_size": 2,
+                "splits": {
+                    "train": 0.5,
+                    "validation": 0.25,
+                    "test": 0.25,
+                },
+                "sources": [
+                    {
+                        "id": "synthetic-smoke",
+                        "rights": "synthetic",
+                        "usage": "test_only",
+                        "provenance": "committed project fixture",
+                        "paths": [str(TRAINING_SMOKE_LOG)],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    result = build_policy_corpus(config, tmp_path / "corpus")
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+    examples = [
+        json.loads(line)
+        for shard in manifest["shards"]
+        for line in (result.manifest_path.parent / shard["path"])
+        .read_text(encoding="utf-8")
+        .splitlines()
+    ]
+
+    assert result.example_count == 4
+    assert result.game_count == 4
+    assert result.shard_count >= 2
+    assert manifest["quality"]["game_split_overlap"] is False
+    assert manifest["sources"][0]["rights"] == "synthetic"
+    assert all(example["split"] in {"train", "validation", "test"} for example in examples)
+    assert all(
+        example["source"]["corpus_source_id"] == "synthetic-smoke"
+        for example in examples
+    )
+    by_game = {}
+    for example in examples:
+        by_game.setdefault(example["game_id"], set()).add(example["split"])
+    assert all(len(splits) == 1 for splits in by_game.values())
+
+    benchmark = benchmark_policies(result.manifest_path, split="all")
+    assert benchmark["example_count"] == 4
+    assert benchmark["policies"]["rule_shape"]["coverage"] == 1.0
+    assert benchmark["policies"]["rule_shape"]["legal_action_rate"] == 1.0
+
+    teacher = tmp_path / "mortal-teacher.jsonl"
+    teacher.write_text(
+        json.dumps(
+            {
+                "example_id": examples[0]["example_id"],
+                "actions": [examples[0]["action_tile"]],
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    with_teacher = benchmark_policies(
+        result.manifest_path,
+        split="all",
+        teacher_paths={"mortal": teacher},
+    )
+    assert with_teacher["policies"]["mortal"]["coverage"] == 0.25
+    assert with_teacher["policies"]["mortal"]["top1_accuracy"] == 1.0
+
+
+def test_corpus_builder_rejects_unknown_source_rights(tmp_path: Path) -> None:
+    config = tmp_path / "corpus.json"
+    config.write_text(
+        json.dumps(
+            {
+                "schema": CORPUS_SCHEMA,
+                "sources": [
+                    {
+                        "id": "unreviewed",
+                        "rights": "unknown",
+                        "paths": [str(TRAINING_SMOKE_LOG)],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="rights=.*not allowed"):
+        build_policy_corpus(config, tmp_path / "corpus")
+
+
+def test_frozen_game_split_is_order_independent() -> None:
+    fractions = {"train": 0.8, "validation": 0.1, "test": 0.1}
+
+    first = frozen_game_split("game-123", seed=9, fractions=fractions)
+    second = frozen_game_split("game-123", seed=9, fractions=fractions)
+
+    assert first == second
 
 
 def test_tiny_torch_training_checkpoint_and_engine_smoke(

@@ -62,20 +62,22 @@ class JsonlPolicyDataset:
     def __init__(self, path: str | Path) -> None:
         self.path = Path(path).expanduser().resolve()
         if not self.path.is_file():
-            raise FileNotFoundError(f"Dataset JSONL not found: {self.path}")
-        self.offsets, self.game_ids = _jsonl_index(self.path)
-        if not self.offsets:
+            raise FileNotFoundError(f"Dataset or corpus manifest not found: {self.path}")
+        self.entries, self.game_ids, self.split_labels = _dataset_index(self.path)
+        if not self.entries:
             raise ValueError(f"Dataset has no examples: {self.path}")
-        self._handle = None
+        self._handles = {}
 
     def __len__(self) -> int:
-        return len(self.offsets)
+        return len(self.entries)
 
     def __getitem__(self, index: int):
-        if self._handle is None:
-            self._handle = self.path.open("rb")
-        self._handle.seek(self.offsets[index])
-        line = self._handle.readline()
+        path, offset = self.entries[index]
+        if path not in self._handles:
+            self._handles[path] = path.open("rb")
+        handle = self._handles[path]
+        handle.seek(offset)
+        line = handle.readline()
         example = json.loads(line)
         _validate_example(example, index)
         torch = require_torch()
@@ -93,13 +95,13 @@ class JsonlPolicyDataset:
 
     def __getstate__(self):
         state = dict(self.__dict__)
-        state["_handle"] = None
+        state["_handles"] = {}
         return state
 
     def close(self) -> None:
-        if self._handle is not None:
-            self._handle.close()
-            self._handle = None
+        for handle in self._handles.values():
+            handle.close()
+        self._handles = {}
 
 
 def train_policy(
@@ -333,6 +335,14 @@ def _run_epoch(
 def _split_dataset(torch, dataset, fraction: float, seed: int):
     if len(dataset) < 2:
         raise ValueError("Training requires at least two examples.")
+    frozen = _frozen_split_indices(dataset.split_labels)
+    if frozen is not None:
+        train_indices, validation_indices = frozen
+        return (
+            torch.utils.data.Subset(dataset, train_indices),
+            torch.utils.data.Subset(dataset, validation_indices),
+            "frozen_game_hash_v1",
+        )
     groups: dict[str, list[int]] = {}
     for index, game_id in enumerate(dataset.game_ids):
         groups.setdefault(game_id, []).append(index)
@@ -418,9 +428,42 @@ def _seed_everything(torch, seed: int) -> None:
         torch.backends.cudnn.deterministic = True
 
 
-def _jsonl_index(path: Path) -> tuple[list[int], list[str]]:
+def _dataset_index(
+    path: Path,
+) -> tuple[list[tuple[Path, int]], list[str], list[str | None]]:
+    if path.suffix.lower() == ".json":
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        if manifest.get("schema") == "mahjong_policy_corpus_v1":
+            if manifest.get("policy_schema") != POLICY_SCHEMA:
+                raise ValueError("Corpus policy schema is incompatible.")
+            entries = []
+            game_ids = []
+            split_labels = []
+            for shard in manifest.get("shards", []):
+                shard_path = (path.parent / shard["path"]).resolve()
+                if shard_path.parent != path.parent:
+                    raise ValueError("Corpus manifest contains an unsafe shard path.")
+                if not shard_path.is_file():
+                    raise FileNotFoundError(f"Corpus shard not found: {shard_path}")
+                if _sha256_file(shard_path) != shard.get("sha256"):
+                    raise ValueError(f"Corpus shard hash mismatch: {shard_path}")
+                shard_entries, shard_games, shard_splits = _jsonl_index(shard_path)
+                if len(shard_entries) != shard.get("example_count"):
+                    raise ValueError(f"Corpus shard count mismatch: {shard_path}")
+                entries.extend((shard_path, offset) for offset in shard_entries)
+                game_ids.extend(shard_games)
+                split_labels.extend(shard_splits)
+            return entries, game_ids, split_labels
+    offsets, game_ids, split_labels = _jsonl_index(path)
+    return [(path, offset) for offset in offsets], game_ids, split_labels
+
+
+def _jsonl_index(
+    path: Path,
+) -> tuple[list[int], list[str], list[str | None]]:
     offsets = []
     game_ids = []
+    split_labels = []
     with path.open("rb") as source:
         while True:
             offset = source.tell()
@@ -436,7 +479,36 @@ def _jsonl_index(path: Path) -> tuple[list[int], list[str]]:
                         "Every T1 example must contain a non-empty game_id."
                     )
                 game_ids.append(game_id)
-    return offsets, game_ids
+                split = example.get("split")
+                split_labels.append(split if isinstance(split, str) else None)
+    return offsets, game_ids, split_labels
+
+
+def _frozen_split_indices(
+    split_labels: list[str | None],
+) -> tuple[list[int], list[int]] | None:
+    if not split_labels or any(label is None for label in split_labels):
+        return None
+    train = [
+        index for index, label in enumerate(split_labels) if label == "train"
+    ]
+    validation = [
+        index
+        for index, label in enumerate(split_labels)
+        if label == "validation"
+    ]
+    unknown = {
+        label
+        for label in split_labels
+        if label not in {"train", "validation", "test"}
+    }
+    if unknown:
+        raise ValueError(f"Dataset contains unknown frozen splits: {sorted(unknown)}")
+    if not train or not validation:
+        raise ValueError(
+            "Frozen corpus requires at least one train and validation example."
+        )
+    return train, validation
 
 
 def _validate_example(example: dict, index: int) -> None:

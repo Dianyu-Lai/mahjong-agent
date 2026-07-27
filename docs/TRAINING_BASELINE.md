@@ -141,3 +141,44 @@ Before strength comparisons:
 4. add call and riichi action labels only under a new schema version;
 5. compare legal-action rate and top-k agreement on frozen replay fixtures;
 6. run actual self-play only after supervised evaluation is stable.
+
+## T2 audited corpus and frozen evaluation
+
+Build named, audited sources into deterministic whole-game shards:
+
+```text
+python -m mahjong_agent.training.corpus \
+  --config configs/my-corpus.json \
+  --output-dir artifacts/training/t2/corpus
+```
+
+Sources declare an id, rights status, intended usage, provenance, and
+paths/directories/globs. Accepted rights values are `owned`, `permitted`,
+`redistributable`, and `synthetic`; unknown rights are rejected by default.
+The manifest records hashes, quality counts, a seeded frozen split, and every
+shard.
+
+Train directly from the corpus manifest:
+
+```text
+python -m mahjong_agent.training.train \
+  --dataset artifacts/training/t2/corpus/corpus.manifest.json \
+  --output-dir artifacts/training/t2/run-001 \
+  --device cuda
+```
+
+The test shards are excluded from optimization. Compare rule shape, a local
+checkpoint, and optional external Mortal predictions on that frozen split:
+
+```text
+python -m mahjong_agent.training.benchmark \
+  --dataset artifacts/training/t2/corpus/corpus.manifest.json \
+  --split test \
+  --checkpoint artifacts/training/t2/run-001/model.pth \
+  --teacher mortal=artifacts/training/t2/mortal-predictions.jsonl \
+  --device cuda
+```
+
+Teacher lines contain `example_id` and `actions` (indices or mjai tile
+strings). Missing predictions reduce reported coverage instead of being
+silently imputed.

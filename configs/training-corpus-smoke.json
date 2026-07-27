@@ -1,0 +1,21 @@
+{
+  "schema": "mahjong_policy_corpus_v1",
+  "seed": 20260727,
+  "shard_size": 2,
+  "splits": {
+    "train": 0.5,
+    "validation": 0.25,
+    "test": 0.25
+  },
+  "sources": [
+    {
+      "id": "project-synthetic-smoke",
+      "rights": "synthetic",
+      "usage": "pipeline_test_only",
+      "provenance": "Committed synthetic fixture; not strength evidence.",
+      "paths": [
+        "../packages/py-core/examples/training_smoke.mjai.jsonl"
+      ]
+    }
+  ]
+}

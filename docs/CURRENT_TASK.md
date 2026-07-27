@@ -1,37 +1,44 @@
-# Current Task: T1 Supervised Discard-Policy Baseline
-
-Active task file: `docs/tasks/T1_supervised_policy_baseline.md`
+# Current Task: M60-1 / T2-1 Trusted Context and Audited Corpus
 
 ## Status
 
-T1 is complete.
+Implementation complete; project-wide regression and final audit are in
+progress.
 
-## Goal
+## M60-1 — trusted live analysis
 
-Freeze a versioned discard-policy schema and deliver a reproducible
-mjai-to-dataset, small-ResNet training, checkpoint, inference, and engine smoke
-loop sized for RTX 4060.
+Every analysis now carries a machine-readable `context_audit` for own-hand
+tile efficiency, point lower bounds, and opponent defense evidence. Missing
+table context is not treated as an empty table:
 
-## Delivered
+* point scenarios are withheld when round, score, dora, or meld history is
+  unknown;
+* defense evidence is withheld when opponent public events are incomplete;
+* unavailable value/safety dimensions receive zero fusion weight;
+* the API and UI expose `full`, `partial`, or `shape_only` confidence.
 
-* 66-plane actor-relative observation and 37 physical discard actions;
-* deterministic JSONL dataset generation with hashes and game IDs;
-* whole-game validation split and structured skipped-example counts;
-* 64-channel, 8-block 1D ResNet with AMP and gradient accumulation;
-* checkpoint/config/manifest/metrics artifacts;
-* inference CLI and optional local trained-policy engine.
+Passive recognition remains own-hand-only by default. An explicitly covered
+`passive_table_observation_v1` JSON can be supplied through
+`--observed-context`; it is validated and is never fabricated into an mjai
+event stream.
 
-## Validation
+## T2-1 — audited multi-game corpus
 
-* non-PyTorch schema/dataset/config suite: `32 passed, 1 skipped`;
-* isolated official PyTorch 2.13 CPU suite: `7 passed`;
-* dataset/train/predict/engine/Windows-worker smoke: passed;
-* project-wide Python regression: `596 passed, 4 skipped`;
-* Web production build: passed;
-* Rust regression: `12 passed`;
-* `git diff --check`: passed.
+`mahjong_agent.training.corpus` now provides named multi-file sources,
+rights/usage/provenance gates, input hashes, quality reports, deterministic
+whole-game train/validation/test assignment, bounded JSONL shards, and a
+manifest consumed directly by the trainer.
 
-## Next product boundary
+`mahjong_agent.training.benchmark` compares the deterministic shape rule,
+external Mortal/teacher JSONL predictions, and a local checkpoint against the
+same frozen examples.
 
-T2 should establish a legally usable multi-game corpus and frozen evaluation
-split. M60 can independently expand passive table observation.
+## Pilot evidence
+
+The isolated PyTorch CPU pilot produced 4 games / 4 examples, a frozen
+2-train / 1-validation / 1-test split, 3 shards with zero game overlap, and
+the full 64-channel / 8-block RTX 4060 baseline profile (232,677 parameters).
+The isolated environment used CPU for the reproducibility check; CUDA AMP
+remains the configured deployment path. Legal-action plumbing passed. This
+synthetic pilot proves reproducibility and integration only; a strength claim
+requires a legally usable representative real-game corpus.
