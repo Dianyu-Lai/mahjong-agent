@@ -374,6 +374,7 @@ export function App() {
   const table = view?.table
   const agentAnalysis = view?.agent_analysis
   const discardAdvice = agentAnalysis?.discard_advice
+  const contextAudit = agentAnalysis?.rule_analysis?.context_audit
   const fusedTop = discardAdvice?.candidates?.[0]
   const actorPlayer = getActorPlayer(table, session?.actor ?? actor)
   const decisionPoints = decisionPointIndex ? getDecisionPoints(decisionPointIndex) : []
@@ -757,6 +758,11 @@ export function App() {
                     <span>引擎校验 / Guard</span>
                     <strong>{formatValue(engineGuardStatus)}</strong>
                     <small>{formatEngineValidation(agentAnalysis?.engine_validation)}</small>
+                  </div>
+                  <div className="focus-block">
+                    <span>Context confidence</span>
+                    <strong>{formatValue(contextAudit?.combined_recommendation)}</strong>
+                    <small>{formatContextAudit(contextAudit)}</small>
                   </div>
                 </div>
 
@@ -1270,6 +1276,20 @@ function formatAdviceSummary(
     `score=${formatValue(top.weighted_score)}`,
     `pareto=${formatValue(top.pareto)}`,
   ].join(" · ") + match
+}
+
+function formatContextAudit(audit: AnyRecord | undefined): string {
+  if (!audit) {
+    return "context not audited"
+  }
+  const capabilities = audit.capabilities ?? {}
+  const unavailable = ["scoring", "defense"].filter(
+    (name) => capabilities[name]?.status !== "available",
+  )
+  if (!unavailable.length) {
+    return `source=${formatValue(audit.source)} · scoring and defense available`
+  }
+  return `source=${formatValue(audit.source)} · unavailable=${unavailable.join(",")}`
 }
 
 function DiscardAdviceList({ advice }: { advice: AnyRecord | undefined }) {

@@ -15,6 +15,11 @@ from mahjong_agent.rules.decision_fusion import (
     build_discard_decision_advice,
     discard_decision_advice_to_dict,
 )
+from mahjong_agent.rules.context import (
+    AnalysisContextAudit,
+    analysis_context_audit_to_dict,
+    audit_table_context,
+)
 from mahjong_agent.rules.shanten import ShantenResult, calculate_shanten
 from mahjong_agent.rules.ukeire import (
     Ukeire,
@@ -43,6 +48,7 @@ class RuleAnalysisResult:
     discard_safety: list[DiscardSafety]
     wait_value_scenarios: list[WaitValueScenario]
     discard_advice: DiscardDecisionAdvice | None
+    context_audit: AnalysisContextAudit
 
 
 class RuleAnalyzer:
@@ -61,6 +67,7 @@ class RuleAnalyzer:
         hand = player.hand
         fixed_melds = len(player.melds)
         visible_counts = _table_visible_counts34(table)
+        context_audit = audit_table_context(table, actor)
         shanten = calculate_shanten(hand, fixed_melds=fixed_melds)
 
         waits: list[Wait] = []
@@ -81,11 +88,12 @@ class RuleAnalyzer:
                 visible_counts,
                 fixed_melds=fixed_melds,
             )
-            wait_value_scenarios = _wait_value_scenarios(
-                table,
-                actor,
-                visible_counts,
-            )
+            if context_audit.scoring.available:
+                wait_value_scenarios = _wait_value_scenarios(
+                    table,
+                    actor,
+                    visible_counts,
+                )
         elif shanten.best >= 1:
             ukeire = calculate_ukeire(
                 hand,
@@ -93,21 +101,31 @@ class RuleAnalyzer:
                 fixed_melds=fixed_melds,
             )
 
-        discard_safety = analyze_discard_safety(
-            table,
-            actor,
-            [option.tile for option in discard_options],
+        discard_safety = (
+            analyze_discard_safety(
+                table,
+                actor,
+                [option.tile for option in discard_options],
+            )
+            if context_audit.defense.available
+            else []
         )
         discard_advice = build_discard_decision_advice(
             discard_options,
             discard_safety,
-            _discard_wait_values(
-                table,
-                actor,
-                discard_options,
-                visible_counts,
+            (
+                _discard_wait_values(
+                    table,
+                    actor,
+                    discard_options,
+                    visible_counts,
+                )
+                if context_audit.scoring.available
+                else {}
             ),
             config=self.fusion_config,
+            safety_available=context_audit.defense.available,
+            wait_value_available=context_audit.scoring.available,
         )
 
         return RuleAnalysisResult(
@@ -120,12 +138,14 @@ class RuleAnalyzer:
             discard_safety=discard_safety,
             wait_value_scenarios=wait_value_scenarios,
             discard_advice=discard_advice,
+            context_audit=context_audit,
         )
 
 
 def rule_analysis_to_dict(result: RuleAnalysisResult) -> dict:
     return {
         "actor": result.actor,
+        "context_audit": analysis_context_audit_to_dict(result.context_audit),
         "shanten": {
             "normal": result.shanten.normal,
             "chiitoitsu": result.shanten.chiitoitsu,

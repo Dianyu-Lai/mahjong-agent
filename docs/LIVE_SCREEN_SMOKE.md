@@ -137,7 +137,11 @@ variants of the same mjai tile and collapsed before ambiguity scoring.
 * The included geometry is validated for the closed 2586x1530 layout. Automatic
   fixed-meld inference removes the analysis-side restart, but called hands may
   still shift/resize and require separate calibrated regions.
-* Effective-tile counts use the own hand only. Opponent discards, calls, dora,
-  defense, yaku, score/value, and remaining visible tiles are not included.
+* Effective-tile counts use the own hand only by default. The emitted
+  `context_audit` marks point and defense analysis unavailable.
+* A calibrated source may add a validated `passive_table_observation_v1`
+  overlay through `--observed-context`. Only explicitly complete
+  round/scores/dora/public-player fields unlock the corresponding analysis;
+  the overlay is not fabricated into an mjai event stream.
 * Shape ranking is not a full gameplay recommendation and must not be presented
   as Mortal-strength analysis.

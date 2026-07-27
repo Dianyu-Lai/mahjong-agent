@@ -71,6 +71,7 @@ class DiscardAdviceCandidate:
 class DiscardDecisionAdvice:
     profile: str
     weights: FusionWeights
+    available_metrics: tuple[str, ...]
     candidates: tuple[DiscardAdviceCandidate, ...]
     pareto_tiles: tuple[Tile, ...]
 
@@ -92,6 +93,8 @@ def build_discard_decision_advice(
     wait_values_by_tile: dict[Tile, tuple[WaitValueScenario, ...]] | None = None,
     *,
     config: DecisionFusionConfig | None = None,
+    safety_available: bool = True,
+    wait_value_available: bool = True,
 ) -> DiscardDecisionAdvice | None:
     if not options:
         return None
@@ -113,7 +116,20 @@ def build_discard_decision_advice(
         for opponent in item.opponents
     )
     profile = "threat" if threat_active else "normal"
-    weights = config.threat if threat_active else config.normal
+    configured_weights = config.threat if threat_active else config.normal
+    weights = FusionWeights(
+        shanten=configured_weights.shanten,
+        effective_tiles=configured_weights.effective_tiles,
+        wait_value=(
+            configured_weights.wait_value if wait_value_available else 0.0
+        ),
+        safety=configured_weights.safety if safety_available else 0.0,
+    )
+    available_metrics = ["shanten", "effective_tiles"]
+    if wait_value_available:
+        available_metrics.append("wait_value")
+    if safety_available:
+        available_metrics.append("safety")
     pareto_flags = [
         not any(
             _dominates(other, candidate)
@@ -156,6 +172,7 @@ def build_discard_decision_advice(
     return DiscardDecisionAdvice(
         profile=profile,
         weights=weights,
+        available_metrics=tuple(available_metrics),
         candidates=tuple(candidates),
         pareto_tiles=tuple(
             candidate.tile for candidate in candidates if candidate.pareto
@@ -171,6 +188,7 @@ def discard_decision_advice_to_dict(
     return {
         "profile": result.profile,
         "weights": _weights_to_dict(result.weights),
+        "available_metrics": list(result.available_metrics),
         "pareto_tiles": [tile.to_mjai() for tile in result.pareto_tiles],
         "candidates": [
             {

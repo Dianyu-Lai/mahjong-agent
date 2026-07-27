@@ -20,13 +20,48 @@ def table_with_hand(hand: list[Tile]) -> TableState:
                 "type": "start_kyoku",
                 "bakaze": "E",
                 "kyoku": 1,
+                "honba": 0,
+                "kyotaku": 0,
                 "oya": 0,
-                "tehais": [[], [], [], []],
+                "scores": [25000, 25000, 25000, 25000],
+                "dora_marker": "N",
+                "tehais": [
+                    [tile.to_mjai() for tile in hand],
+                    [],
+                    [],
+                    [],
+                ],
             }
         )
     )
-    table.players[0].hand = hand
     return table
+
+
+def test_incomplete_table_context_withholds_scoring_and_defense() -> None:
+    table = TableState()
+    table.players[0].hand = tiles(
+        [
+            "1m", "1m", "2m", "3m", "4m", "5m", "6m",
+            "7p", "8p", "9p", "E", "E", "C", "C",
+        ]
+    )
+
+    data = rule_analysis_to_dict(RuleAnalyzer().analyze_player(table, 0))
+
+    assert data["context_audit"]["combined_recommendation"] == "shape_only"
+    assert data["context_audit"]["capabilities"]["scoring"]["status"] == "unavailable"
+    assert data["context_audit"]["capabilities"]["defense"]["status"] == "unavailable"
+    assert data["discard_safety"] == []
+    assert data["discard_advice"]["available_metrics"] == [
+        "shanten",
+        "effective_tiles",
+    ]
+    assert data["discard_advice"]["weights"]["wait_value"] == 0.0
+    assert data["discard_advice"]["weights"]["safety"] == 0.0
+    assert all(
+        item["best_point_lower_bound"] is None
+        for item in data["discard_advice"]["candidates"]
+    )
 
 
 def test_analyze_player_from_table_state() -> None:

@@ -4,6 +4,12 @@ from typing import Any
 
 from mahjong_agent.protocol.tiles import Tile, kind_index_to_mjai
 from mahjong_agent.rules.discards import DiscardOption, analyze_discards
+from mahjong_agent.rules.context import (
+    analysis_context_audit_to_dict,
+    passive_hand_context_audit,
+)
+from mahjong_agent.rules.analyzer import RuleAnalyzer, rule_analysis_to_dict
+from mahjong_agent.sources.screen_table_observation import observed_table_from_dict
 from mahjong_agent.rules.shanten import ShantenResult, calculate_shanten
 from mahjong_agent.rules.ukeire import Ukeire, Wait, calculate_ukeire, find_waits
 
@@ -13,6 +19,8 @@ def analyze_recognized_hand(
     *,
     fixed_melds: int | None = 0,
     top_discard_options: int = 5,
+    observed_context: dict[str, Any] | None = None,
+    actor: int = 0,
 ) -> dict[str, Any]:
     """Analyze a recognized concealed hand without inventing table events.
 
@@ -27,6 +35,7 @@ def analyze_recognized_hand(
     if top_discard_options < 1:
         raise ValueError("top_discard_options must be at least 1.")
 
+    context_audit = analysis_context_audit_to_dict(passive_hand_context_audit())
     tiles = [Tile.from_mjai(tile) for tile in hand]
     fixed_melds_inferred = fixed_melds is None
     if fixed_melds is None:
@@ -39,6 +48,7 @@ def analyze_recognized_hand(
                 "fixed_melds": None,
                 "fixed_melds_source": "unresolved",
                 "visibility": "own_hand_only",
+                "context_audit": context_audit,
                 "reason": "cannot_infer_fixed_melds",
                 "expected_tile_counts": valid_concealed_tile_counts(),
             }
@@ -53,6 +63,7 @@ def analyze_recognized_hand(
         "tile_count": len(tiles),
         "fixed_melds": fixed_melds,
         "visibility": "own_hand_only",
+        "context_audit": context_audit,
     }
     if fixed_melds_inferred:
         base["fixed_melds_source"] = "inferred_from_concealed_tile_count"
@@ -67,7 +78,7 @@ def analyze_recognized_hand(
 
     if len(tiles) == draw_count:
         options = analyze_discards(tiles, fixed_melds=fixed_melds)
-        return {
+        result = {
             **base,
             "phase": "draw",
             "best_shanten": options[0].shanten.best if options else None,
@@ -77,6 +88,12 @@ def analyze_recognized_hand(
                 for index, option in enumerate(options[:top_discard_options])
             ],
         }
+        return _with_observed_context(
+            result,
+            observed_context=observed_context,
+            tiles=tiles,
+            actor=actor,
+        )
 
     shanten = calculate_shanten(tiles, fixed_melds=fixed_melds)
     waits = find_waits(tiles, fixed_melds=fixed_melds) if shanten.best == 0 else []
@@ -85,7 +102,7 @@ def analyze_recognized_hand(
         if shanten.best >= 1
         else []
     )
-    return {
+    result = {
         **base,
         "phase": "waiting",
         "shanten": _shanten_to_dict(shanten),
@@ -94,6 +111,33 @@ def analyze_recognized_hand(
         "total_effective_tiles": sum(
             item.remaining for item in (waits if waits else ukeire)
         ),
+    }
+    return _with_observed_context(
+        result,
+        observed_context=observed_context,
+        tiles=tiles,
+        actor=actor,
+    )
+
+
+def _with_observed_context(
+    result: dict[str, Any],
+    *,
+    observed_context: dict[str, Any] | None,
+    tiles: list[Tile],
+    actor: int,
+) -> dict[str, Any]:
+    if observed_context is None:
+        return result
+    table = observed_table_from_dict(observed_context, hand=tiles, actor=actor)
+    rule_analysis = rule_analysis_to_dict(
+        RuleAnalyzer().analyze_player(table, actor)
+    )
+    return {
+        **result,
+        "visibility": "own_hand_plus_observed_context",
+        "context_audit": rule_analysis["context_audit"],
+        "table_analysis": rule_analysis,
     }
 
 

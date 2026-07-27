@@ -12,6 +12,7 @@ from typing import Any
 
 from mahjong_agent.protocol.tiles import HONORS, SUITS, Tile
 from mahjong_agent.sources.screen_hand_analysis import analyze_recognized_hand
+from mahjong_agent.sources.screen_table_observation import load_table_observation
 from mahjong_agent.sources.screen_recognizer import (
     IMAGE_SUFFIXES,
     ScreenRecognitionConfig,
@@ -200,6 +201,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--dora-marker", help="Optional dora marker to include in start_kyoku.")
     parser.add_argument(
+        "--observed-context",
+        help=(
+            "Optional passive_table_observation_v1 JSON. Only explicitly "
+            "covered fields can unlock point or defense analysis."
+        ),
+    )
+    parser.add_argument(
         "--post-live-url",
         help=(
             "Optional full live endpoint URL, e.g. "
@@ -302,6 +310,11 @@ def main(argv: list[str] | None = None) -> int:
             analyze_hand=args.analyze_hand,
             fixed_melds=args.fixed_melds,
             top_discard_options=args.top_discard_options,
+            observed_context=(
+                load_table_observation(args.observed_context)
+                if args.observed_context
+                else None
+            ),
         )
         _emit_payload(
             payload,
@@ -343,6 +356,11 @@ def _watch_screen(*, args: argparse.Namespace, config: ScreenRecognitionConfig) 
                     analyze_hand=args.analyze_hand,
                     fixed_melds=args.fixed_melds,
                     top_discard_options=args.top_discard_options,
+                    observed_context=(
+                        load_table_observation(args.observed_context)
+                        if args.observed_context
+                        else None
+                    ),
                     frame=frame,
                     changed=changed,
                     stability={
@@ -441,6 +459,7 @@ def _build_payload(
     frame: int | None = None,
     changed: bool | None = None,
     stability: dict[str, Any] | None = None,
+    observed_context: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     hand = recognized_tiles_to_hand(recognized)
     low_confidence = low_confidence_tiles(
@@ -472,6 +491,7 @@ def _build_payload(
                 hand,
                 fixed_melds=fixed_melds,
                 top_discard_options=top_discard_options,
+                observed_context=observed_context,
             )
         )
 
@@ -574,6 +594,7 @@ def _compact_analysis(analysis: dict[str, Any]) -> dict[str, Any]:
             "fixed_melds",
             "fixed_melds_source",
             "visibility",
+            "context_audit",
             "best_shanten",
             "total_effective_tiles",
             "expected_tile_counts",
@@ -600,6 +621,34 @@ def _compact_analysis(analysis: dict[str, Any]) -> dict[str, Any]:
             }
             for option in analysis["discard_options"]
         ]
+    table_analysis = analysis.get("table_analysis")
+    if isinstance(table_analysis, dict):
+        advice = table_analysis.get("discard_advice")
+        candidates = advice.get("candidates", []) if isinstance(advice, dict) else []
+        compact["table_analysis"] = {
+            "context_audit": table_analysis.get("context_audit"),
+            "advice_profile": (
+                advice.get("profile") if isinstance(advice, dict) else None
+            ),
+            "available_metrics": (
+                advice.get("available_metrics") if isinstance(advice, dict) else []
+            ),
+            "top_candidates": [
+                {
+                    key: candidate.get(key)
+                    for key in (
+                        "rank",
+                        "tile",
+                        "resulting_shanten",
+                        "effective_tiles",
+                        "best_point_lower_bound",
+                        "priority_safety",
+                        "weighted_score",
+                    )
+                }
+                for candidate in candidates[:5]
+            ],
+        }
     return compact
 
 
@@ -637,6 +686,11 @@ def _human_payload(payload: dict[str, Any]) -> str:
     if shanten is None and isinstance(analysis.get("shanten"), dict):
         shanten = analysis["shanten"].get("best")
     parts.append(f"phase={phase} melds={fixed_melds} shanten={shanten}")
+    context_audit = analysis.get("context_audit")
+    if isinstance(context_audit, dict):
+        parts.append(
+            f"mode={context_audit.get('combined_recommendation', 'unknown')}"
+        )
 
     if phase == "draw":
         options = analysis.get("discard_options", [])
@@ -649,6 +703,22 @@ def _human_payload(payload: dict[str, Any]) -> str:
                     for option in options
                     if isinstance(option, dict)
                 )
+            )
+        table_analysis = analysis.get("table_analysis")
+        advice = (
+            table_analysis.get("discard_advice")
+            if isinstance(table_analysis, dict)
+            else None
+        )
+        fused = (
+            advice.get("candidates", [])
+            if isinstance(advice, dict)
+            else []
+        )
+        if fused:
+            parts.append(
+                f"fused={fused[0].get('tile', '?')}"
+                f" profile={advice.get('profile', '?')}"
             )
     else:
         effective = analysis.get("waits") or analysis.get("ukeire") or []

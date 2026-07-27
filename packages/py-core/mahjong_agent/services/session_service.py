@@ -117,6 +117,14 @@ class MahjongSession:
                 "turn": self.table.turn,
                 "wall_remaining": self.table.wall_remaining,
                 "current_actor": self.table.current_actor,
+                "observation_source": self.table.observation_source,
+                "observation_coverage": {
+                    "round_context": self.table.round_context_observed,
+                    "scores": self.table.scores_observed,
+                    "dora": self.table.dora_observed,
+                    "public_events": self.table.public_events_observed,
+                    "hands": sorted(self.table.observed_hands),
+                },
                 "dora_indicators": [
                     tile.to_mjai() for tile in self.table.dora_indicators
                 ],

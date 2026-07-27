@@ -20,6 +20,14 @@ def table_state_to_view(table: TableState, *, actor: int = 0) -> dict:
         "players": [_player_to_view(player) for player in table.players],
         "actor": actor,
         "current_actor": table.current_actor,
+        "observation": {
+            "source": table.observation_source,
+            "round_context": table.round_context_observed,
+            "scores": table.scores_observed,
+            "dora": table.dora_observed,
+            "public_events": table.public_events_observed,
+            "hands": sorted(table.observed_hands),
+        },
         "visible_tiles": _visible_tiles_to_view(table.visible_tiles),
     }
 

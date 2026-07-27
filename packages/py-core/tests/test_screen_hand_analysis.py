@@ -149,20 +149,68 @@ def test_fixed_meld_cli_value_supports_auto_and_explicit_override() -> None:
 def test_unexpected_tile_count_is_explicitly_not_ready() -> None:
     result = analyze_recognized_hand(["1m", "2m", "3m"])
 
-    assert result == {
-        "status": "not_ready",
-        "hand": ["1m", "2m", "3m"],
-        "tile_count": 3,
-        "fixed_melds": 0,
-        "visibility": "own_hand_only",
-        "reason": "unexpected_concealed_tile_count",
-        "expected_tile_counts": [13, 14],
-    }
+    assert result["status"] == "not_ready"
+    assert result["hand"] == ["1m", "2m", "3m"]
+    assert result["tile_count"] == 3
+    assert result["fixed_melds"] == 0
+    assert result["visibility"] == "own_hand_only"
+    assert result["reason"] == "unexpected_concealed_tile_count"
+    assert result["expected_tile_counts"] == [13, 14]
+    audit = result["context_audit"]
+    assert audit["combined_recommendation"] == "shape_only"
+    assert audit["capabilities"]["scoring"]["status"] == "unavailable"
+    assert audit["capabilities"]["defense"]["status"] == "unavailable"
 
 
 def test_invalid_recognition_with_five_same_tile_fails() -> None:
     with pytest.raises(ValueError, match="more than four"):
         analyze_recognized_hand(["1m"] * 5 + ["2m"] * 9)
+
+
+def test_explicit_full_table_observation_unlocks_scoring_and_defense() -> None:
+    context = {
+        "schema": "passive_table_observation_v1",
+        "coverage": {
+            "round_context": True,
+            "scores": True,
+            "dora": True,
+            "public_events": True,
+        },
+        "round": {
+            "bakaze": "E",
+            "kyoku": 1,
+            "honba": 0,
+            "kyotaku": 0,
+            "oya": 0,
+            "wall_remaining": 50,
+        },
+        "scores": [25000, 25000, 25000, 25000],
+        "dora_indicators": ["4m"],
+        "players": [
+            {"seat": 0, "discards": [], "melds": [], "riichi": False},
+            {"seat": 1, "discards": ["9s"], "melds": [], "riichi": True},
+            {"seat": 2, "discards": [], "melds": [], "riichi": False},
+            {"seat": 3, "discards": [], "melds": [], "riichi": False},
+        ],
+    }
+
+    result = analyze_recognized_hand(
+        [
+            "4m", "5m", "1p", "2p", "3p", "5p", "5p",
+            "1s", "2s", "3s", "E", "E", "E", "9s",
+        ],
+        observed_context=context,
+    )
+
+    assert result["visibility"] == "own_hand_plus_observed_context"
+    assert result["context_audit"]["combined_recommendation"] == "full"
+    assert result["table_analysis"]["discard_safety"]
+    assert result["table_analysis"]["discard_advice"]["available_metrics"] == [
+        "shanten",
+        "effective_tiles",
+        "wait_value",
+        "safety",
+    ]
 
 
 def test_payload_blocks_analysis_when_any_region_is_low_confidence() -> None:

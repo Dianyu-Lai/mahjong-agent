@@ -26,6 +26,12 @@ class TableState:
     wall_remaining: int = INITIAL_WALL_REMAINING
     last_event: MjaiEvent | None = None
     current_actor: int | None = None
+    observation_source: str = "unknown"
+    round_context_observed: bool = False
+    scores_observed: bool = False
+    dora_observed: bool = False
+    public_events_observed: bool = False
+    observed_hands: set[int] = field(default_factory=set)
 
     def update(self, event: MjaiEvent) -> None:
         handler = getattr(self, f"_update_{event.type}", None)
@@ -48,6 +54,25 @@ class TableState:
         self.dora_indicators = []
         self.visible_tiles = {}
         self.wall_remaining = INITIAL_WALL_REMAINING
+        self.observation_source = "authoritative_mjai"
+        self.round_context_observed = all(
+            key in event.raw
+            for key in ("bakaze", "kyoku", "honba", "kyotaku", "oya")
+        )
+        self.scores_observed = (
+            "scores" in event.raw
+            and isinstance(event.raw["scores"], list)
+            and len(event.raw["scores"]) >= 4
+        )
+        self.dora_observed = (
+            "dora_marker" in event.raw and event.dora_marker is not None
+        )
+        self.public_events_observed = True
+        self.observed_hands = {
+            seat
+            for seat, hand in enumerate(event.tehais[:4])
+            if hand
+        }
 
         if event.scores is not None:
             for seat, score in enumerate(event.scores[:4]):
@@ -121,6 +146,7 @@ class TableState:
         indicator = event.dora_marker or event.pai
         if indicator is not None:
             self._add_dora_indicator(indicator)
+            self.dora_observed = True
 
     def _update_chi(self, event: MjaiEvent) -> None:
         self._add_open_meld(event, "chi")
