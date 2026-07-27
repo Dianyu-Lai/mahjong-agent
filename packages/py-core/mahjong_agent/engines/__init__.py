@@ -86,6 +86,7 @@ from mahjong_agent.engines.mortal_protocol import (
     parse_engine_decision,
     parse_mortal_response,
 )
+from mahjong_agent.engines.trained_policy import TrainedPolicyEngine
 
 __all__ = [
     "DecisionCandidate",
@@ -132,6 +133,7 @@ __all__ = [
     "MortalRequest",
     "MortalResponse",
     "UnavailableDecisionEngine",
+    "TrainedPolicyEngine",
     "build_decision_engine",
     "build_engine_request",
     "build_mortal_request",

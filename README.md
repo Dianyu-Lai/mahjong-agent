@@ -72,6 +72,10 @@ value, and per-opponent safety. Normal and threat profiles have configurable
 weights; every raw metric and contribution remains visible, a separate Pareto
 shortlist preserves tradeoffs, and engine agreement is reported without
 declaring either source correct.
+T1 adds a versioned supervised discard-policy baseline for RTX 4060: an mjai
+dataset generator, 66-plane/37-action schema, small 1D ResNet training with
+AMP and gradient accumulation, reproducible checkpoint/manifest/metrics
+artifacts, inference CLI, and an optional local checkpoint engine.
 
 See:
 
@@ -84,6 +88,8 @@ See:
 * `docs/SCORING_RULES.md` for scoring coverage and rule-variant configuration;
 * `docs/tasks/M59_efficiency_value_defense_fusion.md` for decision-fusion
   semantics and default priorities;
+* `docs/TRAINING_BASELINE.md` for the T1 dataset, training, smoke, and local
+  checkpoint-engine workflow;
 * `packages/py-core/README.md` for backend commands;
 * `apps/web-debug/README.md` for the debug UI.
 

@@ -16,6 +16,10 @@ dev = [
 screen = [
     "Pillow>=10.0",
 ]
+training = [
+    "numpy>=1.26",
+    "torch>=2.4",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

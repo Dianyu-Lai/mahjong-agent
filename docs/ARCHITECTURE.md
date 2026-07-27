@@ -597,6 +597,7 @@ Responsible for:
 * runtime engine configuration
 * mjai-reviewer wrapper
 * external AI or review tools
+* optional strict-loading local T1 policy checkpoints
 
 External engines must be isolated behind clean interfaces.
 
@@ -615,6 +616,21 @@ Responsible for:
 Review code must remain offline and structural. It must not become gameplay
 mistake detection, scoring, yaku validation, live capture, or production Mortal
 integration.
+
+### training
+
+Responsible for:
+
+* versioned observation and physical-discard action schemas
+* deterministic mjai-to-example extraction
+* content hashes, game IDs, manifests, and split provenance
+* optional PyTorch model construction, training, metrics, and checkpoint load
+* inference smoke and the local trained-policy engine adapter
+
+The deterministic dataset generator must remain importable without PyTorch.
+Training dependencies are optional. Checkpoints must load through format,
+schema, model-config, and strict `state_dict` guards. Training must not mutate
+replay/state code or bypass the engine boundary.
 
 ### agent
 
@@ -677,6 +693,7 @@ packages/py-core
   agent
   services
   sources
+  training
 
 storage
   SQLite game logs
@@ -697,7 +714,9 @@ Not yet implemented:
 * authoritative realtime platform event adapter
 * product UI
 * Tauri desktop app
-* scoring and yaku validation
-* opponent-aware danger and deal-in risk analysis
+* complete scoring and yaku coverage beyond the labelled common-yaku lower
+  bound
+* calibrated opponent deal-in probability beyond deterministic safety
+  evidence
 * verified open-hand screen geometry and complete tile-template coverage
-* training system
+* licensed production-scale training corpus and strength-validated model

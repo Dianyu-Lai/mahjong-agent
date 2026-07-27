@@ -10,6 +10,17 @@ From this directory:
 python -m pytest
 ```
 
+## Train the small discard policy
+
+PyTorch is optional. Follow `../../docs/TRAINING_BASELINE.md`, then build the
+committed smoke dataset:
+
+```bash
+python -m mahjong_agent.training.dataset examples/training_smoke.mjai.jsonl --output artifacts/training/t1-smoke/examples.jsonl
+python -m mahjong_agent.training.train --dataset artifacts/training/t1-smoke/examples.jsonl --output-dir artifacts/training/t1-smoke/run --channels 8 --blocks 1 --epochs 1 --batch-size 2 --gradient-accumulation-steps 1 --device cpu
+python -m mahjong_agent.training.predict --checkpoint artifacts/training/t1-smoke/run/model.pth --example artifacts/training/t1-smoke/examples.jsonl --line 1 --device cpu
+```
+
 ## Run the replay example
 
 From this directory:

@@ -1,0 +1,6 @@
+{
+  "kind": "trained-policy",
+  "checkpoint": "E:/mahjong-agent/artifacts/training/t1/model.pth",
+  "device": "cuda",
+  "top_k": 8
+}

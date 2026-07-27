@@ -99,6 +99,8 @@ Status: complete.
 
 Training is a separate track rather than reusing historical milestone numbers.
 
+Status: complete as `mahjong_discard_policy_v0`.
+
 * freeze an observation/action schema compatible with the engine boundary;
 * build a versioned mjai-to-example dataset generator;
 * start with behavior cloning, not self-play;
@@ -108,15 +110,14 @@ Training is a separate track rather than reusing historical milestone numbers.
 * compare legality, top-k action agreement, and replay regression before game
   strength claims.
 
-Do not start T1 before the schema and deterministic evaluation fixtures are
-stable. Mortal or strong logs can later act as teachers; an 8B language model
-remains an explanation layer, not the action policy.
+Mortal or strong logs can later act as teachers after source rights, game-level
+splits, and evaluation provenance are explicit. An 8B language model remains
+an explanation layer, not the action policy.
 
 ## Immediate sequence
 
-1. finish and commit M55;
-2. implement M57 as a supported-subset yaku/fu kernel;
-3. run the bounded manual passive table trial in parallel when the client is
-   available;
-4. expand observation before advertising screen-based defense or scoring;
-5. begin T1 only after M57-M59 outputs define useful labels and evaluation.
+1. keep M55-M59 and T1 regression gates green;
+2. acquire a legally usable multi-game corpus and freeze T2 evaluation splits;
+3. run the bounded manual passive table trial when the client is available;
+4. implement M60 richer passive observation without fabricating mjai events;
+5. extend yaku coverage and calibrate defensive risk only with suitable data.

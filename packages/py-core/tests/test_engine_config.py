@@ -74,6 +74,27 @@ def test_engine_config_factory_returns_none_engine() -> None:
     assert build_decision_engine({"kind": "none"}) is None
 
 
+def test_trained_policy_config_requires_checkpoint_and_exposes_runtime() -> None:
+    config = normalize_engine_config(
+        {
+            "kind": "trained-policy",
+            "checkpoint": "artifacts/training/t1/model.pth",
+            "device": "cuda",
+            "top_k": 6,
+        }
+    )
+
+    assert config.summary() == {
+        "kind": "trained-policy",
+        "configured": True,
+        "checkpoint": "artifacts/training/t1/model.pth",
+        "device": "cuda",
+        "top_k": 6,
+    }
+    with pytest.raises(EngineConfigError, match="requires checkpoint"):
+        build_decision_engine({"kind": "trained-policy"})
+
+
 def test_engine_config_factory_creates_mjai_process_engine() -> None:
     engine = build_decision_engine(
         {"kind": "mjai-process", "command": bot_command("discard_bot.py")},

@@ -20,6 +20,7 @@ from mahjong_agent.engines.mortal_subprocess import (
     MortalSubprocessEngine,
 )
 from mahjong_agent.engines.mortal_client import MortalClient
+from mahjong_agent.engines.trained_policy import TrainedPolicyEngine
 
 
 EngineKind = Literal[
@@ -30,6 +31,7 @@ EngineKind = Literal[
     "mortal",
     "mortal_subprocess",
     "mortal-subprocess",
+    "trained-policy",
 ]
 EXTERNAL_ENGINE_ENV = "MAHJONG_AGENT_ALLOW_EXTERNAL_ENGINE"
 SUPPORTED_ENGINE_KINDS = {
@@ -40,6 +42,7 @@ SUPPORTED_ENGINE_KINDS = {
     "mortal",
     "mortal_subprocess",
     "mortal-subprocess",
+    "trained-policy",
 }
 EXTERNAL_ENGINE_KINDS = {"mjai-process", "mortal", "mortal_subprocess", "mortal-subprocess"}
 
@@ -60,6 +63,9 @@ class EngineRuntimeConfig:
     engine_name: str = "mortal-subprocess"
     engine_version: str | None = None
     strict_stderr: bool = False
+    checkpoint: str | Path | None = None
+    device: str = "auto"
+    top_k: int = 8
 
     def summary(self) -> dict[str, Any]:
         data: dict[str, Any] = {"kind": self.kind}
@@ -75,6 +81,19 @@ class EngineRuntimeConfig:
         if self.kind in {"mortal_subprocess", "mortal-subprocess"}:
             data["engine_name"] = self.engine_name
             data["engine_version"] = self.engine_version
+        if self.kind == "trained-policy":
+            data.update(
+                {
+                    "configured": self.checkpoint is not None,
+                    "checkpoint": (
+                        str(self.checkpoint)
+                        if self.checkpoint is not None
+                        else None
+                    ),
+                    "device": self.device,
+                    "top_k": self.top_k,
+                }
+            )
         return data
 
 
@@ -107,6 +126,9 @@ def normalize_engine_config(
         or "mortal-subprocess",
         engine_version=_optional_str(raw.get("engine_version"), "engine_version"),
         strict_stderr=bool(raw.get("strict_stderr", False)),
+        checkpoint=_optional_str(raw.get("checkpoint"), "checkpoint"),
+        device=_device(raw.get("device", "auto")),
+        top_k=_positive_int(raw.get("top_k", 8), "top_k"),
     )
 
 
@@ -125,6 +147,16 @@ def build_decision_engine(
         return MockDecisionEngine()
     if runtime.kind == "unavailable":
         return UnavailableDecisionEngine()
+    if runtime.kind == "trained-policy":
+        if runtime.checkpoint is None:
+            raise EngineConfigError(
+                "Engine kind 'trained-policy' requires checkpoint."
+            )
+        return TrainedPolicyEngine(
+            runtime.checkpoint,
+            device=runtime.device,
+            top_k=runtime.top_k,
+        )
 
     _ensure_external_allowed(runtime, allow_external)
     if not runtime.command:
@@ -240,6 +272,23 @@ def _optional_int(value: Any, name: str) -> int | None:
         return int(value)
     except (TypeError, ValueError) as exc:
         raise EngineConfigError(f"Engine config '{name}' must be an integer.") from exc
+
+
+def _positive_int(value: Any, name: str) -> int:
+    result = _optional_int(value, name)
+    if result is None or result <= 0:
+        raise EngineConfigError(
+            f"Engine config '{name}' must be a positive integer."
+        )
+    return result
+
+
+def _device(value: Any) -> str:
+    if not isinstance(value, str) or value not in {"auto", "cpu", "cuda"}:
+        raise EngineConfigError(
+            "Engine config 'device' must be auto, cpu, or cuda."
+        )
+    return str(value)
 
 
 def _timeout(value: Any) -> float:
