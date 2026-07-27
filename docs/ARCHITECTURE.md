@@ -446,6 +446,11 @@ simple/double suji and honor visibility remain weaker labels. This is not a
 probability model, and passive own-hand screenshots cannot use it until table
 discards and calls are observed.
 
+M56 adds a pure scoring payment kernel after yaku and fu have been resolved.
+It covers standard four-player ron/tsumo splits, limit hands, honba, kyotaku,
+indicator dora, and red dora. It deliberately does not infer winning context,
+yaku, fu, or expected value.
+
 ### Future Realtime Flow
 
 ```text

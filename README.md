@@ -55,6 +55,10 @@ M55 adds per-opponent defensive evidence to each draw-phase shape candidate in
 the authoritative mjai path. Genbutsu and fully accounted fourth copies remain
 distinct from weaker suji and honor-visibility heuristics; the result is not a
 calibrated deal-in probability.
+M56 adds the deterministic scoring payment kernel: resolved han/fu can now be
+converted into dealer/non-dealer ron or tsumo payments, including limits,
+honba, kyotaku, dora-indicator cycling, and red-dora counts. Automatic yaku/fu
+inference remains the next boundary.
 
 See:
 

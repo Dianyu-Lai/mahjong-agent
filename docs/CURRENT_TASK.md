@@ -1,35 +1,33 @@
-# Current Task: M55 Opponent Discard Safety Evidence
+# Current Task: M56 Scoring Payment Kernel
 
-Active task file: `docs/tasks/M55_opponent_discard_safety_evidence.md`
+Active task file: `docs/tasks/M56_scoring_payment_kernel.md`
 
 ## Status
 
-M55 is complete.
+M56 is complete.
 
 ## Goal
 
-Add deterministic per-opponent defensive evidence to every draw-phase discard
-option in the authoritative mjai analysis path. Keep genbutsu separate from
-weaker suji and visibility heuristics, and do not claim calibrated deal-in
-probabilities.
+Provide a deterministic han/fu-to-points and dora-counting kernel without
+guessing yaku or winning-hand decomposition.
 
 ## Delivered
 
-* every draw-phase discard option has evidence against all three opponents;
-* riichi and open opponents become priority threats;
-* red-five-equivalent genbutsu and fourth copies are `confirmed_safe`;
-* simple/double suji and honor visibility remain weaker evidence;
-* API/view serialization and the Web debug option list expose the result;
-* explanations mention the top shape discard's priority safety.
+* dealer/non-dealer ron and tsumo payments;
+* mangan through yakuman limits;
+* honba and kyotaku accounting;
+* chiitoitsu 25-fu input support;
+* dora indicator cycling and red-dora counting;
+* stable JSON-ready result shape.
 
 ## Validation
 
-* focused defense/rule/agent/view suite: `40 passed`;
-* full Python regression: `533 passed, 3 skipped`;
-* Web production build: passed.
+* focused scoring suite: `24 passed`;
+* full Python regression: `557 passed, 3 skipped`;
+* `git diff --check`: passed.
 
 ## Next product boundary
 
-M56 should introduce a bounded hand-value/scoring kernel before attempting
-value-aware discard ranking. Passive screen mode still needs opponent discard,
-call, round, and dora observation before M55 can power in-client defense.
+M57 should add explicit winning context plus a supported-subset yaku/fu
+evaluator. Unsupported or ambiguous decompositions must remain explicit rather
+than being assigned a guessed score.

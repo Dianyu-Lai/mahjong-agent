@@ -46,7 +46,16 @@ red dora, and a deterministic yaku/fu/point kernel.
 
 ## Milestones
 
-### M56 — scoring context and common-yaku kernel
+### M56 — scoring payment kernel
+
+Status: complete.
+
+* deterministic han/fu-to-points calculation;
+* dealer/non-dealer ron and tsumo payments;
+* limit hands, honba, kyotaku, dora cycling, and red dora;
+* no automatic yaku or fu inference.
+
+### M57 — winning context and common-yaku kernel
 
 * define a stable `WinningContext`;
 * count dora/red dora separately from yaku;
@@ -58,14 +67,14 @@ red dora, and a deterministic yaku/fu/point kernel.
 Exit: deterministic point results for a curated supported subset, never a
 guessed score.
 
-### M57 — wait-value estimates
+### M58 — wait-value estimates
 
 * evaluate supported yaku/points for each tenpai wait;
 * expose ron and tsumo values separately;
 * retain unsupported reasons per wait;
 * do not combine remaining tile count with point value into one opaque score.
 
-### M58 — efficiency/value/defense decision fusion
+### M59 — efficiency/value/defense decision fusion
 
 * join discard-shape candidates, wait value, and M55 safety evidence;
 * expose Pareto-style candidates: speed, value, and safety;
@@ -73,7 +82,7 @@ guessed score.
 * compare the fused shortlist with Mortal output without declaring either
   source automatically correct.
 
-### M59 — richer passive observation
+### M60 — richer passive observation
 
 * recognize dora indicator, round/seat context, calls, and opponent discards;
 * require stable observations and retain failure evidence;
@@ -100,8 +109,8 @@ remains an explanation layer, not the action policy.
 ## Immediate sequence
 
 1. finish and commit M55;
-2. implement M56 as a supported-subset scoring kernel;
+2. implement M57 as a supported-subset yaku/fu kernel;
 3. run the bounded manual passive table trial in parallel when the client is
    available;
 4. expand observation before advertising screen-based defense or scoring;
-5. begin T1 only after M56-M58 outputs define useful labels and evaluation.
+5. begin T1 only after M57-M59 outputs define useful labels and evaluation.
