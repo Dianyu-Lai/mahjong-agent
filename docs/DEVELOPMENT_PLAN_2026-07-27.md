@@ -71,6 +71,8 @@ guessed score.
 
 ### M58 — wait-value estimates
 
+Status: complete.
+
 * evaluate supported yaku/points for each tenpai wait;
 * expose ron and tsumo values separately;
 * retain unsupported reasons per wait;

@@ -49,6 +49,10 @@ def test_tenpai_hand_returns_waits() -> None:
 
     assert [wait.tile_kind for wait in result.waits] == [2, 5]
     assert result.ukeire == []
+    assert [item.name for item in result.wait_value_scenarios] == [
+        "current",
+        "riichi_hypothetical",
+    ]
 
 
 def test_non_tenpai_hand_returns_ukeire() -> None:
@@ -123,6 +127,8 @@ def test_rule_analysis_to_dict_is_serializable_shape() -> None:
     assert data["ukeire"] == []
     assert data["total_ukeire"] == 0
     assert data["discard_safety"] == []
+    assert data["wait_value_scenarios"][0]["name"] == "current"
+    assert data["wait_value_scenarios"][1]["riichi"] is True
 
 
 def test_draw_phase_serializes_per_opponent_discard_safety() -> None:

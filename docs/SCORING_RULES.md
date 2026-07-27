@@ -4,7 +4,8 @@ The scoring code separates three concerns:
 
 1. `rules/scoring.py` converts resolved han/fu into payments.
 2. `rules/hand_value.py` provides a conservative common-yaku lower bound.
-3. platform or game configuration must select optional rule variants.
+3. `rules/wait_value.py` evaluates that lower bound separately for every wait.
+4. platform or game configuration must select optional rule variants.
 
 ## Current defaults
 
@@ -43,3 +44,9 @@ M57 results use `common_yaku_lower_bound_v0`. They can undercount a hand whose
 yaku are outside the supported set. They never use dora alone to establish a
 winning hand, and they reject incomplete hands or a winning tile absent from
 the concealed winning hand.
+
+M58 preserves the same label for each ron and tsumo wait result. A closed
+non-riichi hand also receives a separate `riichi_hypothetical` scenario; an
+open hand does not. Suited-five waits assume a non-red winning five and expose
+that assumption explicitly. Remaining copies and point values are not
+multiplied into an implied expected value.

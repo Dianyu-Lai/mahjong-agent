@@ -56,11 +56,40 @@ def _hand_status(rule_analysis: RuleAnalysisResult) -> str:
             waits = ", ".join(
                 kind_index_to_mjai(wait.tile_kind) for wait in rule_analysis.waits
             )
-            return f"Current hand is tenpai with waits: {waits}."
+            value_summary = _wait_value_summary(rule_analysis)
+            return (
+                f"Current hand is tenpai with waits: {waits}."
+                f"{value_summary}"
+            )
         return "Current hand is tenpai with no visible waits."
     return (
         f"Current hand is {best}-shanten with "
         f"{rule_analysis.total_ukeire} total ukeire tiles."
+    )
+
+
+def _wait_value_summary(rule_analysis: RuleAnalysisResult) -> str:
+    current = next(
+        (
+            scenario
+            for scenario in rule_analysis.wait_value_scenarios
+            if scenario.name == "current"
+        ),
+        None,
+    )
+    if current is None:
+        return ""
+    values = [
+        result.points.total_gain
+        for estimate in current.estimates
+        for result in (estimate.ron, estimate.tsumo)
+        if result.status == "ok" and result.points is not None
+    ]
+    if not values:
+        return " No supported-yaku point lower bound is available."
+    return (
+        " Supported-yaku point lower bound starts at "
+        f"{min(values)} total gain."
     )
 
 

@@ -47,6 +47,7 @@ def _agent_analysis_to_view(result: AgentAnalysisResult | None) -> dict | None:
         "rule_analysis": rule_analysis,
         "shanten": rule_analysis["shanten"],
         "waits": rule_analysis["waits"],
+        "wait_value_scenarios": rule_analysis["wait_value_scenarios"],
         "ukeire": rule_analysis["ukeire"],
         "total_ukeire": rule_analysis["total_ukeire"],
         "discard_options": rule_analysis["discard_options"],

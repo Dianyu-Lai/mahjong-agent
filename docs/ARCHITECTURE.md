@@ -457,6 +457,14 @@ set and fu, and chooses the highest supported interpretation. Its
 `common_yaku_lower_bound_v0` label and warnings are part of the contract:
 unsupported yaku may increase the true score, so the value is not yet exact.
 
+M58 applies that labelled lower-bound kernel independently to every valid
+tenpai wait. `WaitValueScenario` keeps current and legal hypothetical-riichi
+contexts separate; each `WaitValueEstimate` retains the wait tile, remaining
+visible copies, ron result, tsumo result, and assumptions. These fields flow
+through `RuleAnalysisResult`, realtime/API views, explanation text, and the
+Web debug workspace. Availability and points deliberately remain separate
+instead of becoming an undocumented expected-value scalar.
+
 ### Future Realtime Flow
 
 ```text

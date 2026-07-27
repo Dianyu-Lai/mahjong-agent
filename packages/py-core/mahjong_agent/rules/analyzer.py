@@ -17,6 +17,12 @@ from mahjong_agent.rules.ukeire import (
     find_waits,
     total_ukeire_tiles,
 )
+from mahjong_agent.rules.wait_value import (
+    WaitValueContext,
+    WaitValueScenario,
+    evaluate_wait_values,
+    wait_value_scenario_to_dict,
+)
 from mahjong_agent.state.table_state import TableState
 
 
@@ -29,6 +35,7 @@ class RuleAnalysisResult:
     total_ukeire: int
     discard_options: list[DiscardOption]
     discard_safety: list[DiscardSafety]
+    wait_value_scenarios: list[WaitValueScenario]
 
 
 class RuleAnalyzer:
@@ -45,6 +52,7 @@ class RuleAnalyzer:
         waits: list[Wait] = []
         ukeire: list[Ukeire] = []
         discard_options: list[DiscardOption] = []
+        wait_value_scenarios: list[WaitValueScenario] = []
         effective_tile_count = len(hand) + 3 * fixed_melds
         is_draw_phase = effective_tile_count % 3 == 2
         if shanten.best >= 0 and is_draw_phase:
@@ -58,6 +66,11 @@ class RuleAnalyzer:
                 hand,
                 visible_counts,
                 fixed_melds=fixed_melds,
+            )
+            wait_value_scenarios = _wait_value_scenarios(
+                table,
+                actor,
+                visible_counts,
             )
         elif shanten.best >= 1:
             ukeire = calculate_ukeire(
@@ -80,6 +93,7 @@ class RuleAnalyzer:
             total_ukeire=total_ukeire_tiles(ukeire),
             discard_options=discard_options,
             discard_safety=discard_safety,
+            wait_value_scenarios=wait_value_scenarios,
         )
 
 
@@ -111,6 +125,10 @@ def rule_analysis_to_dict(result: RuleAnalysisResult) -> dict:
         "discard_safety": [
             discard_safety_to_dict(item) for item in result.discard_safety
         ],
+        "wait_value_scenarios": [
+            wait_value_scenario_to_dict(item)
+            for item in result.wait_value_scenarios
+        ],
     }
 
 
@@ -137,3 +155,63 @@ def _table_visible_counts34(table: TableState) -> list[int]:
         if 0 <= tile_kind < 34:
             counts[tile_kind] = count
     return counts
+
+
+def _wait_value_scenarios(
+    table: TableState,
+    actor: int,
+    visible_counts: list[int],
+) -> list[WaitValueScenario]:
+    player = table.players[actor]
+    if (
+        table.oya is None
+        or table.bakaze not in {"E", "S", "W", "N"}
+        or player.wind not in {"E", "S", "W", "N"}
+    ):
+        return []
+
+    is_riichi = player.riichi_declared or player.riichi_accepted
+    base = WaitValueContext(
+        dealer=actor == table.oya,
+        seat_wind=player.wind,
+        round_wind=table.bakaze,
+        riichi=is_riichi,
+        honba=table.honba,
+        kyotaku=table.kyotaku,
+        dora_indicators=tuple(table.dora_indicators),
+    )
+    scenarios = [
+        WaitValueScenario(
+            name="current",
+            riichi=is_riichi,
+            estimates=evaluate_wait_values(
+                player.hand,
+                player.melds,
+                base,
+                visible_counts,
+            ),
+        )
+    ]
+    menzen = all(meld.type == "ankan" for meld in player.melds)
+    if menzen and not is_riichi:
+        scenarios.append(
+            WaitValueScenario(
+                name="riichi_hypothetical",
+                riichi=True,
+                estimates=evaluate_wait_values(
+                    player.hand,
+                    player.melds,
+                    WaitValueContext(
+                        dealer=base.dealer,
+                        seat_wind=base.seat_wind,
+                        round_wind=base.round_wind,
+                        riichi=True,
+                        honba=base.honba,
+                        kyotaku=base.kyotaku,
+                        dora_indicators=base.dora_indicators,
+                    ),
+                    visible_counts,
+                ),
+            )
+        )
+    return scenarios

@@ -63,6 +63,10 @@ M57 adds explicit winning context, standard and chiitoitsu decomposition,
 supported common yaku and fu, configurable rule variants, and structured
 invalid/no-yaku outcomes. Results remain a labelled lower bound until broader
 yaku coverage is complete.
+M58 evaluates every tenpai wait under current and legal hypothetical-riichi
+contexts. It exposes remaining copies plus separate ron/tsumo lower-bound
+values through realtime/API views and the Web debug workspace, while retaining
+unsupported outcomes and assumptions.
 
 See:
 

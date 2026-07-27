@@ -760,6 +760,12 @@ export function App() {
                     <TileMetricList items={agentAnalysis?.waits ?? []} empty="No waits" />
                   </div>
                   <div>
+                    <h3>待牌打点下界 / Wait value</h3>
+                    <WaitValueList
+                      scenarios={agentAnalysis?.wait_value_scenarios ?? []}
+                    />
+                  </div>
+                  <div>
                     <h3>进张 / Ukeire</h3>
                     <TileMetricList
                       items={agentAnalysis?.ukeire ?? []}
@@ -1194,6 +1200,40 @@ function TileMetricList({
       ))}
     </ul>
   )
+}
+
+function WaitValueList({ scenarios }: { scenarios: AnyRecord[] }) {
+  if (!scenarios.length) {
+    return <p>Only available in tenpai</p>
+  }
+  return (
+    <div>
+      {scenarios.map((scenario) => (
+        <div key={String(scenario.name)}>
+          <strong>
+            {scenario.riichi ? "立直假设 / Riichi" : "当前状态 / Current"}
+          </strong>
+          <ul className="metric-list">
+            {(scenario.estimates ?? []).map((estimate: AnyRecord) => (
+              <li key={`${scenario.name}-${estimate.tile_kind}`}>
+                <TileBadge tile={String(estimate.tile)} compact />
+                {` ×${formatValue(estimate.remaining)} · 荣和 ${formatPointLowerBound(estimate.ron)}`}
+                {` · 自摸 ${formatPointLowerBound(estimate.tsumo)}`}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      <small>仅含当前已支持役种的保守打点下界，不是完整最终点数。</small>
+    </div>
+  )
+}
+
+function formatPointLowerBound(result: AnyRecord | undefined): string {
+  if (!result || result.status !== "ok" || !result.points) {
+    return formatValue(result?.status ?? "unavailable")
+  }
+  return `${formatValue(result.points.total_gain)}点`
 }
 
 function DefenseSafetyInline({ item }: { item: AnyRecord | undefined }) {

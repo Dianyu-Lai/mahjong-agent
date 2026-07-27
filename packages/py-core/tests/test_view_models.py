@@ -45,6 +45,31 @@ def start_kyoku_event() -> MjaiEvent:
     )
 
 
+def tenpai_start_kyoku_event() -> MjaiEvent:
+    raw = dict(start_kyoku_event().raw)
+    raw["tehais"] = [
+        [
+            "4m",
+            "5m",
+            "1p",
+            "2p",
+            "3p",
+            "5p",
+            "5p",
+            "1s",
+            "2s",
+            "3s",
+            "E",
+            "E",
+            "E",
+        ],
+        [],
+        [],
+        [],
+    ]
+    return MjaiEvent.from_dict(raw)
+
+
 def table_with_events() -> TableState:
     table = TableState()
     table.update(start_kyoku_event())
@@ -131,6 +156,25 @@ def test_draw_step_view_exposes_discard_options_instead_of_waits() -> None:
     assert view["agent_analysis"]["waits"] == []
     assert view["agent_analysis"]["discard_options"]
     assert view["agent_analysis"]["rule_analysis"]["discard_safety"]
+
+
+def test_tenpai_view_exposes_wait_value_scenarios() -> None:
+    session = MahjongSession(actor=0)
+    result = session.apply_event(tenpai_start_kyoku_event())
+
+    view = session_step_result_to_view(result, table=session.table)
+
+    scenarios = view["agent_analysis"]["wait_value_scenarios"]
+    assert [scenario["name"] for scenario in scenarios] == [
+        "current",
+        "riichi_hypothetical",
+    ]
+    assert scenarios == view["agent_analysis"]["rule_analysis"][
+        "wait_value_scenarios"
+    ]
+    assert scenarios[0]["estimates"][0]["ron"]["coverage"] == (
+        "common_yaku_lower_bound_v0"
+    )
 
 
 def test_api_event_response_includes_view() -> None:
