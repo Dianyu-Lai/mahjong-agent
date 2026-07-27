@@ -55,6 +55,40 @@ def test_tenpai_hand_returns_waits() -> None:
     ]
 
 
+def test_riichi_hypothetical_requires_minimum_score_and_wall() -> None:
+    hand = tiles(
+        [
+            "4m",
+            "5m",
+            "1p",
+            "2p",
+            "3p",
+            "5p",
+            "5p",
+            "1s",
+            "2s",
+            "3s",
+            "E",
+            "E",
+            "E",
+        ]
+    )
+    low_score = table_with_hand(hand)
+    low_score.players[0].score = 900
+    late_round = table_with_hand(hand)
+    late_round.wall_remaining = 3
+
+    low_score_result = RuleAnalyzer().analyze_player(low_score, 0)
+    late_round_result = RuleAnalyzer().analyze_player(late_round, 0)
+
+    assert [item.name for item in low_score_result.wait_value_scenarios] == [
+        "current"
+    ]
+    assert [item.name for item in late_round_result.wait_value_scenarios] == [
+        "current"
+    ]
+
+
 def test_non_tenpai_hand_returns_ukeire() -> None:
     table = table_with_hand(
         tiles(["4m", "5m", "1p", "2p", "3p", "5p", "7p", "1s", "2s", "3s", "E", "E", "E"])
@@ -158,10 +192,19 @@ def test_draw_phase_serializes_per_opponent_discard_safety() -> None:
     data = rule_analysis_to_dict(RuleAnalyzer().analyze_player(table, 0))
     safety = next(item for item in data["discard_safety"] if item["tile"] == "9s")
     opponent = next(item for item in safety["opponents"] if item["opponent"] == 1)
+    advice = data["discard_advice"]
+    advised_9s = next(
+        item for item in advice["candidates"] if item["tile"] == "9s"
+    )
 
     assert safety["priority_opponents"] == [1]
     assert safety["priority_safety"] == "confirmed_safe"
     assert opponent["evidence"] == ["genbutsu"]
+    assert advice["profile"] == "threat"
+    assert advice["weights"]["safety"] == 3.0
+    assert advised_9s["value_scenario"] == "riichi_hypothetical"
+    assert advised_9s["best_point_lower_bound"] is not None
+    assert advised_9s["metrics"]["safety"]["raw"] == 3
 
 
 def test_analyzer_counts_open_meld_as_completed_set() -> None:

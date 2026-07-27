@@ -1,33 +1,34 @@
-# Current Task: M58 Wait-Value Estimates
+# Current Task: M59 Efficiency, Value, and Defense Fusion
 
-Active task file: `docs/tasks/M58_wait_value_estimates.md`
+Active task file: `docs/tasks/M59_efficiency_value_defense_fusion.md`
 
 ## Status
 
-M58 is complete.
+M59 is complete.
 
 ## Goal
 
-Evaluate each tenpai wait under explicit ron and tsumo contexts while
-preserving remaining copies, unsupported outcomes, assumptions, and the M57
-lower-bound label.
+Join discard efficiency, prospective supported-value lower bounds, and
+per-opponent defensive evidence into transparent weighted and Pareto
+candidates.
 
 ## Delivered
 
-* pure per-wait evaluation over 13-tile tenpai hands;
-* separate ron and tsumo lower-bound values;
-* current and legal hypothetical-riichi scenarios;
-* remaining visible copies, warnings, unsupported reasons, and assumptions;
-* realtime/API view integration and explanatory Web display.
+* raw, normalized, weighted, and contributed metrics per discard;
+* configurable normal/threat profiles;
+* Pareto shortlist that preserves genuine speed/value/safety tradeoffs;
+* prospective per-discard wait-value scenarios;
+* engine/advice top and Pareto comparison without quality claims;
+* realtime/API and Web debug display.
 
 ## Validation
 
-* focused rule/realtime/view suite: `39 passed`;
+* focused fusion/rule/Agent/view/session/API suite: `72 passed`;
 * Web production build: passed;
-* full Python regression: `583 passed, 3 skipped`;
+* full Python regression: `589 passed, 3 skipped`;
 * `git diff --check`: passed.
 
 ## Next product boundary
 
-M59 should expose explainable multi-objective discard candidates that retain
-efficiency, prospective value, and per-opponent safety as separate metrics.
+T1 should freeze a versioned observation/action schema and produce the first
+reproducible supervised checkpoint and evaluation artifacts for RTX 4060.

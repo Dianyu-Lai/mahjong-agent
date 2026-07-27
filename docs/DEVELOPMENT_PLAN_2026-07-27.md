@@ -80,6 +80,8 @@ Status: complete.
 
 ### M59 — efficiency/value/defense decision fusion
 
+Status: complete.
+
 * join discard-shape candidates, wait value, and M55 safety evidence;
 * expose Pareto-style candidates: speed, value, and safety;
 * keep weights configurable and show every contributing metric;

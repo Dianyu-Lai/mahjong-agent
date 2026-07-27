@@ -67,6 +67,11 @@ M58 evaluates every tenpai wait under current and legal hypothetical-riichi
 contexts. It exposes remaining copies plus separate ron/tsumo lower-bound
 values through realtime/API views and the Web debug workspace, while retaining
 unsupported outcomes and assumptions.
+M59 adds explainable draw-phase decision advice across efficiency, supported
+value, and per-opponent safety. Normal and threat profiles have configurable
+weights; every raw metric and contribution remains visible, a separate Pareto
+shortlist preserves tradeoffs, and engine agreement is reported without
+declaring either source correct.
 
 See:
 
@@ -77,6 +82,8 @@ See:
 * `docs/DEVELOPMENT_PLAN_2026-07-27.md` for efficiency, scoring, defense, and
   custom-model priorities;
 * `docs/SCORING_RULES.md` for scoring coverage and rule-variant configuration;
+* `docs/tasks/M59_efficiency_value_defense_fusion.md` for decision-fusion
+  semantics and default priorities;
 * `packages/py-core/README.md` for backend commands;
 * `apps/web-debug/README.md` for the debug UI.
 

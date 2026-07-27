@@ -465,6 +465,20 @@ through `RuleAnalysisResult`, realtime/API views, explanation text, and the
 Web debug workspace. Availability and points deliberately remain separate
 instead of becoming an undocumented expected-value scalar.
 
+M59 adds `DiscardDecisionAdvice` beside, rather than in place of, the
+shape-only `DiscardOption` list. The fusion layer normalizes shanten,
+effective-tile count, the best supported prospective point lower bound, and
+M55 ordinal safety evidence within the current candidate set. Configurable
+normal/threat weights produce an inspectable ordering; every raw value,
+normalized value, weight, and contribution is serialized. Pareto membership
+is calculated separately, so weighted order does not erase real
+speed/value/safety tradeoffs.
+
+The realtime Agent compares a usable external-engine discard with both the
+fused top candidate and Pareto set using exact and red-five-equivalent
+same-kind matching. This is agreement metadata only. Neither the deterministic
+fusion ranking nor Mortal output is automatically labelled correct.
+
 ### Future Realtime Flow
 
 ```text

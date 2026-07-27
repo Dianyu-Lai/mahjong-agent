@@ -51,11 +51,13 @@ def _agent_analysis_to_view(result: AgentAnalysisResult | None) -> dict | None:
         "ukeire": rule_analysis["ukeire"],
         "total_ukeire": rule_analysis["total_ukeire"],
         "discard_options": rule_analysis["discard_options"],
+        "discard_advice": rule_analysis["discard_advice"],
         "recommended_action": _candidate_to_view(result.recommended_action),
         "engine_decision": (
             agent_analysis_to_dict(result)["engine_decision"]
         ),
         "engine_validation": agent_analysis_to_dict(result)["engine_validation"],
+        "engine_advice_comparison": result.engine_advice_comparison,
         "explanation": result.explanation,
     }
 

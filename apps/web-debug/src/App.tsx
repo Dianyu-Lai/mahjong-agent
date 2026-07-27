@@ -373,6 +373,8 @@ export function App() {
   const view = getView(result)
   const table = view?.table
   const agentAnalysis = view?.agent_analysis
+  const discardAdvice = agentAnalysis?.discard_advice
+  const fusedTop = discardAdvice?.candidates?.[0]
   const actorPlayer = getActorPlayer(table, session?.actor ?? actor)
   const decisionPoints = decisionPointIndex ? getDecisionPoints(decisionPointIndex) : []
   const engineGuardStatus = agentAnalysis?.engine_validation?.status ?? "-"
@@ -723,11 +725,23 @@ export function App() {
               <>
                 <div className="focus-grid">
                   <div className="focus-block recommendation-block">
-                    <span>推荐 / Recommendation</span>
+                    <span>引擎推荐 / Engine recommendation</span>
                     <strong>
                       <RecommendationInline candidate={agentAnalysis?.recommended_action} />
                     </strong>
                     <small>{agentAnalysis?.explanation ?? "-"}</small>
+                  </div>
+                  <div className="focus-block">
+                    <span>综合候选 / Multi-objective</span>
+                    <strong>
+                      {fusedTop ? <TileBadge tile={String(fusedTop.tile)} compact /> : "-"}
+                    </strong>
+                    <small>
+                      {formatAdviceSummary(
+                        discardAdvice,
+                        agentAnalysis?.engine_advice_comparison,
+                      )}
+                    </small>
                   </div>
                   <div className="focus-block">
                     <span>向听 / Shanten</span>
@@ -776,6 +790,10 @@ export function App() {
                           : ` -> ${item.resulting_shanten}`
                       }
                     />
+                  </div>
+                  <div>
+                    <h3>牌效・打点・防守 / Decision advice</h3>
+                    <DiscardAdviceList advice={discardAdvice} />
                   </div>
                   <div>
                     <h3>牌效打牌候选 / Shape discards</h3>
@@ -1234,6 +1252,64 @@ function formatPointLowerBound(result: AnyRecord | undefined): string {
     return formatValue(result?.status ?? "unavailable")
   }
   return `${formatValue(result.points.total_gain)}点`
+}
+
+function formatAdviceSummary(
+  advice: AnyRecord | undefined,
+  comparison: AnyRecord | undefined,
+): string {
+  if (!advice?.candidates?.length) {
+    return "Only available after a draw"
+  }
+  const top = advice.candidates[0]
+  const match = comparison
+    ? ` · engine=${formatValue(comparison.status)} · pareto=${formatValue(comparison.pareto_match)}`
+    : ""
+  return [
+    `profile=${formatValue(advice.profile)}`,
+    `score=${formatValue(top.weighted_score)}`,
+    `pareto=${formatValue(top.pareto)}`,
+  ].join(" · ") + match
+}
+
+function DiscardAdviceList({ advice }: { advice: AnyRecord | undefined }) {
+  const candidates = advice?.candidates ?? []
+  if (!candidates.length) {
+    return <p>No fused discard advice</p>
+  }
+  return (
+    <div>
+      <ol className="metric-list">
+        {candidates.slice(0, 8).map((item: AnyRecord) => (
+          <li key={String(item.tile)}>
+            <TileBadge tile={String(item.tile)} compact />
+            {` ${item.resulting_shanten}-shanten · ${item.effective_tiles} effective`}
+            {` · value≥${formatValue(item.best_point_lower_bound)}`}
+            {` · safety=${formatValue(item.priority_safety)}`}
+            {item.pareto ? " · Pareto" : ""}
+            <small>
+              {` score=${formatValue(item.weighted_score)}`}
+              {` [S ${formatMetricContribution(item, "shanten")}`}
+              {` / E ${formatMetricContribution(item, "effective_tiles")}`}
+              {` / V ${formatMetricContribution(item, "wait_value")}`}
+              {` / D ${formatMetricContribution(item, "safety")}]`}
+            </small>
+          </li>
+        ))}
+      </ol>
+      <small>
+        加权分仅用于可配置排序；打点为支持役种下界，防守为证据等级，不是胜率或放铳率。
+      </small>
+    </div>
+  )
+}
+
+function formatMetricContribution(item: AnyRecord, name: string): string {
+  const metric = item.metrics?.[name]
+  if (!metric) {
+    return "-"
+  }
+  return `${formatValue(metric.contribution)}(w=${formatValue(metric.weight)})`
 }
 
 function DefenseSafetyInline({ item }: { item: AnyRecord | undefined }) {

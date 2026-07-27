@@ -49,6 +49,42 @@ class WaitValueScenario:
     estimates: tuple[WaitValueEstimate, ...]
 
 
+def evaluate_wait_value_scenarios(
+    concealed_tiles: list[Tile],
+    melds: list[Meld],
+    context: WaitValueContext,
+    visible_counts34: list[int] | None = None,
+    *,
+    include_riichi_hypothetical: bool = False,
+) -> tuple[WaitValueScenario, ...]:
+    scenarios = [
+        WaitValueScenario(
+            name="current",
+            riichi=context.riichi,
+            estimates=evaluate_wait_values(
+                concealed_tiles,
+                melds,
+                context,
+                visible_counts34,
+            ),
+        )
+    ]
+    if include_riichi_hypothetical and not context.riichi:
+        scenarios.append(
+            WaitValueScenario(
+                name="riichi_hypothetical",
+                riichi=True,
+                estimates=evaluate_wait_values(
+                    concealed_tiles,
+                    melds,
+                    replace(context, riichi=True),
+                    visible_counts34,
+                ),
+            )
+        )
+    return tuple(scenarios)
+
+
 def evaluate_wait_values(
     concealed_tiles: list[Tile],
     melds: list[Meld],

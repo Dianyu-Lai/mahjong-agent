@@ -156,6 +156,7 @@ def test_draw_step_view_exposes_discard_options_instead_of_waits() -> None:
     assert view["agent_analysis"]["waits"] == []
     assert view["agent_analysis"]["discard_options"]
     assert view["agent_analysis"]["rule_analysis"]["discard_safety"]
+    assert view["agent_analysis"]["discard_advice"]["candidates"]
 
 
 def test_tenpai_view_exposes_wait_value_scenarios() -> None:

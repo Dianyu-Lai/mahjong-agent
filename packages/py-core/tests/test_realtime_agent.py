@@ -48,6 +48,7 @@ def test_agent_works_without_engine() -> None:
 
     assert result.engine_decision is None
     assert result.recommended_action is None
+    assert result.engine_advice_comparison is None
     assert "No engine recommendation" in result.explanation
 
 
@@ -131,3 +132,40 @@ def test_agent_explains_draw_phase_discard_shape() -> None:
     assert "draw phase" in result.explanation
     assert "discarding 9s" in result.explanation
     assert "Defensive evidence" in result.explanation
+    assert "multi-objective advice" in result.explanation
+    assert "not a win or deal-in probability" in result.explanation
+
+
+def test_agent_compares_engine_with_fused_advice_without_quality_label() -> None:
+    table = table_with_hand(
+        tiles(
+            [
+                "4m",
+                "5m",
+                "1p",
+                "2p",
+                "3p",
+                "5p",
+                "5p",
+                "1s",
+                "2s",
+                "3s",
+                "E",
+                "E",
+                "E",
+                "9s",
+            ]
+        )
+    )
+
+    result = RealtimeAgent(engine=MockDecisionEngine()).analyze(table, 0)
+
+    assert result.rule_analysis.discard_advice is not None
+    comparison = result.engine_advice_comparison
+    assert comparison is not None
+    assert comparison["status"] in {"exact", "kind", "different"}
+    assert comparison["pareto_match"] in {"exact", "kind", "none"}
+    assert comparison["advice_tile"] == (
+        result.rule_analysis.discard_advice.candidates[0].tile.to_mjai()
+    )
+    assert "better" not in json.dumps(comparison)
