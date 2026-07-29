@@ -176,12 +176,16 @@ python -m mahjong_agent.training.benchmark \
   --split test \
   --checkpoint artifacts/training/t2/run-001/model.pth \
   --teacher mortal=artifacts/training/t2/mortal-predictions.jsonl \
-  --device cuda
+  --device cuda \
+  --output artifacts/training/t2/benchmark.json
 ```
 
 Teacher lines contain `example_id` and `actions` (indices or mjai tile
 strings). Missing predictions reduce reported coverage instead of being
-silently imputed.
+silently imputed. When the adjacent teacher manifest exists, benchmarking
+verifies its prediction hash, corpus hash, split, counts, and coverage before
+using any record. It also hashes the local checkpoint and writes a versioned,
+atomically replaced report when `--output` is supplied.
 
 ## T2-2 local complete-game pilot
 
@@ -235,7 +239,8 @@ strength.
 ## Persistent mjai/Mortal teacher export
 
 Copy `configs/mjai-teacher.local.example.json` to an ignored local config and
-set the user-provided bot command:
+set the bot command. Also declare source, revision, license, intended usage,
+and the entrypoint/checkpoint/native-library artifacts that must be hashed:
 
 ```text
 python -m mahjong_agent.training.teacher \
@@ -247,10 +252,32 @@ python -m mahjong_agent.training.teacher \
 
 Use `"{actor}"` as the player-id command argument when the bot expects a
 positional seat. The exporter expands it separately for seats 0 through 3.
+Use `tile_dialect: "suffix_r_red_fives"` for the current public
+Akagi-MjaiBot-Mortal build, whose libriichi accepts `5mr/5pr/5sr`; the default
+`mjai_zero_red` sends `0m/0p/0s`. This conversion is restricted to tile-bearing
+fields and is recorded in the teacher manifest.
 
 The exporter starts one persistent bot per needed actor and source file,
 replays authoritative source events, and captures the response immediately
-before each frozen human discard. A non-discard choice, missing tile, invalid
-tile, or illegal discard is reported as reduced coverage, never replaced by a
-rule prediction. Opponent starting hands and draws are masked as `?` in each
-actor-specific stream before events reach the teacher.
+before each frozen source discard. Compatible Akagi `meta.show` output adds up
+to three ranked discard candidates; non-discard rows are ignored. A
+non-discard primary choice, missing tile, invalid tile, or illegal discard is
+reported as reduced coverage, never replaced by a rule prediction. Opponent
+starting hands and draws are masked as `?` in each actor-specific stream
+before events reach the teacher.
+
+The public upstream 4P package was exercised in an isolated Python 3.12.13
+environment with PyTorch 2.8.0+cpu and its packaged Windows libriichi module.
+Its upstream-described weak placeholder checkpoint produced the following
+agreement on the same frozen 2,344-example rule-generated test split:
+
+| Policy | Coverage | Top-1 | Top-3 | Legal |
+|---|---:|---:|---:|---:|
+| Source shape rule | 100% | 100% | 100% | 100% |
+| Local 64 x 8 checkpoint | 100% | 76.15% | 94.75% | 100% |
+| Akagi public weak placeholder | 99.96% | 56.04% | 82.24% | 100% |
+
+The one missing placeholder prediction was a non-discard choice. These figures
+measure agreement with `closed_shape_v1`; they do not show that the local
+checkpoint is stronger than Mortal. The ignored versioned report is
+`artifacts/training/t2-selfplay/benchmark-three-way.json`.

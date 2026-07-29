@@ -2,10 +2,10 @@
 
 ## Status
 
-Implementation, project-wide Python regression, and the corrected RTX 4060
-CUDA pilot are complete. A real external Mortal comparison remains conditional
-on a user-provided, locally runnable model/runtime; the export path itself is
-implemented and covered by a persistent mjai bot regression.
+Implementation, the corrected RTX 4060 CUDA pilot, and a three-way frozen
+comparison are complete. The external reference is the upstream public Akagi
+4P package's explicitly weak placeholder checkpoint, so it proves the
+integration and audit path but is not a strong-model benchmark.
 
 ## M60-2 — replayable passive observation
 
@@ -51,9 +51,24 @@ The deterministic seed `20260729` pilot generated:
 `mahjong_agent.training.teacher` replays only the source games required by a
 frozen split and keeps one persistent mjai/Mortal process per actor per source
 file.
-It exports top-1 discard predictions plus a hashed runtime/corpus manifest.
+It exports up to three ranked discard predictions plus a hashed runtime/corpus
+manifest.
 Non-discard, missing, invalid, or illegal teacher responses reduce reported
 coverage instead of being imputed.
+
+The external runtime config can now declare:
+
+* source, revision, license, and intended usage;
+* SHA-256 checks for the entrypoint, checkpoint, model definition, native
+  libriichi module, and license;
+* the red-five tile dialect (`mjai_zero_red` or
+  `suffix_r_red_fives`).
+
+Teacher export verifies declared runtime artifacts before spawning the bot,
+records the resolved hashes in its manifest, and extracts up to three ranked
+discard actions from compatible `meta.show` output. Benchmarking verifies the
+teacher output hash, corpus hash, split, target count, record count, and
+coverage before reporting metrics.
 
 ## Environment and verification
 
@@ -74,27 +89,44 @@ The first pilot exposed and led to fixes for two data-quality defects:
 
 The corpus was regenerated and the checkpoint retrained after both fixes.
 
-The two previously documented local Akagi paths are absent on this machine,
-and no local online settings/API key exists. The current upstream public bot
-also requires an isolated Python 3.12 runtime for its precompiled libriichi
-extension. Attempts to fetch the public placeholder-bot repository/ZIP made no
-byte progress in the shell network and were terminated. Therefore no external
-Mortal number is reported or imputed in this milestone.
+The upstream public Akagi 4P package was recovered from its official GitHub
+repository into an ignored local runtime. It passed its 28 upstream tests
+under isolated Python 3.12.13, PyTorch 2.8.0+cpu, and the packaged Windows
+libriichi extension. Its checkpoint is the upstream-documented weak 5.12 MB
+placeholder and is used only as an external protocol/evaluation reference.
+
+On the same 2,344 frozen examples:
+
+| Policy | Coverage | Top-1 | Top-3 | Legal |
+|---|---:|---:|---:|---:|
+| Source shape rule | 100% | 100% | 100% | 100% |
+| Local 64 x 8 checkpoint | 100% | 76.15% | 94.75% | 100% |
+| Akagi public weak placeholder | 99.96% | 56.04% | 82.24% | 100% |
+
+The single uncovered placeholder example was a non-discard choice. The
+three-way report is
+`artifacts/training/t2-selfplay/benchmark-three-way.json` with SHA-256
+`1afa27db02ac6c4986260dbae735eb42cd3f0d1128dcf4a4ed6cb31498baccf7`.
+These are agreement metrics against `closed_shape_v1`, not game-strength
+rankings.
 
 Current regression:
 
-* Python: 601 passed, 14 skipped;
+* Python: 604 passed, 14 skipped;
 * focused observation recording: 32 passed;
-* focused training/corpus/teacher audit: 17 passed.
+* focused training/corpus/teacher audit: 20 passed;
+* upstream public Akagi bot: 28 passed;
+* Rust core: 12 passed;
+* Web production build: passed (32 modules).
 
 Generated datasets, checkpoints, wheels, and logs remain under ignored
 `packages/py-core/artifacts/`.
 
 ## Remaining gates
 
-1. Run the teacher exporter against a user-provided real Mortal/Akagi runtime;
-   fixture results prove protocol behavior only.
-2. Add real Mortal results to the existing rule/checkpoint comparison on the
-   same 2,344-example frozen test split.
+1. Replace the public weak placeholder with a permitted strong Mortal/Akagi
+   checkpoint and repeat the same hash-verified frozen comparison.
+2. Add a permitted representative human/expert corpus before making any
+   strength claim; the current corpus intentionally imitates a shape rule.
 3. Perform a visually confirmed live screen calibration session and replay its
    recording; committed tests use deterministic payload fixtures.

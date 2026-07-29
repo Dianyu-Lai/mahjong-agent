@@ -94,9 +94,50 @@ and opponent draws as `?`; the teacher never receives the full private
 self-play state. Use `"{actor}"` in a command argument for bots such as Akagi
 that take the player id positionally.
 
+The config now also freezes the external source, revision, license, intended
+usage, runtime artifact hashes, and red-five tile dialect. The public 4P Akagi
+package requires `suffix_r_red_fives`; without this explicit conversion its
+libriichi rejects the project's `0m/0p/0s` representation and eventually loses
+state synchronization. The adapter converts only tile-bearing fields and
+normalizes returned red fives before legal-action validation.
+
+The recovered official public package passed its 28 upstream tests under
+Python 3.12.13 and PyTorch 2.8.0+cpu. Export on the six frozen games produced
+2,343 predictions for 2,344 targets (99.96% coverage); one target received a
+non-discard primary choice. Compatible `meta.show` data supplied three ranked
+discard actions for 2,092 predictions, two for 22, and one for 229.
+
+Generate the verified comparison report with:
+
+```text
+python -m mahjong_agent.training.benchmark \
+  --dataset artifacts/training/t2-selfplay/corpus/corpus.manifest.json \
+  --split test \
+  --checkpoint artifacts/training/t2-selfplay/run-64x8-cuda-pilot-fixed/model.pth \
+  --teacher akagi_public_placeholder=artifacts/training/t2-selfplay/mortal-placeholder-test.jsonl \
+  --device cuda \
+  --top-k 3 \
+  --output artifacts/training/t2-selfplay/benchmark-three-way.json
+```
+
+| Policy | Coverage | Top-1 | Top-3 | Legal |
+|---|---:|---:|---:|---:|
+| Source shape rule | 100% | 100% | 100% | 100% |
+| Local 64 x 8 checkpoint | 100% | 76.15% | 94.75% | 100% |
+| Akagi public weak placeholder | 99.96% | 56.04% | 82.24% | 100% |
+
+The report SHA-256 is
+`1afa27db02ac6c4986260dbae735eb42cd3f0d1128dcf4a4ed6cb31498baccf7`.
+Before reporting metrics, the benchmark verifies the teacher output hash,
+corpus hash, split, counts, and coverage; a changed prediction file is
+rejected.
+
 ## Interpretation
 
 Agreement with `closed_shape_v1` only shows that behavior cloning and
 deployment work. It is not evidence of expert strength. A strength claim
-requires a representative permitted corpus, a real external reference model,
-and preferably game-level evaluation rather than discard agreement alone.
+requires a representative permitted corpus, a permitted strong external
+reference model, and preferably game-level evaluation rather than discard
+agreement alone. The public package explicitly describes this checkpoint as a
+weak placeholder, so the lower agreement number must not be read as a Mortal
+strength result.

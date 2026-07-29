@@ -90,10 +90,15 @@ Status: complete.
 
 ### M60 — richer passive observation
 
+Status: implementation complete through M60-2; a visually confirmed client
+calibration run remains an operational gate.
+
 * recognize dora indicator, round/seat context, calls, and opponent discards;
 * require stable observations and retain failure evidence;
 * prefer an authoritative platform event source if one becomes available;
 * do not fabricate continuous mjai events from ambiguous frames.
+* record hash-chained passive observations and deterministically replay the
+  complete analysis result.
 
 ### T1 — supervised custom model baseline
 
@@ -114,10 +119,26 @@ Mortal or strong logs can later act as teachers after source rights, game-level
 splits, and evaluation provenance are explicit. An 8B language model remains
 an explanation layer, not the action policy.
 
+### T2 - audited complete-game pilot and external teacher
+
+Status: complete for the rule-generated integration corpus and public weak
+placeholder reference.
+
+* generate 64 complete Apache-2.0 RiichiEnv games with per-file hashes;
+* freeze whole-game train/validation/test splits;
+* train and evaluate the 64 x 8 policy on RTX 4060 CUDA;
+* verify external bot source, license, revision, checkpoint, native module,
+  tile dialect, prediction output, and corpus binding;
+* compare the rule source, local checkpoint, and public Akagi weak placeholder
+  on the same 2,344 frozen examples;
+* keep strong-model and human-strength claims gated on permitted
+  representative data.
+
 ## Immediate sequence
 
-1. keep M55-M59 and T1 regression gates green;
-2. acquire a legally usable multi-game corpus and freeze T2 evaluation splits;
-3. run the bounded manual passive table trial when the client is available;
-4. implement M60 richer passive observation without fabricating mjai events;
+1. keep M55-M60 and T1-T2 regression gates green;
+2. run the bounded manual passive table calibration and replay when the client
+   is available;
+3. acquire a permitted representative human/expert corpus;
+4. repeat the frozen teacher comparison with a permitted strong Mortal model;
 5. extend yaku coverage and calibrate defensive risk only with suitable data.

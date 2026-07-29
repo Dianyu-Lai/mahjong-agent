@@ -624,8 +624,12 @@ Responsible for:
 * versioned observation and physical-discard action schemas
 * deterministic mjai-to-example extraction
 * content hashes, game IDs, manifests, and split provenance
+* rights-audited complete-game generation and whole-game frozen splits
 * optional PyTorch model construction, training, metrics, and checkpoint load
 * inference smoke and the local trained-policy engine adapter
+* isolated external mjai teacher replay with private-tile masking, explicit
+  tile dialects, runtime artifact hashes, and coverage accounting
+* hash-verified rule/teacher/checkpoint comparison reports
 
 The deterministic dataset generator must remain importable without PyTorch.
 Training dependencies are optional. Checkpoints must load through format,
