@@ -55,22 +55,9 @@ def predict_example(
     top_k: int = 5,
 ) -> dict:
     torch = require_torch()
-    if example.get("schema") != POLICY_SCHEMA:
-        raise ValueError("Example schema is incompatible.")
     if top_k <= 0:
         raise ValueError("top_k must be positive.")
-    legal_actions = example.get("legal_actions")
-    if (
-        not isinstance(legal_actions, list)
-        or not legal_actions
-        or any(
-            isinstance(action, bool)
-            or not isinstance(action, int)
-            or not 0 <= action < ACTION_SIZE
-            for action in legal_actions
-        )
-    ):
-        raise ValueError("Example legal_actions are invalid.")
+    legal_actions = _validated_legal_actions(example)
 
     model, resolved_device, checkpoint = load_policy_checkpoint(
         checkpoint_path,
@@ -125,6 +112,82 @@ def predict_example(
             None,
         ),
     }
+
+
+def predict_examples(
+    checkpoint_path: str | Path,
+    examples: list[dict],
+    *,
+    device: str = "auto",
+    top_k: int = 5,
+    batch_size: int = 256,
+) -> dict[str, list[int]]:
+    if top_k <= 0:
+        raise ValueError("top_k must be positive.")
+    if batch_size <= 0:
+        raise ValueError("batch_size must be positive.")
+    torch = require_torch()
+    model, resolved_device, _ = load_policy_checkpoint(
+        checkpoint_path,
+        device=device,
+    )
+    predictions: dict[str, list[int]] = {}
+    for start in range(0, len(examples), batch_size):
+        batch = examples[start : start + batch_size]
+        legal_actions_by_example = [
+            _validated_legal_actions(example) for example in batch
+        ]
+        features = torch.tensor(
+            [
+                encode_feature_planes(example["features"])
+                for example in batch
+            ],
+            dtype=torch.float32,
+            device=resolved_device,
+        )
+        legal_mask = torch.zeros(
+            (len(batch), ACTION_SIZE),
+            dtype=torch.bool,
+            device=resolved_device,
+        )
+        for row, legal_actions in enumerate(legal_actions_by_example):
+            legal_mask[row, legal_actions] = True
+        with torch.no_grad():
+            logits = model(features, legal_mask)
+            indices = logits.topk(
+                min(top_k, ACTION_SIZE),
+                dim=1,
+            ).indices
+        for example, legal_actions, row in zip(
+            batch,
+            legal_actions_by_example,
+            indices.tolist(),
+            strict=True,
+        ):
+            example_id = example.get("example_id")
+            if not isinstance(example_id, str) or not example_id:
+                raise ValueError("Example requires a non-empty example_id.")
+            count = min(top_k, len(set(legal_actions)))
+            predictions[example_id] = row[:count]
+    return predictions
+
+
+def _validated_legal_actions(example: dict) -> list[int]:
+    if example.get("schema") != POLICY_SCHEMA:
+        raise ValueError("Example schema is incompatible.")
+    legal_actions = example.get("legal_actions")
+    if (
+        not isinstance(legal_actions, list)
+        or not legal_actions
+        or any(
+            isinstance(action, bool)
+            or not isinstance(action, int)
+            or not 0 <= action < ACTION_SIZE
+            for action in legal_actions
+        )
+    ):
+        raise ValueError("Example legal_actions are invalid.")
+    return legal_actions
 
 
 def main() -> None:

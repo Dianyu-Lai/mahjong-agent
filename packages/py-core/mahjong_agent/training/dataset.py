@@ -194,7 +194,7 @@ def _discard_example(
     physical_tile = _resolve_physical_tile(player.hand, event.pai)
     if physical_tile is None:
         return None, "action_not_in_known_hand"
-    legal_actions = legal_discard_actions(player.hand)
+    legal_actions = _state_legal_discard_actions(player)
     action = tile_to_action_index(physical_tile)
     if action not in legal_actions:
         return None, "action_not_legal"
@@ -223,6 +223,22 @@ def _discard_example(
         },
         None,
     )
+
+
+def _state_legal_discard_actions(player) -> list[int]:
+    if player.riichi_accepted:
+        if player.drawn_tile is None:
+            return []
+        physical_draw = _resolve_physical_tile(
+            player.hand,
+            player.drawn_tile,
+        )
+        return (
+            [tile_to_action_index(physical_draw)]
+            if physical_draw is not None
+            else []
+        )
+    return legal_discard_actions(player.hand)
 
 
 def _resolve_physical_tile(

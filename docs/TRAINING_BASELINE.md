@@ -182,3 +182,75 @@ python -m mahjong_agent.training.benchmark \
 Teacher lines contain `example_id` and `actions` (indices or mjai tile
 strings). Missing predictions reduce reported coverage instead of being
 silently imputed.
+
+## T2-2 local complete-game pilot
+
+For a source that can be regenerated locally without importing third-party
+platform logs, install RiichiEnv and generate complete games:
+
+```text
+python -m mahjong_agent.training.selfplay \
+  --output-dir artifacts/training/t2-selfplay/raw \
+  --games 64 \
+  --seed 20260729
+
+python -m mahjong_agent.training.corpus \
+  --config ../../configs/training-corpus-selfplay.example.json \
+  --output-dir artifacts/training/t2-selfplay/corpus
+```
+
+`training-corpus-selfplay.example.json` requires the generator manifest.
+Source rights, exact game-file membership, per-file hashes, and game count
+must all match before examples are written.
+
+The corrected seed-20260729 corpus has 64 complete games, 28,334 policy
+examples, and a frozen 55/3/6 game split with no overlap. Because the
+generator uses a deterministic shape policy, this is an engineering and
+hardware pilot rather than a human-strength dataset.
+
+Train the real 64 x 8 profile on the RTX 4060:
+
+```text
+python -m mahjong_agent.training.train \
+  --dataset artifacts/training/t2-selfplay/corpus/corpus.manifest.json \
+  --output-dir artifacts/training/t2-selfplay/run-64x8-cuda-pilot \
+  --channels 64 \
+  --blocks 8 \
+  --epochs 1 \
+  --batch-size 64 \
+  --gradient-accumulation-steps 4 \
+  --seed 20260729 \
+  --device cuda
+```
+
+The corpus loader uses only frozen `train` and `validation` records; `test`
+records stay out of optimization.
+
+The one-epoch 232,677-parameter pilot reached 76.07% validation top-1 and
+93.98% validation top-3. On 2,344 frozen test examples it reached 76.15%
+top-1 and 94.75% top-3 with 100% legal predictions; the deterministic source
+rule reached 100%. These are behavior-cloning plumbing metrics, not game
+strength.
+
+## Persistent mjai/Mortal teacher export
+
+Copy `configs/mjai-teacher.local.example.json` to an ignored local config and
+set the user-provided bot command:
+
+```text
+python -m mahjong_agent.training.teacher \
+  --dataset artifacts/training/t2-selfplay/corpus/corpus.manifest.json \
+  --config configs/mjai-teacher.local.json \
+  --output artifacts/training/t2-selfplay/mortal-test.jsonl \
+  --split test
+```
+
+Use `"{actor}"` as the player-id command argument when the bot expects a
+positional seat. The exporter expands it separately for seats 0 through 3.
+
+The exporter starts one persistent bot per needed actor and source file,
+replays authoritative source events, and captures the response immediately
+before each frozen human discard. A non-discard choice, missing tile, invalid
+tile, or illegal discard is reported as reduced coverage, never replaced by a
+rule prediction. Opponent starting hands and draws are masked as `?` in each
+actor-specific stream before events reach the teacher.

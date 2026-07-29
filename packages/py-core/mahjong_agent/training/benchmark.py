@@ -8,7 +8,7 @@ from typing import Iterable
 
 from mahjong_agent.protocol.tiles import Tile
 from mahjong_agent.rules.discards import analyze_discards
-from mahjong_agent.training.predict import predict_example
+from mahjong_agent.training.predict import predict_examples
 from mahjong_agent.training.schema import (
     RED_FIVE_KINDS,
     action_index_to_tile,
@@ -44,17 +44,12 @@ def benchmark_policies(
         )
     }
     if checkpoint_path is not None:
-        predictions = {}
-        for example in examples:
-            result = predict_example(
-                checkpoint_path,
-                example,
-                device=device,
-                top_k=top_k,
-            )
-            predictions[example["example_id"]] = [
-                candidate["action"] for candidate in result["candidates"]
-            ]
+        predictions = predict_examples(
+            checkpoint_path,
+            examples,
+            device=device,
+            top_k=top_k,
+        )
         reports["trained_policy"] = _evaluate_predictions(
             examples,
             predictions,
@@ -103,10 +98,12 @@ def _shape_actions(example: dict) -> list[int]:
     fixed_melds = (14 - len(hand)) // 3
     if not 0 <= fixed_melds <= 4 or len(hand) + 3 * fixed_melds != 14:
         return []
-    return [
+    ranked = [
         tile_to_action_index(option.tile)
         for option in analyze_discards(hand, fixed_melds=fixed_melds)
     ]
+    legal = set(example["legal_actions"])
+    return [action for action in ranked if action in legal]
 
 
 def _evaluate_predictions(

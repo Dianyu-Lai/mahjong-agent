@@ -1,0 +1,12 @@
+{
+  "schema": "mahjong_mjai_teacher_config_v1",
+  "name": "local-mortal",
+  "command": [
+    "python",
+    "path/to/mjai_bot.py",
+    "{actor}"
+  ],
+  "cwd": "path/to/bot/runtime",
+  "env": {},
+  "timeout_seconds": 5.0
+}

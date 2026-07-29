@@ -1,5 +1,8 @@
 import json
+import hashlib
+import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -27,7 +30,18 @@ from mahjong_agent.training.schema import (
     table_to_policy_features,
     tile_to_action_index,
 )
+from mahjong_agent.training.selfplay import (
+    _normalize_mjai_value,
+    _normalize_red_tile_text,
+    _own_fixed_melds,
+)
 from mahjong_agent.training.train import TrainingConfig, train_policy
+from mahjong_agent.training.teacher import (
+    TEACHER_CONFIG_SCHEMA,
+    _actor_command,
+    _event_for_actor,
+    export_mjai_teacher_predictions,
+)
 
 
 EXAMPLE_LOG = (
@@ -35,6 +49,12 @@ EXAMPLE_LOG = (
 )
 TRAINING_SMOKE_LOG = (
     Path(__file__).parents[1] / "examples" / "training_smoke.mjai.jsonl"
+)
+TSUMOGIRI_BOT = (
+    Path(__file__).parent
+    / "fixtures"
+    / "mjai_bots"
+    / "persistent_tsumogiri_bot.py"
 )
 
 
@@ -114,6 +134,64 @@ def test_training_smoke_fixture_preserves_four_game_groups(
 
     assert result.example_count == 4
     assert len({example["game_id"] for example in examples}) == 4
+
+
+def test_dataset_restricts_post_riichi_discard_to_drawn_tile(
+    tmp_path: Path,
+) -> None:
+    events = [
+        {"type": "start_game"},
+        {
+            "type": "start_kyoku",
+            "bakaze": "E",
+            "kyoku": 1,
+            "honba": 0,
+            "kyotaku": 0,
+            "oya": 0,
+            "scores": [25000] * 4,
+            "dora_marker": "1p",
+            "tehais": [
+                [
+                    "1m", "2m", "3m", "4m", "5m", "6m", "7m",
+                    "8m", "9m", "1p", "2p", "3p", "E",
+                ],
+                ["1s"] * 13,
+                ["2s"] * 13,
+                ["3s"] * 13,
+            ],
+        },
+        {"type": "tsumo", "actor": 0, "pai": "C"},
+        {"type": "reach", "actor": 0},
+        {"type": "dahai", "actor": 0, "pai": "E", "tsumogiri": False},
+        {"type": "reach_accepted", "actor": 0},
+        {"type": "tsumo", "actor": 1, "pai": "4s"},
+        {"type": "dahai", "actor": 1, "pai": "4s", "tsumogiri": True},
+        {"type": "tsumo", "actor": 2, "pai": "5s"},
+        {"type": "dahai", "actor": 2, "pai": "5s", "tsumogiri": True},
+        {"type": "tsumo", "actor": 3, "pai": "6s"},
+        {"type": "dahai", "actor": 3, "pai": "6s", "tsumogiri": True},
+        {"type": "tsumo", "actor": 0, "pai": "9p"},
+        {"type": "dahai", "actor": 0, "pai": "9p", "tsumogiri": True},
+    ]
+    source = tmp_path / "riichi.jsonl"
+    source.write_text(
+        "\n".join(json.dumps(event) for event in events) + "\n",
+        encoding="utf-8",
+    )
+    output = tmp_path / "examples.jsonl"
+
+    build_policy_dataset([source], output)
+    examples = [
+        json.loads(line)
+        for line in output.read_text(encoding="utf-8").splitlines()
+    ]
+    accepted_riichi = examples[-1]
+
+    assert accepted_riichi["actor"] == 0
+    assert accepted_riichi["action_tile"] == "9p"
+    assert accepted_riichi["legal_actions"] == [
+        tile_to_action_index(Tile.from_mjai("9p"))
+    ]
 
 
 def test_model_and_training_configs_match_rtx4060_baseline() -> None:
@@ -229,6 +307,66 @@ def test_corpus_builder_rejects_unknown_source_rights(tmp_path: Path) -> None:
         build_policy_corpus(config, tmp_path / "corpus")
 
 
+def test_corpus_builder_verifies_selfplay_source_manifest(
+    tmp_path: Path,
+) -> None:
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    game = raw / "game-000000.mjai.jsonl"
+    game.write_bytes(TRAINING_SMOKE_LOG.read_bytes())
+    digest = hashlib.sha256(game.read_bytes()).hexdigest()
+    source_manifest = raw / "selfplay.manifest.json"
+    source_manifest.write_text(
+        json.dumps(
+            {
+                "schema": "mahjong_selfplay_corpus_v1",
+                "generator": {
+                    "name": "riichienv",
+                    "version": "test",
+                    "license": "Apache-2.0",
+                },
+                "rights": {"status": "owned"},
+                "game_count": 1,
+                "games": [{"path": game.name, "sha256": digest}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    config = tmp_path / "corpus.json"
+    relative_raw = Path("raw")
+    config.write_text(
+        json.dumps(
+            {
+                "schema": CORPUS_SCHEMA,
+                "sources": [
+                    {
+                        "id": "local-selfplay",
+                        "rights": "owned",
+                        "source_manifest": str(
+                            Path("raw") / source_manifest.name
+                        ),
+                        "paths": [str(relative_raw)],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    result = build_policy_corpus(config, tmp_path / "corpus")
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+
+    audit = manifest["sources"][0]["source_manifest"]
+    assert audit["schema"] == "mahjong_selfplay_corpus_v1"
+    assert audit["game_count"] == 1
+    assert audit["rights"]["status"] == "owned"
+    assert audit["sha256"]
+
+    game.write_text("{}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="hash mismatch"):
+        build_policy_corpus(config, tmp_path / "tampered-corpus")
+
+
 def test_frozen_game_split_is_order_independent() -> None:
     fractions = {"train": 0.8, "validation": 0.1, "test": 0.1}
 
@@ -236,6 +374,130 @@ def test_frozen_game_split_is_order_independent() -> None:
     second = frozen_game_split("game-123", seed=9, fractions=fractions)
 
     assert first == second
+
+
+def test_mjai_teacher_export_replays_frozen_examples_persistently(
+    tmp_path: Path,
+) -> None:
+    corpus_config = tmp_path / "corpus.json"
+    corpus_config.write_text(
+        json.dumps(
+            {
+                "schema": CORPUS_SCHEMA,
+                "sources": [
+                    {
+                        "id": "teacher-smoke",
+                        "rights": "synthetic",
+                        "paths": [str(TRAINING_SMOKE_LOG)],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    corpus = build_policy_corpus(corpus_config, tmp_path / "corpus")
+    teacher_config = tmp_path / "teacher.json"
+    teacher_config.write_text(
+        json.dumps(
+            {
+                "schema": TEACHER_CONFIG_SCHEMA,
+                "name": "fixture-tsumogiri",
+                "command": [sys.executable, str(TSUMOGIRI_BOT)],
+                "timeout_seconds": 2,
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    result = export_mjai_teacher_predictions(
+        corpus.manifest_path,
+        teacher_config,
+        tmp_path / "teacher.jsonl",
+        split="all",
+    )
+    report = benchmark_policies(
+        corpus.manifest_path,
+        split="all",
+        teacher_paths={"fixture_teacher": result.output_path},
+    )
+    manifest = json.loads(result.manifest_path.read_text(encoding="utf-8"))
+
+    assert result.target_count == 4
+    assert result.prediction_count == 4
+    assert result.skipped == {}
+    assert manifest["coverage"] == 1.0
+    assert manifest["teacher"]["lifecycle"] == (
+        "persistent_per_actor_per_source_file"
+    )
+    assert report["policies"]["fixture_teacher"]["coverage"] == 1.0
+    assert report["policies"]["fixture_teacher"]["legal_action_rate"] == 1.0
+
+
+def test_mjai_teacher_view_masks_opponent_private_tiles() -> None:
+    start = _event_for_actor(
+        {
+            "type": "start_kyoku",
+            "tehais": [
+                ["1m", "2m"],
+                ["3m", "4m"],
+                ["5m", "6m"],
+                ["7m", "8m"],
+            ],
+        },
+        2,
+    )
+    opponent_draw = _event_for_actor(
+        {"type": "tsumo", "actor": 1, "pai": "9m"},
+        2,
+    )
+    own_draw = _event_for_actor(
+        {"type": "tsumo", "actor": 2, "pai": "9p"},
+        2,
+    )
+
+    assert start["tehais"] == [
+        ["?", "?"],
+        ["?", "?"],
+        ["5m", "6m"],
+        ["?", "?"],
+    ]
+    assert opponent_draw["pai"] == "?"
+    assert own_draw["pai"] == "9p"
+
+
+def test_mjai_teacher_expands_actor_command_placeholder() -> None:
+    assert _actor_command(
+        ("python", "bot.py", "{actor}", "--seat={actor}"),
+        3,
+    ) == ("python", "bot.py", "3", "--seat=3")
+
+
+def test_riichienv_red_tiles_are_normalized_recursively() -> None:
+    assert _normalize_red_tile_text("5mr") == "0m"
+    assert _normalize_red_tile_text("5p") == "5p"
+    assert _normalize_mjai_value(
+        {
+            "pai": "5pr",
+            "tehais": [["5sr", "5m"]],
+            "consumed": ["5mr"],
+        }
+    ) == {
+        "pai": "0p",
+        "tehais": [["0s", "5m"]],
+        "consumed": ["0m"],
+    }
+
+
+def test_selfplay_counts_only_the_acting_players_melds() -> None:
+    observation = SimpleNamespace(
+        player_id=2,
+        melds=[[], [{"type": "pon"}], [], [{"type": "chi"}]],
+    )
+
+    assert _own_fixed_melds(observation) == 0
+
+    observation.melds[2].append({"type": "ankan"})
+    assert _own_fixed_melds(observation) == 1
 
 
 def test_tiny_torch_training_checkpoint_and_engine_smoke(
@@ -268,6 +530,12 @@ def test_tiny_torch_training_checkpoint_and_engine_smoke(
         device="cpu",
         top_k=3,
     )
+    benchmark = benchmark_policies(
+        dataset,
+        split="all",
+        checkpoint_path=artifacts / "model.pth",
+        device="cpu",
+    )
     engine = TrainedPolicyEngine(
         artifacts / "model.pth",
         device="cpu",
@@ -296,6 +564,11 @@ def test_tiny_torch_training_checkpoint_and_engine_smoke(
     assert (artifacts / "dataset_manifest.json").is_file()
     assert (artifacts / "metrics.json").is_file()
     assert prediction["candidates"]
+    assert benchmark["policies"]["trained_policy"]["coverage"] == 1.0
+    assert (
+        benchmark["policies"]["trained_policy"]["legal_action_rate"]
+        == 1.0
+    )
     assert all(
         item["action"] in example["legal_actions"]
         for item in prediction["candidates"]

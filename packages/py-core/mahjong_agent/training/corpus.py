@@ -15,6 +15,7 @@ from mahjong_agent.training.schema import POLICY_SCHEMA, feature_schema_to_dict
 CORPUS_SCHEMA = "mahjong_policy_corpus_v1"
 ALLOWED_RIGHTS = {"owned", "permitted", "redistributable", "synthetic"}
 SPLITS = ("train", "validation", "test")
+SELFPLAY_MANIFEST_SCHEMA = "mahjong_selfplay_corpus_v1"
 
 
 @dataclass(frozen=True, slots=True)
@@ -100,6 +101,7 @@ def build_policy_corpus(
                     "rights": source["rights"],
                     "usage": source["usage"],
                     "provenance": source.get("provenance"),
+                    "source_manifest": source.get("source_manifest_report"),
                     "files": file_records,
                     "example_count": source_examples,
                     "skipped": dict(sorted(source_skipped.items())),
@@ -265,7 +267,12 @@ def _resolve_sources(
             if candidate.is_file():
                 files.append(candidate.resolve())
             elif candidate.is_dir():
-                files.extend(sorted(candidate.glob("*.jsonl")))
+                files.extend(
+                    sorted(
+                        path.resolve()
+                        for path in candidate.glob("*.jsonl")
+                    )
+                )
             else:
                 files.extend(
                     sorted(
@@ -276,16 +283,113 @@ def _resolve_sources(
                 )
         if not files:
             raise FileNotFoundError(f"Source {source_id!r} matched no files.")
+        unique_files = sorted(set(files))
+        source_manifest_report = _verify_source_manifest(
+            base,
+            item.get("source_manifest"),
+            source_id=source_id,
+            rights=rights,
+            files=unique_files,
+        )
         result.append(
             {
                 **item,
                 "id": source_id,
                 "rights": rights,
                 "usage": item.get("usage", "research"),
-                "files": sorted(set(files)),
+                "files": unique_files,
+                "source_manifest_report": source_manifest_report,
             }
         )
     return result
+
+
+def _verify_source_manifest(
+    base: Path,
+    value: Any,
+    *,
+    source_id: str,
+    rights: str,
+    files: list[Path],
+) -> dict | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value:
+        raise ValueError(
+            f"Source {source_id!r} source_manifest must be a path string."
+        )
+    path = (base / value).resolve()
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Source {source_id!r} manifest does not exist: {path}"
+        )
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if manifest.get("schema") != SELFPLAY_MANIFEST_SCHEMA:
+        raise ValueError(
+            f"Source {source_id!r} manifest schema must be "
+            f"{SELFPLAY_MANIFEST_SCHEMA}."
+        )
+    manifest_rights = manifest.get("rights", {}).get("status")
+    if manifest_rights != rights:
+        raise ValueError(
+            f"Source {source_id!r} rights {rights!r} do not match "
+            f"manifest rights {manifest_rights!r}."
+        )
+    records = manifest.get("games")
+    if not isinstance(records, list) or not records:
+        raise ValueError(f"Source {source_id!r} manifest has no games.")
+    manifest_files: dict[Path, str] = {}
+    manifest_dir = path.parent.resolve()
+    for record in records:
+        if not isinstance(record, dict):
+            raise ValueError(
+                f"Source {source_id!r} manifest game must be an object."
+            )
+        name = record.get("path")
+        sha256 = record.get("sha256")
+        if not isinstance(name, str) or not isinstance(sha256, str):
+            raise ValueError(
+                f"Source {source_id!r} manifest game requires path and sha256."
+            )
+        game_path = (manifest_dir / name).resolve()
+        if game_path.parent != manifest_dir:
+            raise ValueError(
+                f"Source {source_id!r} manifest contains an unsafe game path."
+            )
+        if game_path in manifest_files:
+            raise ValueError(
+                f"Source {source_id!r} manifest contains duplicate game paths."
+            )
+        manifest_files[game_path] = sha256
+    file_set = set(files)
+    manifest_file_set = set(manifest_files)
+    if file_set != manifest_file_set:
+        missing = sorted(str(item) for item in manifest_file_set - file_set)
+        extra = sorted(str(item) for item in file_set - manifest_file_set)
+        raise ValueError(
+            f"Source {source_id!r} files do not match its manifest; "
+            f"missing_count={len(missing)}, extra_count={len(extra)}, "
+            f"missing_sample={missing[:3]}, extra_sample={extra[:3]}."
+        )
+    for game_path, expected_sha256 in manifest_files.items():
+        actual_sha256 = _sha256_file(game_path)
+        if actual_sha256 != expected_sha256:
+            raise ValueError(
+                f"Source {source_id!r} hash mismatch for {game_path.name}."
+            )
+    declared_game_count = manifest.get("game_count")
+    if declared_game_count != len(records):
+        raise ValueError(
+            f"Source {source_id!r} manifest game_count does not match games."
+        )
+    return {
+        "path": str(path),
+        "sha256": _sha256_file(path),
+        "schema": manifest["schema"],
+        "generator": manifest.get("generator"),
+        "rights": manifest.get("rights"),
+        "game_count": declared_game_count,
+    }
 
 
 def _clean_manifest_outputs(manifest_path: Path, output: Path) -> None:
