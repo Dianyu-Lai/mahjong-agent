@@ -58,4 +58,3 @@ corresponding recommendation dimensions.
 * absent table context replays as `shape_only`;
 * the existing full-context fixture still unlocks scoring and defense;
 * the full Python suite passes.
-
