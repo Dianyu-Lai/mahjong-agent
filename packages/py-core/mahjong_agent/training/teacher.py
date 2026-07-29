@@ -10,6 +10,7 @@ from typing import Any
 
 from mahjong_agent.engines.mjai_process import (
     MjaiProcessConfig,
+    MjaiProcessError,
     PersistentMjaiBotProcess,
 )
 from mahjong_agent.protocol.tiles import Tile
@@ -22,6 +23,19 @@ from mahjong_agent.training.schema import (
 
 TEACHER_CONFIG_SCHEMA = "mahjong_mjai_teacher_config_v1"
 TEACHER_MANIFEST_SCHEMA = "mahjong_mjai_teacher_predictions_v1"
+SUPPORTED_TEACHER_TILE_DIALECTS = {
+    "mjai_zero_red",
+    "suffix_r_red_fives",
+}
+TEACHER_TILE_VALUE_KEYS = {
+    "consumed",
+    "dora_marker",
+    "pai",
+    "tehais",
+    "tile",
+    "tiles",
+    "ura_markers",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +93,7 @@ def export_mjai_teacher_predictions(
 
     temporary = output.with_name(f".{output.name}.tmp")
     skipped: Counter[str] = Counter()
+    action_depths: Counter[int] = Counter()
     prediction_count = 0
     source_records = []
     try:
@@ -95,6 +110,10 @@ def export_mjai_teacher_predictions(
                     runtime=runtime,
                 )
                 skipped.update(source_skipped)
+                source_action_depths = Counter(
+                    len(record["actions"]) for record in records
+                )
+                action_depths.update(source_action_depths)
                 for record in records:
                     sink.write(_canonical_json(record) + "\n")
                     prediction_count += 1
@@ -104,6 +123,9 @@ def export_mjai_teacher_predictions(
                         "sha256": source_sha256,
                         "target_count": len(targets),
                         "prediction_count": len(records),
+                        "action_depth_counts": dict(
+                            sorted(source_action_depths.items())
+                        ),
                         "skipped": dict(sorted(source_skipped.items())),
                     }
                 )
@@ -118,6 +140,8 @@ def export_mjai_teacher_predictions(
                 "config_sha256": _sha256_file(config_file),
                 "cwd": str(runtime["cwd"]) if runtime["cwd"] else None,
                 "env_keys": sorted(runtime["env"]),
+                "tile_dialect": runtime["tile_dialect"],
+                "provenance": runtime["provenance"],
             },
             "corpus": {
                 "path": str(corpus_path),
@@ -128,6 +152,7 @@ def export_mjai_teacher_predictions(
             "target_count": len(examples),
             "prediction_count": prediction_count,
             "coverage": prediction_count / len(examples),
+            "action_depth_counts": dict(sorted(action_depths.items())),
             "skipped": dict(sorted(skipped.items())),
             "output": {
                 "path": str(output),
@@ -217,22 +242,44 @@ def _predict_source_file(
                     example_id = example["example_id"]
                     seen_example_ids.add(example_id)
                     reaction = last_reactions.get(example["actor"])
-                    action, reason = _reaction_action(reaction, example)
-                    if action is None:
+                    actions, reason = _reaction_actions(
+                        reaction,
+                        example,
+                        tile_dialect=runtime["tile_dialect"],
+                    )
+                    if actions is None:
                         skipped[reason or "missing_reaction"] += 1
                         continue
                     records.append(
                         {
                             "example_id": example_id,
-                            "actions": [action],
+                            "actions": actions,
                             "teacher": runtime["name"],
                             "reaction": reaction,
                         }
                     )
 
                 for actor, process in processes.items():
-                    actor_event = _event_for_actor(event, actor)
-                    result = process.send_events([actor_event])
+                    actor_event = _event_for_actor(
+                        event,
+                        actor,
+                        tile_dialect=runtime["tile_dialect"],
+                    )
+                    try:
+                        result = process.send_events([actor_event])
+                    except MjaiProcessError as exc:
+                        detail = (
+                            f"Teacher process failed at {source_path}:"
+                            f"{line_number} for actor {actor} while replaying "
+                            f"{event.get('type', '<missing>')!r}: "
+                            f"{exc.code}: {exc.message}"
+                        )
+                        if exc.stderr:
+                            detail += (
+                                "\nTeacher stderr tail:\n"
+                                + exc.stderr.rstrip()[-4000:]
+                            )
+                        raise RuntimeError(detail) from exc
                     last_reactions[actor] = result.reaction
     finally:
         for process in processes.values():
@@ -251,6 +298,8 @@ def _actor_command(command: tuple[str, ...], actor: int) -> tuple[str, ...]:
 def _event_for_actor(
     event: dict[str, Any],
     actor: int,
+    *,
+    tile_dialect: str = "mjai_zero_red",
 ) -> dict[str, Any]:
     value = dict(event)
     if value.get("type") == "start_game":
@@ -275,12 +324,14 @@ def _event_for_actor(
         and value.get("actor") != actor
     ):
         value["pai"] = "?"
-    return value
+    return _encode_teacher_tile_dialect(value, tile_dialect)
 
 
 def _reaction_action(
     reaction: dict[str, Any] | None,
     example: dict,
+    *,
+    tile_dialect: str = "mjai_zero_red",
 ) -> tuple[int | None, str | None]:
     if reaction is None:
         return None, "missing_reaction"
@@ -289,6 +340,7 @@ def _reaction_action(
     tile_text = reaction.get("pai", reaction.get("tile"))
     if not isinstance(tile_text, str):
         return None, "teacher_missing_tile"
+    tile_text = _decode_teacher_tile_text(tile_text, tile_dialect)
     try:
         tile = Tile.from_mjai(tile_text)
     except ValueError:
@@ -305,6 +357,53 @@ def _reaction_action(
     if len(same_kind_actions) == 1:
         return same_kind_actions[0], None
     return None, "teacher_illegal_discard"
+
+
+def _reaction_actions(
+    reaction: dict[str, Any] | None,
+    example: dict,
+    *,
+    tile_dialect: str = "mjai_zero_red",
+    top_k: int = 3,
+) -> tuple[list[int] | None, str | None]:
+    primary, reason = _reaction_action(
+        reaction,
+        example,
+        tile_dialect=tile_dialect,
+    )
+    if primary is None:
+        return None, reason
+    actions = [primary]
+    if top_k <= 1 or reaction is None:
+        return actions, None
+    meta = reaction.get("meta")
+    show = meta.get("show") if isinstance(meta, dict) else None
+    items = show.get("items") if isinstance(show, dict) else None
+    if not isinstance(items, list):
+        return actions, None
+    for item in items:
+        if len(actions) >= top_k:
+            break
+        if not isinstance(item, dict):
+            continue
+        label = item.get("label")
+        pais = item.get("pais")
+        if (
+            not isinstance(label, str)
+            or not label.startswith("Dahai ")
+            or not isinstance(pais, list)
+            or not pais
+            or not isinstance(pais[0], str)
+        ):
+            continue
+        candidate, _ = _reaction_action(
+            {"type": "dahai", "pai": pais[0]},
+            example,
+            tile_dialect=tile_dialect,
+        )
+        if candidate is not None and candidate not in actions:
+            actions.append(candidate)
+    return actions, None
 
 
 def _load_teacher_config(path: Path) -> dict[str, Any]:
@@ -337,15 +436,158 @@ def _load_teacher_config(path: Path) -> dict[str, Any]:
     timeout_seconds = float(value.get("timeout_seconds", 5.0))
     if timeout_seconds <= 0:
         raise ValueError("Teacher timeout_seconds must be positive.")
+    tile_dialect = value.get("tile_dialect", "mjai_zero_red")
+    if tile_dialect not in SUPPORTED_TEACHER_TILE_DIALECTS:
+        raise ValueError(
+            "Teacher tile_dialect must be one of "
+            f"{sorted(SUPPORTED_TEACHER_TILE_DIALECTS)}."
+        )
     name = value.get("name", "mortal")
     if not isinstance(name, str) or not name:
         raise ValueError("Teacher name must be a non-empty string.")
+    provenance = _load_teacher_provenance(
+        value.get("provenance"),
+        config_path=path,
+        runtime_cwd=cwd,
+    )
     return {
         "name": name,
         "command": tuple(command),
         "cwd": cwd,
         "env": dict(env),
         "timeout_seconds": timeout_seconds,
+        "tile_dialect": tile_dialect,
+        "provenance": provenance,
+    }
+
+
+def _encode_teacher_tile_dialect(value: Any, tile_dialect: str) -> Any:
+    if tile_dialect not in SUPPORTED_TEACHER_TILE_DIALECTS:
+        raise ValueError(f"Unsupported teacher tile dialect: {tile_dialect}")
+    if tile_dialect == "mjai_zero_red":
+        return value
+    if isinstance(value, dict):
+        return {
+            key: (
+                _encode_teacher_tile_value(item)
+                if key in TEACHER_TILE_VALUE_KEYS
+                else item
+            )
+            for key, item in value.items()
+        }
+    return value
+
+
+def _encode_teacher_tile_value(value: Any) -> Any:
+    if isinstance(value, list):
+        return [
+            _encode_teacher_tile_value(item)
+            for item in value
+        ]
+    if isinstance(value, str):
+        return {
+            "0m": "5mr",
+            "0p": "5pr",
+            "0s": "5sr",
+        }.get(value, value)
+    return value
+
+
+def _decode_teacher_tile_text(value: str, tile_dialect: str) -> str:
+    if tile_dialect not in SUPPORTED_TEACHER_TILE_DIALECTS:
+        raise ValueError(f"Unsupported teacher tile dialect: {tile_dialect}")
+    if tile_dialect == "mjai_zero_red":
+        return value
+    return {
+        "5mr": "0m",
+        "5pr": "0p",
+        "5sr": "0s",
+    }.get(value, value)
+
+
+def _load_teacher_provenance(
+    value: Any,
+    *,
+    config_path: Path,
+    runtime_cwd: Path | None,
+) -> dict[str, Any] | None:
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        raise ValueError("Teacher provenance must be an object.")
+    metadata = {}
+    for key in ("source", "revision", "license", "usage"):
+        item = value.get(key)
+        if not isinstance(item, str) or not item.strip():
+            raise ValueError(
+                f"Teacher provenance {key} must be a non-empty string."
+            )
+        metadata[key] = item.strip()
+
+    artifacts = value.get("artifacts")
+    if not isinstance(artifacts, list) or not artifacts:
+        raise ValueError(
+            "Teacher provenance artifacts must be a non-empty list."
+        )
+    base = runtime_cwd or config_path.parent
+    seen_roles = set()
+    records = []
+    for artifact in artifacts:
+        if not isinstance(artifact, dict):
+            raise ValueError("Teacher provenance artifact must be an object.")
+        role = artifact.get("role")
+        path_value = artifact.get("path")
+        if not isinstance(role, str) or not role.strip():
+            raise ValueError(
+                "Teacher provenance artifact role must be a non-empty string."
+            )
+        role = role.strip()
+        if role in seen_roles:
+            raise ValueError(
+                f"Teacher provenance artifact role is duplicated: {role}"
+            )
+        seen_roles.add(role)
+        if not isinstance(path_value, str) or not path_value:
+            raise ValueError(
+                "Teacher provenance artifact path must be a non-empty string."
+            )
+        resolved = Path(path_value).expanduser()
+        if not resolved.is_absolute():
+            resolved = (base / resolved).resolve()
+        if not resolved.is_file():
+            raise FileNotFoundError(
+                f"Teacher provenance artifact does not exist: {resolved}"
+            )
+        actual_sha256 = _sha256_file(resolved)
+        declared_sha256 = artifact.get("sha256")
+        if declared_sha256 is not None:
+            if (
+                not isinstance(declared_sha256, str)
+                or len(declared_sha256) != 64
+                or any(
+                    character not in "0123456789abcdefABCDEF"
+                    for character in declared_sha256
+                )
+            ):
+                raise ValueError(
+                    "Teacher provenance artifact sha256 must be 64 hex "
+                    "characters."
+                )
+            if actual_sha256 != declared_sha256.lower():
+                raise ValueError(
+                    f"Teacher provenance artifact hash mismatch: {resolved}"
+                )
+        records.append(
+            {
+                "role": role,
+                "path": path_value,
+                "bytes": resolved.stat().st_size,
+                "sha256": actual_sha256,
+            }
+        )
+    return {
+        **metadata,
+        "artifacts": records,
     }
 
 

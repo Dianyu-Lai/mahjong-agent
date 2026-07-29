@@ -8,5 +8,26 @@
   ],
   "cwd": "path/to/bot/runtime",
   "env": {},
-  "timeout_seconds": 5.0
+  "timeout_seconds": 5.0,
+  "tile_dialect": "mjai_zero_red",
+  "provenance": {
+    "source": "https://github.com/shinkuan/Akagi-MjaiBot-Mortal",
+    "revision": "replace-with-release-or-commit",
+    "license": "AGPL-3.0-or-later",
+    "usage": "external-teacher-evaluation",
+    "artifacts": [
+      {
+        "role": "bot_entrypoint",
+        "path": "bot.py"
+      },
+      {
+        "role": "checkpoint",
+        "path": "mortal.pth"
+      },
+      {
+        "role": "libriichi",
+        "path": "libriichi/libriichi-3.12-x86_64-pc-windows-msvc.pyd"
+      }
+    ]
+  }
 }

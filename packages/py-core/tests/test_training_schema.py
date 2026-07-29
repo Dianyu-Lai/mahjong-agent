@@ -12,7 +12,7 @@ from mahjong_agent.protocol.mjai import MjaiEvent
 from mahjong_agent.protocol.tiles import Tile
 from mahjong_agent.state.table_state import TableState
 from mahjong_agent.training.dataset import build_policy_dataset
-from mahjong_agent.training.benchmark import benchmark_policies
+from mahjong_agent.training.benchmark import _write_report, benchmark_policies
 from mahjong_agent.training.corpus import (
     CORPUS_SCHEMA,
     build_policy_corpus,
@@ -40,6 +40,9 @@ from mahjong_agent.training.teacher import (
     TEACHER_CONFIG_SCHEMA,
     _actor_command,
     _event_for_actor,
+    _load_teacher_config,
+    _reaction_action,
+    _reaction_actions,
     export_mjai_teacher_predictions,
 )
 
@@ -283,6 +286,9 @@ def test_corpus_builder_audits_sources_freezes_games_and_writes_shards(
     )
     assert with_teacher["policies"]["mortal"]["coverage"] == 0.25
     assert with_teacher["policies"]["mortal"]["top1_accuracy"] == 1.0
+    assert with_teacher["policies"]["mortal"]["audit"]["status"] == (
+        "manifest_absent"
+    )
 
 
 def test_corpus_builder_rejects_unknown_source_rights(tmp_path: Path) -> None:
@@ -404,6 +410,18 @@ def test_mjai_teacher_export_replays_frozen_examples_persistently(
                 "name": "fixture-tsumogiri",
                 "command": [sys.executable, str(TSUMOGIRI_BOT)],
                 "timeout_seconds": 2,
+                "provenance": {
+                    "source": "local-test-fixture",
+                    "revision": "test-suite",
+                    "license": "project-test-fixture",
+                    "usage": "protocol-regression-only",
+                    "artifacts": [
+                        {
+                            "role": "bot_entrypoint",
+                            "path": str(TSUMOGIRI_BOT),
+                        }
+                    ],
+                },
             }
         ),
         encoding="utf-8",
@@ -429,8 +447,74 @@ def test_mjai_teacher_export_replays_frozen_examples_persistently(
     assert manifest["teacher"]["lifecycle"] == (
         "persistent_per_actor_per_source_file"
     )
+    assert manifest["action_depth_counts"] == {"1": 4}
+    provenance = manifest["teacher"]["provenance"]
+    assert provenance["source"] == "local-test-fixture"
+    assert provenance["artifacts"] == [
+        {
+            "role": "bot_entrypoint",
+            "path": str(TSUMOGIRI_BOT),
+            "bytes": TSUMOGIRI_BOT.stat().st_size,
+            "sha256": hashlib.sha256(TSUMOGIRI_BOT.read_bytes()).hexdigest(),
+        }
+    ]
     assert report["policies"]["fixture_teacher"]["coverage"] == 1.0
     assert report["policies"]["fixture_teacher"]["legal_action_rate"] == 1.0
+    assert report["policies"]["fixture_teacher"]["audit"]["status"] == (
+        "verified"
+    )
+
+    records = [
+        json.loads(line)
+        for line in result.output_path.read_text(encoding="utf-8").splitlines()
+    ]
+    records[0]["teacher"] = "tampered"
+    result.output_path.write_text(
+        "".join(
+            json.dumps(record, separators=(",", ":")) + "\n"
+            for record in records
+        ),
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="output hash mismatch"):
+        benchmark_policies(
+            corpus.manifest_path,
+            split="all",
+            teacher_paths={"fixture_teacher": result.output_path},
+        )
+
+
+def test_mjai_teacher_provenance_rejects_artifact_hash_mismatch(
+    tmp_path: Path,
+) -> None:
+    artifact = tmp_path / "model.pth"
+    artifact.write_bytes(b"checkpoint")
+    config = tmp_path / "teacher.json"
+    config.write_text(
+        json.dumps(
+            {
+                "schema": TEACHER_CONFIG_SCHEMA,
+                "command": [sys.executable, str(TSUMOGIRI_BOT)],
+                "provenance": {
+                    "source": "https://example.invalid/mortal",
+                    "revision": "fixture",
+                    "license": "AGPL-3.0-or-later",
+                    "usage": "test-only",
+                    "artifacts": [
+                        {
+                            "role": "checkpoint",
+                            "path": artifact.name,
+                            "sha256": "0" * 64,
+                        }
+                    ],
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="artifact hash mismatch"):
+        _load_teacher_config(config)
 
 
 def test_mjai_teacher_view_masks_opponent_private_tiles() -> None:
@@ -463,6 +547,67 @@ def test_mjai_teacher_view_masks_opponent_private_tiles() -> None:
     ]
     assert opponent_draw["pai"] == "?"
     assert own_draw["pai"] == "9p"
+
+
+def test_mjai_teacher_suffix_r_red_dialect_round_trips() -> None:
+    start_game = _event_for_actor(
+        {"type": "start_game", "names": ["0m", "1", "2", "3"]},
+        0,
+        tile_dialect="suffix_r_red_fives",
+    )
+    start = _event_for_actor(
+        {
+            "type": "start_kyoku",
+            "dora_marker": "0p",
+            "tehais": [
+                ["0m", "5m"],
+                ["0p", "1p"],
+                ["0s", "1s"],
+                ["E", "S"],
+            ],
+        },
+        0,
+        tile_dialect="suffix_r_red_fives",
+    )
+    action = tile_to_action_index(Tile.from_mjai("0m"))
+
+    assert start_game["names"][0] == "0m"
+    assert start["dora_marker"] == "5pr"
+    assert start["tehais"][0] == ["5mr", "5m"]
+    assert start["tehais"][1:] == [["?", "?"], ["?", "?"], ["?", "?"]]
+    assert _reaction_action(
+        {"type": "dahai", "pai": "5mr"},
+        {"legal_actions": [action]},
+        tile_dialect="suffix_r_red_fives",
+    ) == (action, None)
+
+
+def test_mjai_teacher_extracts_ranked_discard_actions_from_meta_show() -> None:
+    red_five = tile_to_action_index(Tile.from_mjai("0m"))
+    east = tile_to_action_index(Tile.from_mjai("E"))
+    south = tile_to_action_index(Tile.from_mjai("S"))
+
+    actions, reason = _reaction_actions(
+        {
+            "type": "dahai",
+            "pai": "5mr",
+            "meta": {
+                "show": {
+                    "items": [
+                        {"label": "Dahai 5mr", "pais": ["5mr"]},
+                        {"label": "Reach", "pais": ["E"]},
+                        {"label": "Dahai E", "pais": ["E"]},
+                        {"label": "Dahai S", "pais": ["S"]},
+                    ]
+                }
+            },
+        },
+        {"legal_actions": [red_five, east, south]},
+        tile_dialect="suffix_r_red_fives",
+    )
+
+    assert reason is None
+    assert actions == [red_five, east, south]
 
 
 def test_mjai_teacher_expands_actor_command_placeholder() -> None:
@@ -536,6 +681,11 @@ def test_tiny_torch_training_checkpoint_and_engine_smoke(
         checkpoint_path=artifacts / "model.pth",
         device="cpu",
     )
+    report_path = _write_report(
+        benchmark,
+        tmp_path / "benchmark.json",
+        overwrite=False,
+    )
     engine = TrainedPolicyEngine(
         artifacts / "model.pth",
         device="cpu",
@@ -564,7 +714,17 @@ def test_tiny_torch_training_checkpoint_and_engine_smoke(
     assert (artifacts / "dataset_manifest.json").is_file()
     assert (artifacts / "metrics.json").is_file()
     assert prediction["candidates"]
+    assert benchmark["schema"] == "mahjong_policy_benchmark_v1"
+    assert benchmark["dataset_sha256"] == hashlib.sha256(
+        dataset.read_bytes()
+    ).hexdigest()
     assert benchmark["policies"]["trained_policy"]["coverage"] == 1.0
+    assert benchmark["policies"]["trained_policy"]["audit"][
+        "checkpoint_sha256"
+    ] == hashlib.sha256((artifacts / "model.pth").read_bytes()).hexdigest()
+    assert json.loads(report_path.read_text(encoding="utf-8")) == benchmark
+    with pytest.raises(FileExistsError, match="Refusing to overwrite"):
+        _write_report(benchmark, report_path, overwrite=False)
     assert (
         benchmark["policies"]["trained_policy"]["legal_action_rate"]
         == 1.0

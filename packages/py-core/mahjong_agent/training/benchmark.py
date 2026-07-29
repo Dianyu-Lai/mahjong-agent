@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -44,8 +45,9 @@ def benchmark_policies(
         )
     }
     if checkpoint_path is not None:
+        resolved_checkpoint = Path(checkpoint_path).expanduser().resolve()
         predictions = predict_examples(
-            checkpoint_path,
+            resolved_checkpoint,
             examples,
             device=device,
             top_k=top_k,
@@ -55,17 +57,32 @@ def benchmark_policies(
             predictions,
             top_k=top_k,
         )
+        reports["trained_policy"]["audit"] = {
+            "checkpoint": str(resolved_checkpoint),
+            "checkpoint_sha256": _sha256_file(resolved_checkpoint),
+        }
     for name, path in (teacher_paths or {}).items():
+        predictions, audit = _load_teacher_predictions(
+            path,
+            dataset_path=dataset_path,
+            split=split,
+            expected_target_count=len(examples),
+        )
         reports[name] = _evaluate_predictions(
             examples,
-            _load_teacher_predictions(path),
+            predictions,
             top_k=top_k,
         )
+        reports[name]["audit"] = audit
     return {
+        "schema": "mahjong_policy_benchmark_v1",
         "dataset": str(Path(dataset_path).expanduser().resolve()),
+        "dataset_sha256": _sha256_file(
+            Path(dataset_path).expanduser().resolve()
+        ),
         "split": split,
         "example_count": len(examples),
-        "target": "recorded_human_discard",
+        "target": "recorded_source_discard",
         "policies": reports,
     }
 
@@ -139,9 +156,17 @@ def _evaluate_predictions(
     }
 
 
-def _load_teacher_predictions(path: str | Path) -> dict[str, list[int]]:
+def _load_teacher_predictions(
+    path: str | Path,
+    *,
+    dataset_path: str | Path,
+    split: str,
+    expected_target_count: int,
+) -> tuple[dict[str, list[int]], dict]:
+    resolved = Path(path).expanduser().resolve()
     result = {}
-    for record in _read_jsonl(Path(path).expanduser().resolve()):
+    record_count = 0
+    for record in _read_jsonl(resolved):
         example_id = record.get("example_id")
         actions = record.get("actions")
         if actions is None and "action" in record:
@@ -149,6 +174,10 @@ def _load_teacher_predictions(path: str | Path) -> dict[str, list[int]]:
         if not isinstance(example_id, str) or not isinstance(actions, list):
             raise ValueError(
                 "Teacher records require example_id and actions (or action)."
+            )
+        if example_id in result:
+            raise ValueError(
+                f"Teacher predictions duplicate example_id: {example_id}"
             )
         parsed = []
         for action in actions:
@@ -158,7 +187,54 @@ def _load_teacher_predictions(path: str | Path) -> dict[str, list[int]]:
                 raise ValueError("Teacher actions must be indices or mjai tiles.")
             parsed.append(action)
         result[example_id] = parsed
-    return result
+        record_count += 1
+
+    manifest_path = resolved.with_suffix(resolved.suffix + ".manifest.json")
+    if not manifest_path.exists():
+        return result, {
+            "status": "manifest_absent",
+            "prediction_sha256": _sha256_file(resolved),
+        }
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    if manifest.get("schema") != "mahjong_mjai_teacher_predictions_v1":
+        raise ValueError("Teacher prediction manifest schema is incompatible.")
+    output = manifest.get("output")
+    if not isinstance(output, dict):
+        raise ValueError("Teacher prediction manifest is missing output audit.")
+    actual_output_sha256 = _sha256_file(resolved)
+    if output.get("sha256") != actual_output_sha256:
+        raise ValueError("Teacher prediction output hash mismatch.")
+    corpus = manifest.get("corpus")
+    if not isinstance(corpus, dict):
+        raise ValueError("Teacher prediction manifest is missing corpus audit.")
+    resolved_dataset = Path(dataset_path).expanduser().resolve()
+    if corpus.get("sha256") != _sha256_file(resolved_dataset):
+        raise ValueError("Teacher prediction corpus hash mismatch.")
+    if corpus.get("split") != split:
+        raise ValueError("Teacher prediction split does not match benchmark.")
+    if manifest.get("target_count") != expected_target_count:
+        raise ValueError("Teacher prediction target count does not match benchmark.")
+    if manifest.get("prediction_count") != record_count:
+        raise ValueError("Teacher prediction record count mismatch.")
+    expected_coverage = (
+        record_count / expected_target_count if expected_target_count else 0.0
+    )
+    if manifest.get("coverage") != expected_coverage:
+        raise ValueError("Teacher prediction coverage does not match records.")
+    teacher = manifest.get("teacher")
+    if not isinstance(teacher, dict):
+        raise ValueError("Teacher prediction manifest is missing teacher audit.")
+    return result, {
+        "status": "verified",
+        "manifest": str(manifest_path),
+        "manifest_sha256": _sha256_file(manifest_path),
+        "prediction_sha256": actual_output_sha256,
+        "teacher": {
+            "name": teacher.get("name"),
+            "tile_dialect": teacher.get("tile_dialect"),
+            "provenance": teacher.get("provenance"),
+        },
+    }
 
 
 def _read_jsonl(path: Path) -> Iterable[dict]:
@@ -170,6 +246,43 @@ def _read_jsonl(path: Path) -> Iterable[dict]:
             if not isinstance(value, dict):
                 raise ValueError(f"{path}:{line_number}: expected an object.")
             yield value
+
+
+def _sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for chunk in iter(lambda: source.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _write_report(
+    report: dict,
+    path: str | Path,
+    *,
+    overwrite: bool,
+) -> Path:
+    resolved = Path(path).expanduser().resolve()
+    if resolved.exists() and not overwrite:
+        raise FileExistsError(f"Refusing to overwrite benchmark report: {resolved}")
+    resolved.parent.mkdir(parents=True, exist_ok=True)
+    temporary = resolved.with_name(f".{resolved.name}.tmp")
+    try:
+        temporary.write_text(
+            json.dumps(
+                report,
+                ensure_ascii=False,
+                indent=2,
+                sort_keys=True,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        temporary.replace(resolved)
+    except Exception:
+        temporary.unlink(missing_ok=True)
+        raise
+    return resolved
 
 
 def main() -> None:
@@ -187,6 +300,8 @@ def main() -> None:
     )
     parser.add_argument("--device", choices=("auto", "cpu", "cuda"), default="auto")
     parser.add_argument("--top-k", type=int, default=3)
+    parser.add_argument("--output")
+    parser.add_argument("--overwrite", action="store_true")
     args = parser.parse_args()
     teachers = {}
     for item in args.teacher:
@@ -202,6 +317,8 @@ def main() -> None:
         device=args.device,
         top_k=args.top_k,
     )
+    if args.output:
+        _write_report(result, args.output, overwrite=args.overwrite)
     print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
 
 
