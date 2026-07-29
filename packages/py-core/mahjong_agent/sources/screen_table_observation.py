@@ -10,6 +10,18 @@ from mahjong_agent.state.table_state import TableState
 
 
 OBSERVATION_SCHEMA = "passive_table_observation_v1"
+COVERAGE_KEYS = {
+    "round_context",
+    "scores",
+    "dora",
+    "public_events",
+}
+COVERAGE_KEYS = {
+    "round_context",
+    "scores",
+    "dora",
+    "public_events",
+}
 
 
 def load_table_observation(path: str | Path) -> dict:
@@ -33,6 +45,28 @@ def observed_table_from_dict(
     coverage = value.get("coverage")
     if not isinstance(coverage, dict):
         raise ValueError("Table observation requires explicit coverage.")
+    unknown_coverage = set(coverage) - COVERAGE_KEYS
+    if unknown_coverage:
+        raise ValueError(
+            "Table observation contains unknown coverage keys: "
+            + ", ".join(sorted(unknown_coverage))
+        )
+    if any(
+        not isinstance(coverage.get(key, False), bool)
+        for key in COVERAGE_KEYS
+    ):
+        raise ValueError("Table observation coverage values must be booleans.")
+    unknown_coverage = set(coverage) - COVERAGE_KEYS
+    if unknown_coverage:
+        raise ValueError(
+            "Table observation contains unknown coverage keys: "
+            + ", ".join(sorted(unknown_coverage))
+        )
+    if any(
+        not isinstance(coverage.get(key, False), bool)
+        for key in COVERAGE_KEYS
+    ):
+        raise ValueError("Table observation coverage values must be booleans.")
 
     table = TableState()
     table.observation_source = "passive_screen_with_context"

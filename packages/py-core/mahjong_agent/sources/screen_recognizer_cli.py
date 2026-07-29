@@ -12,6 +12,10 @@ from typing import Any
 
 from mahjong_agent.protocol.tiles import HONORS, SUITS, Tile
 from mahjong_agent.sources.screen_hand_analysis import analyze_recognized_hand
+from mahjong_agent.sources.screen_observation_recording import (
+    ObservationRecorder,
+    verify_observation_recording,
+)
 from mahjong_agent.sources.screen_table_observation import load_table_observation
 from mahjong_agent.sources.screen_recognizer import (
     IMAGE_SUFFIXES,
@@ -208,6 +212,25 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        "--record-observations",
+        help=(
+            "Write emitted full payloads and frozen analysis context to a "
+            "passive_observation_recording_v1 JSONL file."
+        ),
+    )
+    parser.add_argument(
+        "--overwrite-observation-recording",
+        action="store_true",
+        help="Explicitly replace an existing --record-observations file.",
+    )
+    parser.add_argument(
+        "--replay-observations",
+        help=(
+            "Verify hashes and deterministically re-run analysis from an "
+            "existing passive observation recording, then exit."
+        ),
+    )
+    parser.add_argument(
         "--post-live-url",
         help=(
             "Optional full live endpoint URL, e.g. "
@@ -217,6 +240,16 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.replay_observations:
+            if args.record_observations:
+                raise ScreenRecognitionError(
+                    "--replay-observations cannot be combined with "
+                    "--record-observations."
+                )
+            _print_json(
+                verify_observation_recording(args.replay_observations)
+            )
+            return 0
         if args.list_windows:
             _print_json([window.to_dict() for window in list_windows()])
             return 0
@@ -245,6 +278,11 @@ def main(argv: list[str] | None = None) -> int:
                 "--config is required unless --list-windows or --capture-out is set."
             )
         config = ScreenRecognitionConfig.from_path(args.config)
+        observed_context = (
+            load_table_observation(args.observed_context)
+            if args.observed_context
+            else None
+        )
         if args.template_audit:
             if (
                 args.image
@@ -311,11 +349,20 @@ def main(argv: list[str] | None = None) -> int:
             fixed_melds=args.fixed_melds,
             top_discard_options=args.top_discard_options,
             observed_context=(
-                load_table_observation(args.observed_context)
-                if args.observed_context
-                else None
+                observed_context
             ),
         )
+        if args.record_observations:
+            with ObservationRecorder(
+                args.record_observations,
+                config=config,
+                observed_context=observed_context,
+                analyze_hand=args.analyze_hand,
+                fixed_melds=args.fixed_melds,
+                top_discard_options=args.top_discard_options,
+                overwrite=args.overwrite_observation_recording,
+            ) as recorder:
+                recorder.record(payload)
         _emit_payload(
             payload,
             args.post_live_url,
@@ -333,65 +380,91 @@ def main(argv: list[str] | None = None) -> int:
 def _watch_screen(*, args: argparse.Namespace, config: ScreenRecognitionConfig) -> int:
     recognizer = TemplateTileRecognizer.from_directory(config.template_dir)
     stabilizer = ObservationStabilizer(args.stable_frames)
+    observed_context = (
+        load_table_observation(args.observed_context)
+        if args.observed_context
+        else None
+    )
+    recorder = (
+        ObservationRecorder(
+            args.record_observations,
+            config=config,
+            observed_context=observed_context,
+            analyze_hand=args.analyze_hand,
+            fixed_melds=args.fixed_melds,
+            top_discard_options=args.top_discard_options,
+            overwrite=args.overwrite_observation_recording,
+        )
+        if args.record_observations
+        else None
+    )
     previous_output: ObservationKey | None = None
     frame = 0
-    while args.max_frames is None or frame < args.max_frames:
-        image = (
-            capture_window_image(args.window_title, hwnd=args.window_hwnd)
-            if args.window_title or args.window_hwnd is not None
-            else capture_screen_image()
-        )
-        try:
-            recognized = recognizer.recognize_image(image, config.hand_regions)
-            observation = _observation_key(recognized, config=config)
-            stabilized_change = stabilizer.observe(observation)
-            should_emit = args.emit_every_frame or stabilized_change
-            if should_emit:
-                changed = observation != previous_output
-                payload = _build_payload(
-                    recognized=recognized,
-                    config=config,
-                    as_start_kyoku=args.as_start_kyoku,
-                    dora_marker=args.dora_marker,
-                    analyze_hand=args.analyze_hand,
-                    fixed_melds=args.fixed_melds,
-                    top_discard_options=args.top_discard_options,
-                    observed_context=(
-                        load_table_observation(args.observed_context)
-                        if args.observed_context
-                        else None
-                    ),
-                    frame=frame,
-                    changed=changed,
-                    stability={
-                        "required_frames": args.stable_frames,
-                        "observed_frames": stabilizer.candidate_frames,
-                        "gate_failure_immediate": bool(observation[1]),
-                    },
-                )
-                if observation[1] and args.failure_capture_dir and stabilized_change:
-                    capture_path = _save_failure_capture(
-                        image,
-                        Path(args.failure_capture_dir),
+    try:
+        while args.max_frames is None or frame < args.max_frames:
+            image = (
+                capture_window_image(args.window_title, hwnd=args.window_hwnd)
+                if args.window_title or args.window_hwnd is not None
+                else capture_screen_image()
+            )
+            try:
+                recognized = recognizer.recognize_image(image, config.hand_regions)
+                observation = _observation_key(recognized, config=config)
+                stabilized_change = stabilizer.observe(observation)
+                should_emit = args.emit_every_frame or stabilized_change
+                if should_emit:
+                    changed = observation != previous_output
+                    payload = _build_payload(
+                        recognized=recognized,
+                        config=config,
+                        as_start_kyoku=args.as_start_kyoku,
+                        dora_marker=args.dora_marker,
+                        analyze_hand=args.analyze_hand,
+                        fixed_melds=args.fixed_melds,
+                        top_discard_options=args.top_discard_options,
+                        observed_context=observed_context,
                         frame=frame,
+                        changed=changed,
+                        stability={
+                            "required_frames": args.stable_frames,
+                            "observed_frames": stabilizer.candidate_frames,
+                            "gate_failure_immediate": bool(observation[1]),
+                        },
                     )
-                    recognition = payload.get("recognition", payload)
-                    recognition["failure_capture"] = str(capture_path.resolve())
-                _emit_payload(
-                    payload,
-                    args.post_live_url,
-                    compact=args.compact,
-                    human=args.human,
-                )
-                previous_output = observation
-                if args.emit_every_frame:
-                    stabilizer.mark_emitted(observation)
-        finally:
-            _close_image(image)
-        frame += 1
-        if args.max_frames is None or frame < args.max_frames:
-            time.sleep(max(0.05, args.interval_seconds))
-    return 0
+                    if (
+                        observation[1]
+                        and args.failure_capture_dir
+                        and stabilized_change
+                    ):
+                        capture_path = _save_failure_capture(
+                            image,
+                            Path(args.failure_capture_dir),
+                            frame=frame,
+                        )
+                        recognition = payload.get("recognition", payload)
+                        recognition["failure_capture"] = str(
+                            capture_path.resolve()
+                        )
+                    if recorder is not None:
+                        recorder.record(payload)
+                    _emit_payload(
+                        payload,
+                        args.post_live_url,
+                        compact=args.compact,
+                        human=args.human,
+                    )
+                    previous_output = observation
+                    if args.emit_every_frame:
+                        stabilizer.mark_emitted(observation)
+            finally:
+                _close_image(image)
+            frame += 1
+            if args.max_frames is None or frame < args.max_frames:
+                time.sleep(max(0.05, args.interval_seconds))
+        return 0
+    finally:
+        if recorder is not None:
+            recorder.close()
 
 
 def _qa_image_directory(

@@ -145,3 +145,34 @@ variants of the same mjai tile and collapsed before ambiguity scoring.
   the overlay is not fabricated into an mjai event stream.
 * Shape ranking is not a full gameplay recommendation and must not be presented
   as Mortal-strength analysis.
+
+## Record and replay a calibration run
+
+Write every emitted full payload together with the frozen recognizer and
+observed-context settings:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config configs/screen-recognizer.local.json \
+  --watch \
+  --analyze-hand \
+  --observed-context configs/passive-table-observation.local.json \
+  --record-observations artifacts/live/observations.jsonl
+```
+
+The recording path is protected against accidental overwrite. Use
+`--overwrite-observation-recording` only when replacement is intentional.
+
+Replay without capturing a window:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --replay-observations artifacts/live/observations.jsonl
+```
+
+Replay verifies the header, context, sequence, and payload hashes, then reruns
+the deterministic analysis for every observation. The report includes gate
+counts and the number of `shape_only`, `partial`, and `full` analyses. A
+successful replay proves deterministic processing of the recorded evidence;
+it does not independently validate that the original visual reading was
+correct.

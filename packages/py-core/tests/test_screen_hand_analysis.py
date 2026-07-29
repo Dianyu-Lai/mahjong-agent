@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 
 import pytest
 
@@ -8,6 +9,10 @@ from mahjong_agent.sources.screen_hand_analysis import (
     analyze_recognized_hand,
     infer_fixed_melds,
     valid_concealed_tile_counts,
+)
+from mahjong_agent.sources.screen_observation_recording import (
+    ObservationRecorder,
+    verify_observation_recording,
 )
 from mahjong_agent.sources.screen_recognizer import (
     Rect,
@@ -401,3 +406,91 @@ def test_observation_key_changes_when_gate_fails_even_if_best_hand_is_same() -> 
 
     assert _observation_key(reliable, config=config) == (("1m",), ())
     assert _observation_key(ambiguous, config=config) == (("1m",), (0,))
+
+
+def test_observation_recording_replays_shape_only_analysis(
+    tmp_path,
+) -> None:
+    config = ScreenRecognitionConfig.from_dict(
+        {
+            "template_dir": "templates",
+            "actor": 0,
+            "hand_regions": [],
+        }
+    )
+    hand = [
+        "1m", "1m", "2m", "3m", "4m", "5m", "6m",
+        "7p", "8p", "9p", "E", "E", "C", "C",
+    ]
+    payload = {
+        "hand": hand,
+        "low_confidence": [],
+        "analysis": analyze_recognized_hand(
+            hand,
+            fixed_melds=0,
+            top_discard_options=3,
+        ),
+    }
+    recording = tmp_path / "observations.jsonl"
+
+    with ObservationRecorder(
+        recording,
+        config=config,
+        observed_context=None,
+        analyze_hand=True,
+        fixed_melds=0,
+        top_discard_options=3,
+    ) as recorder:
+        recorder.record(payload)
+
+    report = verify_observation_recording(recording)
+
+    assert report["verified"] is True
+    assert report["observation_count"] == 1
+    assert report["analysis_verified"] == 1
+    assert report["context_confidence"] == {"shape_only": 1}
+
+
+def test_observation_recording_detects_payload_tampering(tmp_path) -> None:
+    config = ScreenRecognitionConfig.from_dict(
+        {"template_dir": "templates", "hand_regions": []}
+    )
+    recording = tmp_path / "observations.jsonl"
+    with ObservationRecorder(
+        recording,
+        config=config,
+        observed_context=None,
+        analyze_hand=False,
+        fixed_melds=None,
+        top_discard_options=5,
+    ) as recorder:
+        recorder.record(
+            {
+                "hand": ["1m"],
+                "low_confidence": [{"region_index": 0}],
+            }
+        )
+    lines = recording.read_text(encoding="utf-8").splitlines()
+    record = json.loads(lines[1])
+    record["payload"]["hand"] = ["9m"]
+    lines[1] = json.dumps(record)
+    recording.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="payload hash mismatch"):
+        verify_observation_recording(recording)
+
+
+def test_table_observation_rejects_non_boolean_coverage() -> None:
+    context = {
+        "schema": "passive_table_observation_v1",
+        "coverage": {"round_context": "yes"},
+    }
+
+    with pytest.raises(ValueError, match="coverage values must be booleans"):
+        analyze_recognized_hand(
+            [
+                "1m", "1m", "2m", "3m", "4m", "5m", "6m",
+                "7p", "8p", "9p", "E", "E", "C", "C",
+            ],
+            observed_context=context,
+        )
