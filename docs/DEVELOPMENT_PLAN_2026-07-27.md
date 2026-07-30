@@ -90,9 +90,11 @@ Status: complete.
 
 ### M60 — richer passive observation
 
-Status: implementation complete through M60-3. A seven-frame, visually
-transcribed real-client calibration now binds every image, template, config,
-report, and observation recording by hash and replays deterministically.
+Status: implementation complete through M60-4. A seven-frame real-client
+calibration and a separate high-confidence error frame bind every image,
+template, config, report, and observation recording by hash and replay
+deterministically. M60-4 corrected inherited souzu labels before accepting the
+truth set.
 
 * recognize dora indicator, round/seat context, calls, and opponent discards;
 * require stable observations and retain failure evidence;
@@ -103,6 +105,11 @@ report, and observation recording by hash and replays deterministically.
 * keep confidence-gate success separate from labeled slot accuracy;
 * rerun image recognition and observation analysis when verifying a versioned
   calibration report.
+* distinguish raw template-gate success from a usable concealed-hand
+  observation;
+* fail calibration automation when declared truth/analysis requirements are
+  not met;
+* preserve slot-template provenance without overwriting older variants.
 
 ### T1 — supervised custom model baseline
 

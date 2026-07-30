@@ -1,11 +1,45 @@
-# Current Task: M60-3 Real Passive Calibration / T3 Preparation
+# Current Task: M60-4 Truth Gate / T3 Preparation
 
 ## Status
 
-M60-3 implementation and the first real-image calibration are complete.
+M60-4 implementation and real-image correction are complete.
 The corrected RTX 4060 CUDA pilot and weak-public-checkpoint comparison remain
 the current training baseline; they prove the integration path, not game
 strength.
+
+## M60-4 — high-confidence label correction
+
+The whole 44-image screen-capture inventory exposed a real failure:
+`game_check_20260715.png` passed all fourteen confidence gates and reached
+analysis, but visible slot 9 was `6s` while the recognizer returned `3s`.
+
+Saved crop inspection showed an inherited template-label shift:
+
+```text
+actual: 6s 7s 8s 9s
+stored: 3s 0s 6s 7s
+```
+
+No template image was deleted. Wrongly named files were moved to corrected
+`legacy-corrected` variants, and canonical/slot templates were regenerated
+from the original images.
+
+M60-4 adds:
+
+* provenance-tagged slot variants that do not overwrite older evidence;
+* `observation_ready`, distinct from raw template confidence;
+* `--require-all-ready` for directories expected to contain only hands;
+* manifest acceptance requirements for all gates, exact truth, and ready
+  analysis;
+* CLI exit code 1 when declared calibration acceptance fails.
+
+Current real evidence:
+
+* corrected historical set: 7/7 frames and 98/98 slots;
+* July regression frame: improved from 13/14 to 14/14;
+* saved inventory: 35/44 raw-gate passes but only 18/44 usable observations;
+* current library: 58 files and 18/37 correctly labeled canonical faces;
+* point and defense context remains unavailable.
 
 ## M60-3 — labeled real-image calibration
 
@@ -21,7 +55,8 @@ screenshots, context, and observation recording by SHA-256. Verification:
 * compares all recognized slots and recognition-gate results;
 * deterministically re-analyzes the bound observation recording.
 
-The first seven visually transcribed 2586x1530 Riichi City replay frames
+The first seven 2586x1530 Riichi City replay frames were relabeled from their
+visible faces after M60-4 found the inherited souzu error. The corrected run
 produced:
 
 * 7/7 recognition gates passed;
@@ -33,12 +68,13 @@ produced:
 * `shape_only` confidence in all seven.
 
 The report self-hash is
-`f9fa7001a7b4eac0801cd667e34249d248f8354928fec9d9cdc068d6be5cb63a`;
+`3ad0235c5498eba4ba844ef81ea9621c35d6d43e00341e21f6209cb9584483cf`;
 the recording SHA-256 is
-`2eda095e36784a2cbe9becedbf69972659a3211b6f4506d5fe13b2b6833f1042`.
+`2ae0138d3b8678baf225b59a43531e025c41d6a455b80e1c87b695e331ae8616`.
 Two complete regenerations were byte-identical.
 
-This evidence is deliberately bounded: the local template library still
+This evidence is deliberately bounded: the corrected local template library
+has 58 files but still
 covers only 18/37 canonical faces, and there is no calibrated screen coverage
 for open hands, dora, round/scores, or all players' public events.
 
@@ -147,8 +183,8 @@ rankings.
 
 Current regression:
 
-* Python: 621 passed, 3 skipped;
-* focused screen/calibration/recording: 72 passed;
+* Python: 625 passed, 3 skipped;
+* focused screen/calibration/recording: 76 passed;
 * focused training/corpus/teacher audit: 20 passed;
 * upstream public Akagi bot: 28 passed;
 * Rust core: 12 passed;
@@ -160,8 +196,9 @@ Generated datasets, checkpoints, wheels, and logs remain under ignored
 
 ## Next gates
 
-1. Game-side: expand the 18/37 own-hand template coverage from visibly
-   confirmed failed frames, then label an open-hand geometry set.
+1. Game-side: run a bounded current-client session when the window is
+   available, expand the 18/37 own-hand coverage from visibly confirmed failed
+   frames, then label an open-hand geometry set.
 2. Game-side: calibrate dora and round/score coverage before screen-side point
    advice; calibrate complete opponent public events, or use authoritative
    events, before screen-side defense advice.

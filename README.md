@@ -48,8 +48,9 @@ M52 adds one-process `--image-dir --require-all-gates` QA, reducing the known
 per-frame hand and failed-slot evidence.
 M53 closes every captured Pillow image deterministically and adds opt-in
 `--failure-capture-dir` evidence saving for newly emitted watch gate failures.
-M54 reports canonical tile-face coverage: the current 49-file local library
-covers 18/37 faces (48.65%) plus `empty`, so historical 15/15 success is not
+M54 reports canonical tile-face coverage: the then-current 49-file local
+library covered 18/37 faces (48.65%) plus `empty`, so historical fixture
+success is not
 mistaken for complete live-game coverage.
 M55 adds per-opponent defensive evidence to each draw-phase shape candidate in
 the authoritative mjai path. Genbutsu and fully accounted fourth copies remain
@@ -75,8 +76,11 @@ declaring either source correct.
 M60-2 records passive observations with frozen recognition/context settings
 and deterministically re-analyzes them during replay. M60-3 adds labeled,
 versioned real-image calibration: the first seven-frame client set reaches
-7/7 exact hands and 98/98 matching slots, while correctly retaining all seven
-analyses as `shape_only` because scoring and defense context is absent.
+7/7 exact hands and 98/98 matching slots after M60-4 corrected an inherited
+souzu labeling error. M60-4 also adds provenance-tagged slot variants,
+calibration acceptance failures, and a usable-observation gate distinct from
+raw template confidence. The current 58-file library covers 18/37 correctly
+labeled faces; scoring and defense remain unavailable without table context.
 T1 adds a versioned supervised discard-policy baseline for RTX 4060: an mjai
 dataset generator, 66-plane/37-action schema, small 1D ResNet training with
 AMP and gradient accumulation, reproducible checkpoint/manifest/metrics

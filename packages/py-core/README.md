@@ -149,6 +149,10 @@ python -m mahjong_agent.sources.screen_template_cli \
   --labels 5p,N --region-indices 3,11 --slot-variants
 ```
 
+Add `--variant-tag 20260715-game-check` when a known tile/slot needs another
+background or client-date variant. The tagged file remains slot-aware and does
+not replace the canonical template or an older variant.
+
 Batch-check a calibrated image directory without reloading templates per file:
 
 ```bash
@@ -157,6 +161,11 @@ python -m mahjong_agent.sources.screen_recognizer_cli \
   --image-dir artifacts/screen-capture/replay_steps_20260625 \
   --require-all-gates
 ```
+
+Add `--require-all-ready` when every input must also contain a stable concealed
+hand. This separates raw confidence from observation usability; empty
+non-table regions can match `empty` templates confidently but are not ready
+for analysis.
 
 Use `--template-audit` with the same config to list present and missing
 canonical tile faces. This is separate from directory pass rate because many
@@ -184,6 +193,11 @@ python -m mahjong_agent.sources.screen_recognizer_cli \
 The included real-client manifest references ignored local screenshots and
 templates. It remains inspectable and reproducible in this workspace, but is
 not a portable image fixture.
+
+Calibration manifests may declare acceptance requirements for all gates,
+exact truth, and ready analysis. A hash-valid report is still written for a
+failure, but the CLI returns exit code 1 so automation cannot publish a
+13/14 match as success.
 
 For the installed 2586x1530 Riichi City client, the repository includes exact
 hand-slot coordinates recovered from the existing replay artifacts. Populate

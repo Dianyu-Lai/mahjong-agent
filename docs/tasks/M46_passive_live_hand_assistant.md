@@ -73,9 +73,14 @@ Rust: 12 passed
 git diff --check: passed
 ```
 
-The manual replay-table acceptance step passed on 2026-07-15. The observed hand
-`2m 5m 6m 6m 7m 1p 3p 4p 5p 3s E W C C` passed all 14 recognition gates in
-both captured-image and live-window modes; both paths returned 3 shanten and
-the same 12 discard-shape candidates.
+The manual replay-table acceptance step passed its original confidence gate on
+2026-07-15. M60-4 later proved that slot 9 was visibly `6s`, not `3s`; the
+original template label and resulting analysis were therefore wrong despite
+all fourteen gates passing. The corrected hand is
+`2m 5m 6m 6m 7m 1p 3p 4p 5p 6s E W C C`.
+
+This historical acceptance result is superseded by the labeled M60-4
+calibration and is retained here to document why confidence alone is not a
+truth gate.
 
 **Status: complete.**

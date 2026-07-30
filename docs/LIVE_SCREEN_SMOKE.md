@@ -94,6 +94,17 @@ python -m mahjong_agent.sources.screen_template_cli \
 This leaves unrelated templates untouched. Use only labels confirmed from the
 visible tile face and hand ordering; never calibrate from a guessed match.
 
+When the same tile/slot needs another client-date or background variant, keep
+the older evidence and add a provenance tag:
+
+```text
+python -m mahjong_agent.sources.screen_template_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --source-image artifacts/screen-capture/game_check_20260715.png \
+  --labels 6s --region-indices 9 --slot-variants \
+  --variant-tag 20260715-game-check
+```
+
 After calibration, verify a whole screenshot directory in one process:
 
 ```text
@@ -105,6 +116,21 @@ python -m mahjong_agent.sources.screen_recognizer_cli \
 
 Add `--recursive` for nested directories. With `--require-all-gates`, any
 failed frame returns exit code 1 and lists its exact failed region indices.
+
+Raw confidence success does not prove that a frame contains a usable hand.
+Use `--require-all-ready` when the directory should contain only stable table
+observations:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --config examples/screen_recognizer_config.riichi-city-2586x1530.json \
+  --image-dir artifacts/screen-capture/replay_steps_20260625 \
+  --require-all-gates --require-all-ready
+```
+
+The whole 44-image saved-capture inventory currently has 35 raw-gate passes
+but only 18 usable observations. Seventeen non-table/empty-region frames have
+invalid concealed counts and nine frames fail confidence gates.
 
 Audit canonical tile-face coverage independently of fixture pass rate:
 
@@ -132,6 +158,10 @@ variants of the same mjai tile and collapsed before ambiguity scoring.
 
 ## Current limitations
 
+* The corrected 58-file library covers 18/37 canonical faces:
+  `2m 5m 6m 7m 9m 1p 3p 4p 5p 1s 6s 7s 8s 9s E W N C`.
+  Missing faces are
+  `1m 3m 4m 0m 8m 2p 0p 6p 7p 8p 9p 2s 3s 4s 5s 0s S P F`.
 * Starter templates cover only tiles seen in the existing local replay sample;
   live coverage must be expanded incrementally.
 * The included geometry is validated for the closed 2586x1530 layout. Automatic
@@ -205,7 +235,7 @@ Verification checks the report self-hash and every manifest/config/template/
 image/recording hash. It then reruns screenshot recognition, compares every
 slot and gate result, and deterministically reruns the stored hand analysis.
 
-The first real set contains seven 2586x1530 replay frames:
+The corrected first real set contains seven 2586x1530 replay frames:
 
 * 7/7 gates passed;
 * 7/7 labeled hands and 98/98 slots matched;
@@ -214,7 +244,9 @@ The first real set contains seven 2586x1530 replay frames:
 * round/scores/dora/public-event coverage remained 0/7;
 * scoring and defense remained unavailable in all seven.
 
-This is stronger than directory gate QA, but it is still bounded to the exact
-labeled images and 49-file local template inventory. The library covers only
-18/37 canonical tile faces, so the result must not be generalized to arbitrary
-live hands.
+The initial M60-3 transcript inherited incorrect souzu labels from the old
+template library. M60-4 corrected the visible run to `6s 7s 8s 9s`, updated
+the manifest, and regenerated the report. This is stronger than directory gate
+QA, but it is still bounded to the exact labeled images and current 58-file
+local template inventory. The library covers only 18/37 canonical tile faces,
+so the result must not be generalized to arbitrary live hands.

@@ -21,6 +21,11 @@ actual canonical tile-face coverage, then make the missing set reproducible.
 The local library has 49 files but covers 18/37 canonical faces (`48.65%`),
 plus `empty`. The exact missing list is recorded in the status document.
 
+M60-4 later found that this audit correctly counted filenames but could not
+validate their semantic labels. Four souzu labels were corrected; the current
+58-file library still covers 18/37 faces, but with a different, visually
+verified present/missing set.
+
 ## Validation
 
 * targeted screen/analysis suite: `62 passed`;

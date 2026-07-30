@@ -6,6 +6,16 @@ Turn saved real client frames into a versioned, independently replayable
 calibration result. Passing confidence gates alone is not treated as tile-label
 accuracy, and missing table context must not unlock point or defense advice.
 
+## M60-4 correction
+
+The initial M60-3 transcript copied four incorrect souzu labels from the old
+template library. Saved crop inspection later proved that the visible run was
+`6s 7s 8s 9s`, not `3s 0s 6s 7s`.
+
+M60-4 corrected the template filenames and this manifest, then regenerated and
+re-verified all artifacts. The hashes below are the corrected current values;
+the earlier published hashes are obsolete.
+
 ## Delivered
 
 * `screen_calibration_manifest_v1` freezes:
@@ -60,9 +70,9 @@ Artifacts:
 * observation recording:
   `packages/py-core/artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.observations.jsonl`;
 * report self-hash:
-  `f9fa7001a7b4eac0801cd667e34249d248f8354928fec9d9cdc068d6be5cb63a`;
+  `3ad0235c5498eba4ba844ef81ea9621c35d6d43e00341e21f6209cb9584483cf`;
 * recording SHA-256:
-  `2eda095e36784a2cbe9becedbf69972659a3211b6f4506d5fe13b2b6833f1042`.
+  `2ae0138d3b8678baf225b59a43531e025c41d6a455b80e1c87b695e331ae8616`.
 
 The artifacts are intentionally ignored because they bind local screenshots
 and template files. Repeating the complete generation produced byte-identical
@@ -70,8 +80,8 @@ report and recording files.
 
 Final regression:
 
-* focused screen/calibration/recording: 72 passed;
-* Python: 621 passed, 3 skipped;
+* focused screen/calibration/recording: 76 passed;
+* Python: 625 passed, 3 skipped;
 * Rust: 12 passed;
 * Rust formatting: passed;
 * Web production build: passed (32 modules).
@@ -97,8 +107,8 @@ python -m mahjong_agent.sources.screen_recognizer_cli \
 ## Safety boundary
 
 This result validates only the seven labeled closed-hand frames and the exact
-local template/config inventory. The local library still covers only 18/37
-canonical tile faces. It does not establish general live-game accuracy,
+local template/config inventory. The corrected 58-file library still covers
+only 18/37 canonical tile faces. It does not establish general live-game accuracy,
 open-hand geometry, dora/round/score recognition, opponent discard tracking,
 or Mortal-level decision quality.
 
