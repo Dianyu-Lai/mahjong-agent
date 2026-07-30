@@ -6,15 +6,19 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from mahjong_agent.protocol.tiles import HONORS, SUITS, Tile
-from mahjong_agent.sources.screen_hand_analysis import analyze_recognized_hand
 from mahjong_agent.sources.screen_observation_recording import (
     ObservationRecorder,
     verify_observation_recording,
+)
+from mahjong_agent.sources.screen_observation_pipeline import (
+    ObservationKey,
+    ObservationStabilizer,
+    build_observation_payload as _build_payload,
+    observation_key as _observation_key,
 )
 from mahjong_agent.sources.screen_table_observation import load_table_observation
 from mahjong_agent.sources.screen_recognizer import (
@@ -22,7 +26,6 @@ from mahjong_agent.sources.screen_recognizer import (
     ScreenRecognitionConfig,
     ScreenRecognitionError,
     TemplateTileRecognizer,
-    build_start_kyoku_event,
     capture_screen_image,
     capture_window_image,
     list_windows,
@@ -32,7 +35,6 @@ from mahjong_agent.sources.screen_recognizer import (
 )
 
 
-ObservationKey = tuple[tuple[str, ...], tuple[int, ...]]
 CANONICAL_TEMPLATE_TILE_LABELS = tuple(
     label
     for suit in SUITS
@@ -49,35 +51,6 @@ CANONICAL_TEMPLATE_TILE_LABELS = tuple(
         f"9{suit}",
     )
 ) + HONORS
-
-
-@dataclass(slots=True)
-class ObservationStabilizer:
-    required_frames: int = 2
-    candidate: ObservationKey | None = None
-    candidate_frames: int = 0
-    emitted: ObservationKey | None = None
-
-    def __post_init__(self) -> None:
-        if self.required_frames < 1:
-            raise ValueError("stable frames must be at least 1.")
-
-    def observe(self, observation: ObservationKey) -> bool:
-        if observation == self.candidate:
-            self.candidate_frames += 1
-        else:
-            self.candidate = observation
-            self.candidate_frames = 1
-
-        gate_failed = bool(observation[1])
-        ready = gate_failed or self.candidate_frames >= self.required_frames
-        if not ready or observation == self.emitted:
-            return False
-        self.emitted = observation
-        return True
-
-    def mark_emitted(self, observation: ObservationKey) -> None:
-        self.emitted = observation
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -231,6 +204,33 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        "--calibration-manifest",
+        help=(
+            "Run a versioned real-image calibration session from a "
+            "screen_calibration_manifest_v1 JSON file."
+        ),
+    )
+    parser.add_argument(
+        "--calibration-report",
+        help="Output screen_calibration_report_v1 JSON path.",
+    )
+    parser.add_argument(
+        "--calibration-recording",
+        help="Output passive observation JSONL used by the calibration report.",
+    )
+    parser.add_argument(
+        "--verify-calibration-report",
+        help=(
+            "Verify report/evidence hashes, rerun image recognition, and replay "
+            "the bound observation recording."
+        ),
+    )
+    parser.add_argument(
+        "--overwrite-calibration-output",
+        action="store_true",
+        help="Explicitly replace calibration report and recording outputs.",
+    )
+    parser.add_argument(
         "--post-live-url",
         help=(
             "Optional full live endpoint URL, e.g. "
@@ -240,6 +240,72 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
+        if args.verify_calibration_report:
+            if args.calibration_manifest:
+                raise ScreenRecognitionError(
+                    "--verify-calibration-report cannot be combined with "
+                    "--calibration-manifest."
+                )
+            from mahjong_agent.sources.screen_calibration import (
+                verify_calibration_report,
+            )
+
+            _print_json(verify_calibration_report(args.verify_calibration_report))
+            return 0
+        if args.calibration_manifest:
+            if not args.calibration_report or not args.calibration_recording:
+                raise ScreenRecognitionError(
+                    "--calibration-manifest requires --calibration-report and "
+                    "--calibration-recording."
+                )
+            conflicting = any(
+                (
+                    args.config,
+                    args.image,
+                    args.image_dir,
+                    args.capture_out,
+                    args.window_title,
+                    args.window_hwnd is not None,
+                    args.watch,
+                    args.template_audit,
+                    args.record_observations,
+                    args.replay_observations,
+                )
+            )
+            if conflicting:
+                raise ScreenRecognitionError(
+                    "--calibration-manifest cannot be combined with ordinary "
+                    "recognition, capture, recording, or replay inputs."
+                )
+            from mahjong_agent.sources.screen_calibration import (
+                run_calibration_session,
+            )
+
+            result = run_calibration_session(
+                args.calibration_manifest,
+                report_path=args.calibration_report,
+                recording_path=args.calibration_recording,
+                overwrite=args.overwrite_calibration_output,
+            )
+            report = result["report"]
+            verification = result["verification"]
+            _print_json(
+                {
+                    "schema": report["schema"],
+                    "session_id": report["session_id"],
+                    "report_path": verification["path"],
+                    "report_sha256": verification["report_sha256"],
+                    "recording_path": report["recording"]["path"],
+                    "summary": report["summary"],
+                    "verified": verification["verified"],
+                }
+            )
+            return 0
+        if args.calibration_report or args.calibration_recording:
+            raise ScreenRecognitionError(
+                "--calibration-report and --calibration-recording require "
+                "--calibration-manifest."
+            )
         if args.replay_observations:
             if args.record_observations:
                 raise ScreenRecognitionError(
@@ -518,95 +584,6 @@ def _qa_image_directory(
     }
     _print_json(report)
     return 1 if require_all_gates and report["failed_count"] else 0
-
-
-def _build_payload(
-    *,
-    recognized: list[Any],
-    config: ScreenRecognitionConfig,
-    as_start_kyoku: bool,
-    dora_marker: str | None,
-    analyze_hand: bool = False,
-    fixed_melds: int | None = 0,
-    top_discard_options: int = 5,
-    frame: int | None = None,
-    changed: bool | None = None,
-    stability: dict[str, Any] | None = None,
-    observed_context: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    hand = recognized_tiles_to_hand(recognized)
-    low_confidence = low_confidence_tiles(
-        recognized,
-        min_confidence=config.min_confidence,
-        min_margin=config.min_margin,
-    )
-    metadata: dict[str, Any] = {
-        "hand": hand,
-        "low_confidence": [tile.to_dict() for tile in low_confidence],
-    }
-    if frame is not None:
-        metadata["frame"] = frame
-    if changed is not None:
-        metadata["changed"] = changed
-    if stability is not None:
-        metadata["stability"] = stability
-    if analyze_hand:
-        metadata["analysis"] = (
-            {
-                "status": "blocked",
-                "reason": "low_confidence_recognition",
-                "low_confidence_region_indices": [
-                    tile.region_index for tile in low_confidence
-                ],
-            }
-            if low_confidence
-            else analyze_recognized_hand(
-                hand,
-                fixed_melds=fixed_melds,
-                top_discard_options=top_discard_options,
-                observed_context=observed_context,
-            )
-        )
-
-    if as_start_kyoku:
-        payload = {
-            "event": build_start_kyoku_event(
-                hand,
-                config=config,
-                dora_marker=dora_marker,
-            ),
-            "recognition": metadata,
-        }
-    else:
-        payload = {
-            **metadata,
-            "recognized": [tile.to_dict() for tile in recognized],
-        }
-    if low_confidence:
-        print(
-            "warning: "
-            f"{len(low_confidence)} tile(s) failed recognition gates "
-            f"(min_confidence={config.min_confidence}, min_margin={config.min_margin})",
-            file=sys.stderr,
-        )
-    return payload
-
-
-def _observation_key(
-    recognized: list[Any],
-    *,
-    config: ScreenRecognitionConfig,
-) -> tuple[tuple[str, ...], tuple[int, ...]]:
-    hand = tuple(recognized_tiles_to_hand(recognized))
-    failed_regions = tuple(
-        tile.region_index
-        for tile in low_confidence_tiles(
-            recognized,
-            min_confidence=config.min_confidence,
-            min_margin=config.min_margin,
-        )
-    )
-    return hand, failed_regions
 
 
 def _emit_payload(

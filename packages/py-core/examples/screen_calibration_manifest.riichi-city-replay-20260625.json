@@ -1,0 +1,166 @@
+{
+  "schema": "screen_calibration_manifest_v1",
+  "session_id": "riichi-city-replay-2586x1530-20260625-steps-01-07",
+  "source": {
+    "client": "Riichi City",
+    "capture_kind": "saved_local_replay_frames",
+    "availability": "local_ignored_asset",
+    "usage_scope": "local_passive_calibration_only",
+    "label_provenance": "visual_transcription_from_saved_contact_sheets",
+    "label_review_date": "2026-07-30",
+    "notes": "The images and template library are intentionally ignored; this manifest preserves the inspectable labels and local evidence paths."
+  },
+  "config": "screen_recognizer_config.riichi-city-2586x1530.json",
+  "image_root": "../artifacts/screen-capture/replay_steps_20260625",
+  "observed_context": null,
+  "analysis": {
+    "enabled": true,
+    "fixed_melds": "auto",
+    "top_discard_options": 5
+  },
+  "stability": {
+    "required_frames": 2
+  },
+  "cases": [
+    {
+      "id": "step_01",
+      "image": "step_01_20260625_125639.png",
+      "expected_slots": [
+        "9m",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "N",
+        "C",
+        "4p"
+      ]
+    },
+    {
+      "id": "step_02",
+      "image": "step_02_20260625_125640.png",
+      "expected_slots": [
+        "9m",
+        "4p",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "C",
+        "empty"
+      ]
+    },
+    {
+      "id": "step_03",
+      "image": "step_03_20260625_125642.png",
+      "expected_slots": [
+        "9m",
+        "4p",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "C",
+        "0s"
+      ]
+    },
+    {
+      "id": "step_04",
+      "image": "step_04_20260625_125643.png",
+      "expected_slots": [
+        "4p",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "C",
+        "empty"
+      ]
+    },
+    {
+      "id": "step_05",
+      "image": "step_05_20260625_125645.png",
+      "expected_slots": [
+        "4p",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "C",
+        "empty"
+      ]
+    },
+    {
+      "id": "step_06",
+      "image": "step_06_20260625_125647.png",
+      "expected_slots": [
+        "4p",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "C",
+        "empty"
+      ]
+    },
+    {
+      "id": "step_07",
+      "image": "step_07_20260625_125648.png",
+      "expected_slots": [
+        "4p",
+        "4p",
+        "4p",
+        "5p",
+        "5p",
+        "1s",
+        "3s",
+        "0s",
+        "0s",
+        "6s",
+        "7s",
+        "W",
+        "C",
+        "empty"
+      ]
+    }
+  ]
+}
