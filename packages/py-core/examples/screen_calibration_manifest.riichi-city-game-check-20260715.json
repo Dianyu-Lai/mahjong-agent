@@ -1,0 +1,51 @@
+{
+  "schema": "screen_calibration_manifest_v1",
+  "session_id": "riichi-city-game-check-2586x1530-20260715",
+  "source": {
+    "client": "Riichi City",
+    "capture_kind": "saved_local_replay_frame",
+    "availability": "local_ignored_asset",
+    "usage_scope": "local_passive_calibration_only",
+    "label_provenance": "visual_transcription_from_saved_full_frame",
+    "label_review_date": "2026-07-30",
+    "notes": "This frame reproduces a high-confidence slot-9 error where a visible 6s was previously classified as 3s."
+  },
+  "config": "screen_recognizer_config.riichi-city-2586x1530.json",
+  "image_root": "../artifacts/screen-capture",
+  "observed_context": null,
+  "analysis": {
+    "enabled": true,
+    "fixed_melds": "auto",
+    "top_discard_options": 5
+  },
+  "stability": {
+    "required_frames": 1
+  },
+  "acceptance": {
+    "require_all_gates": true,
+    "require_exact_truth": true,
+    "require_all_analysis_ready": true
+  },
+  "cases": [
+    {
+      "id": "game_check_20260715",
+      "image": "game_check_20260715.png",
+      "expected_slots": [
+        "2m",
+        "5m",
+        "6m",
+        "6m",
+        "7m",
+        "1p",
+        "3p",
+        "4p",
+        "5p",
+        "6s",
+        "E",
+        "W",
+        "C",
+        "C"
+      ]
+    }
+  ]
+}

@@ -175,8 +175,12 @@ def test_template_directory_accepts_empty_slot_template(tmp_path) -> None:
 
 def test_template_directory_accepts_and_collapses_position_variants(tmp_path) -> None:
     pillow = pytest.importorskip("PIL.Image")
-    pillow.new("L", (2, 2), color=10).save(tmp_path / "1m__slot0.png")
-    pillow.new("L", (2, 2), color=20).save(tmp_path / "1m__slot13.png")
+    pillow.new("L", (2, 2), color=10).save(
+        tmp_path / "1m__slot0-replay-a.png"
+    )
+    pillow.new("L", (2, 2), color=20).save(
+        tmp_path / "1m__slot13-20260715.png"
+    )
     pillow.new("L", (2, 2), color=20).save(tmp_path / "2m.png")
     recognizer = TemplateTileRecognizer.from_directory(tmp_path)
 
@@ -374,9 +378,61 @@ def test_image_directory_qa_loads_once_and_can_require_all_gates(
     assert report["passed_count"] == 1
     assert report["failed_count"] == 1
     assert report["all_gates_passed"] is False
+    assert report["ready_count"] == 1
+    assert report["not_ready_count"] == 1
+    assert report["all_observations_ready"] is False
     assert report["template_count"] == 1
     assert [case["path"] for case in report["cases"]] == ["fail.png", "pass.png"]
     assert report["cases"][0]["failed_region_indices"] == [0]
+    assert report["cases"][0]["observation_ready"] is False
+    assert report["cases"][0]["readiness_reason"] == "recognition_gate_failed"
+    assert report["cases"][1]["observation_ready"] is True
+    assert report["cases"][1]["readiness_reason"] == "ready"
+
+
+def test_image_directory_qa_distinguishes_raw_gate_from_observation_readiness(
+    tmp_path, capsys
+) -> None:
+    import json
+
+    pillow = pytest.importorskip("PIL.Image")
+    from mahjong_agent.sources.screen_recognizer_cli import main
+
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    pillow.new("RGB", (2, 2), color=(0, 0, 0)).save(
+        templates / "empty.png"
+    )
+    images = tmp_path / "images"
+    images.mkdir()
+    pillow.new("RGB", (2, 2), color=(0, 0, 0)).save(images / "non-table.png")
+    config = tmp_path / "screen.json"
+    config.write_text(
+        """{
+          "template_dir": "templates",
+          "min_confidence": 0.9,
+          "hand_regions": [{"x": 0, "y": 0, "width": 2, "height": 2}]
+        }""",
+        encoding="utf-8",
+    )
+
+    exit_code = main(
+        [
+            "--config",
+            str(config),
+            "--image-dir",
+            str(images),
+            "--require-all-ready",
+        ]
+    )
+
+    report = json.loads(capsys.readouterr().out)
+    assert exit_code == 1
+    assert report["all_gates_passed"] is True
+    assert report["all_observations_ready"] is False
+    assert report["cases"][0]["readiness_reason"] == (
+        "unexpected_concealed_tile_count"
+    )
 
 
 def test_image_directory_qa_rejects_empty_directory(tmp_path, capsys) -> None:
@@ -506,6 +562,83 @@ def test_template_cli_can_calibrate_one_exact_region_without_rewriting_prefix(
     }
     with pillow.open(template_dir / "1m__slot2.png") as saved:
         assert saved.getpixel((0, 0)) == (10, 20, 30)
+
+
+def test_template_cli_can_add_tagged_slot_variant_without_replacing_base(
+    tmp_path,
+) -> None:
+    pillow = pytest.importorskip("PIL.Image")
+    from mahjong_agent.sources.screen_template_cli import main as template_main
+
+    source = tmp_path / "source.png"
+    pillow.new("RGB", (2, 2), color=(10, 20, 30)).save(source)
+    templates = tmp_path / "templates"
+    templates.mkdir()
+    pillow.new("RGB", (2, 2), color=(1, 2, 3)).save(templates / "6s.png")
+    config = tmp_path / "screen.json"
+    config.write_text(
+        """{
+          "template_dir": "templates",
+          "hand_regions": [
+            {"x": 0, "y": 0, "width": 2, "height": 2}
+          ]
+        }""",
+        encoding="utf-8",
+    )
+
+    exit_code = template_main(
+        [
+            "--config",
+            str(config),
+            "--source-image",
+            str(source),
+            "--labels",
+            "6s",
+            "--region-indices",
+            "0",
+            "--slot-variants",
+            "--variant-tag",
+            "20260715-game-check",
+        ]
+    )
+
+    assert exit_code == 0
+    assert {path.name for path in templates.iterdir()} == {
+        "6s.png",
+        "6s__slot0-20260715-game-check.png",
+    }
+    with pillow.open(templates / "6s.png") as base:
+        assert base.getpixel((0, 0)) == (1, 2, 3)
+    with pillow.open(
+        templates / "6s__slot0-20260715-game-check.png"
+    ) as variant:
+        assert variant.getpixel((0, 0)) == (10, 20, 30)
+
+
+def test_template_cli_rejects_variant_tag_without_slot_variants(
+    tmp_path, capsys
+) -> None:
+    from mahjong_agent.sources.screen_template_cli import main as template_main
+
+    config = tmp_path / "screen.json"
+    config.write_text(
+        '{"template_dir":"templates","hand_regions":[]}',
+        encoding="utf-8",
+    )
+
+    exit_code = template_main(
+        [
+            "--config",
+            str(config),
+            "--labels",
+            "6s",
+            "--variant-tag",
+            "20260715",
+        ]
+    )
+
+    assert exit_code == 2
+    assert "--variant-tag requires --slot-variants" in capsys.readouterr().err
 
 
 def test_template_cli_rejects_region_index_label_count_mismatch(

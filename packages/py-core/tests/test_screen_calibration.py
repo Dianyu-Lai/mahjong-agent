@@ -251,3 +251,43 @@ def test_calibration_cli_runs_and_verifies_report(tmp_path, capsys) -> None:
     assert exit_code == 0
     assert replay["recognition_cases_replayed"] == 3
     assert replay["verified"] is True
+
+
+def test_calibration_cli_returns_failure_when_required_truth_mismatches(
+    tmp_path, capsys
+) -> None:
+    from mahjong_agent.sources.screen_recognizer_cli import main
+
+    manifest, _ = _write_calibration_fixture(tmp_path)
+    value = json.loads(manifest.read_text(encoding="utf-8"))
+    value["acceptance"] = {
+        "require_all_gates": True,
+        "require_exact_truth": True,
+        "require_all_analysis_ready": False,
+    }
+    value["cases"][0]["expected_slots"] = ["1m", "1m"]
+    manifest.write_text(json.dumps(value), encoding="utf-8")
+
+    exit_code = main(
+        [
+            "--calibration-manifest",
+            str(manifest),
+            "--calibration-report",
+            str(tmp_path / "report.json"),
+            "--calibration-recording",
+            str(tmp_path / "observations.jsonl"),
+        ]
+    )
+    output = json.loads(capsys.readouterr().out)
+
+    assert exit_code == 1
+    assert output["verified"] is True
+    assert output["acceptance"] == {
+        "requirements": {
+            "require_all_analysis_ready": False,
+            "require_all_gates": True,
+            "require_exact_truth": True,
+        },
+        "passed": False,
+        "failures": ["truth_mismatch"],
+    }

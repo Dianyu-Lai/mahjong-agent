@@ -67,6 +67,13 @@ def main(argv: list[str] | None = None) -> int:
             "position/background-specific templates."
         ),
     )
+    parser.add_argument(
+        "--variant-tag",
+        help=(
+            "Optional provenance tag for a slot variant, producing names such "
+            "as 6s__slot9-20260715.png without replacing an older variant."
+        ),
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -77,6 +84,14 @@ def main(argv: list[str] | None = None) -> int:
             raise ScreenRecognitionError("--config is required unless --list-windows is set.")
         if not args.labels:
             raise ScreenRecognitionError("--labels is required unless --list-windows is set.")
+        if args.variant_tag and not args.slot_variants:
+            raise ScreenRecognitionError("--variant-tag requires --slot-variants.")
+        if args.variant_tag and (
+            not args.variant_tag.replace("-", "").isalnum()
+        ):
+            raise ScreenRecognitionError(
+                "--variant-tag must contain only letters, digits, or hyphens."
+            )
         config = ScreenRecognitionConfig.from_path(args.config)
         labels = [label.strip() for label in args.labels.split(",") if label.strip()]
         region_indices = _select_region_indices(
@@ -120,7 +135,14 @@ def main(argv: list[str] | None = None) -> int:
             window_hwnd=args.window_hwnd,
             overwrite=args.overwrite,
             filename_suffixes=(
-                [f"slot{index}" for index in region_indices]
+                [
+                    (
+                        f"slot{index}-{args.variant_tag}"
+                        if args.variant_tag
+                        else f"slot{index}"
+                    )
+                    for index in region_indices
+                ]
                 if args.slot_variants
                 else None
             ),

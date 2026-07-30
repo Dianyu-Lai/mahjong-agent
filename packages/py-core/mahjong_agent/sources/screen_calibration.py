@@ -35,6 +35,11 @@ TABLE_CONTEXT_FIELDS = (
     "dora",
     "public_events",
 )
+CALIBRATION_ACCEPTANCE_KEYS = {
+    "require_all_gates",
+    "require_exact_truth",
+    "require_all_analysis_ready",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -56,6 +61,7 @@ class CalibrationManifest:
     fixed_melds: int | None
     top_discard_options: int
     stable_frames: int
+    acceptance: dict[str, bool]
     cases: tuple[CalibrationCase, ...]
 
 
@@ -138,6 +144,24 @@ def load_calibration_manifest(path: str | Path) -> CalibrationManifest:
         raise ValueError(
             "Calibration stability.required_frames must be a positive integer."
         )
+    acceptance_raw = value.get("acceptance", {})
+    if not isinstance(acceptance_raw, dict):
+        raise ValueError("Calibration acceptance options must be an object.")
+    unknown_acceptance = set(acceptance_raw) - CALIBRATION_ACCEPTANCE_KEYS
+    if unknown_acceptance:
+        raise ValueError(
+            "Calibration acceptance contains unknown keys: "
+            + ", ".join(sorted(unknown_acceptance))
+        )
+    if any(
+        not isinstance(acceptance_raw.get(key, False), bool)
+        for key in CALIBRATION_ACCEPTANCE_KEYS
+    ):
+        raise ValueError("Calibration acceptance values must be booleans.")
+    acceptance = {
+        key: bool(acceptance_raw.get(key, False))
+        for key in sorted(CALIBRATION_ACCEPTANCE_KEYS)
+    }
 
     raw_cases = value.get("cases")
     if not isinstance(raw_cases, list) or not raw_cases:
@@ -205,6 +229,7 @@ def load_calibration_manifest(path: str | Path) -> CalibrationManifest:
         fixed_melds=fixed_melds,
         top_discard_options=top_discard_options,
         stable_frames=stable_frames,
+        acceptance=acceptance,
         cases=tuple(cases),
     )
 
@@ -326,6 +351,11 @@ def run_calibration_session(
 
     recording_verification = verify_observation_recording(resolved_recording)
     template_inventory = build_template_inventory(config.template_dir)
+    summary = _summarize_cases(
+        cases,
+        required_frames=manifest.stable_frames,
+        context_coverage=context_coverage,
+    )
     report: dict[str, Any] = {
         "schema": CALIBRATION_REPORT_SCHEMA,
         "session_id": manifest.session_id,
@@ -361,10 +391,10 @@ def run_calibration_session(
             "fixed_melds": manifest.fixed_melds,
             "top_discard_options": manifest.top_discard_options,
         },
-        "summary": _summarize_cases(
-            cases,
-            required_frames=manifest.stable_frames,
-            context_coverage=context_coverage,
+        "summary": summary,
+        "acceptance": _evaluate_acceptance(
+            summary,
+            requirements=manifest.acceptance,
         ),
         "recording": {
             "path": str(resolved_recording),
@@ -586,6 +616,12 @@ def verify_calibration_report(path: str | Path) -> dict[str, Any]:
     )
     if report.get("summary") != expected_summary:
         raise ValueError("Screen calibration summary metrics mismatch.")
+    expected_acceptance = _evaluate_acceptance(
+        expected_summary,
+        requirements=manifest.acceptance,
+    )
+    if report.get("acceptance") != expected_acceptance:
+        raise ValueError("Screen calibration acceptance result mismatch.")
     replay_verification = verify_observation_recording(recording_path)
     if recording.get("verification") != replay_verification:
         raise ValueError("Screen calibration recording verification mismatch.")
@@ -764,6 +800,35 @@ def _context_coverage(value: dict[str, Any] | None) -> dict[str, bool]:
     return {
         field: bool(raw.get(field, False))
         for field in TABLE_CONTEXT_FIELDS
+    }
+
+
+def _evaluate_acceptance(
+    summary: dict[str, Any],
+    *,
+    requirements: dict[str, bool],
+) -> dict[str, Any]:
+    failures: list[str] = []
+    case_count = int(summary["case_count"])
+    gate = summary["recognition_gate"]
+    truth = summary["truth"]
+    analysis_status = summary["analysis_status"]
+    if requirements["require_all_gates"] and int(gate["blocked"]):
+        failures.append("recognition_gate_blocked")
+    if requirements["require_exact_truth"]:
+        if int(truth["labeled_cases"]) != case_count:
+            failures.append("missing_truth_labels")
+        if int(truth["exact_matches"]) != case_count:
+            failures.append("truth_mismatch")
+    if (
+        requirements["require_all_analysis_ready"]
+        and int(analysis_status.get("ready", 0)) != case_count
+    ):
+        failures.append("analysis_not_ready")
+    return {
+        "requirements": requirements,
+        "passed": not failures,
+        "failures": failures,
     }
 
 

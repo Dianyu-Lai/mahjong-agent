@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from mahjong_agent.protocol.tiles import HONORS, SUITS, Tile
+from mahjong_agent.sources.screen_hand_analysis import infer_fixed_melds
 from mahjong_agent.sources.screen_observation_recording import (
     ObservationRecorder,
     verify_observation_recording,
@@ -71,6 +72,14 @@ def main(argv: list[str] | None = None) -> int:
         "--require-all-gates",
         action="store_true",
         help="Return exit code 1 when any --image-dir case fails a gate.",
+    )
+    parser.add_argument(
+        "--require-all-ready",
+        action="store_true",
+        help=(
+            "Return exit code 1 when any --image-dir frame is not a usable "
+            "concealed-hand observation, even if raw template gates pass."
+        ),
     )
     parser.add_argument(
         "--capture-out",
@@ -297,10 +306,11 @@ def main(argv: list[str] | None = None) -> int:
                     "report_sha256": verification["report_sha256"],
                     "recording_path": report["recording"]["path"],
                     "summary": report["summary"],
+                    "acceptance": report["acceptance"],
                     "verified": verification["verified"],
                 }
             )
-            return 0
+            return 0 if report["acceptance"]["passed"] else 1
         if args.calibration_report or args.calibration_recording:
             raise ScreenRecognitionError(
                 "--calibration-report and --calibration-recording require "
@@ -377,10 +387,12 @@ def main(argv: list[str] | None = None) -> int:
                 config=config,
                 recursive=args.recursive,
                 require_all_gates=args.require_all_gates,
+                require_all_ready=args.require_all_ready,
             )
-        if args.recursive or args.require_all_gates:
+        if args.recursive or args.require_all_gates or args.require_all_ready:
             raise ScreenRecognitionError(
-                "--recursive and --require-all-gates require --image-dir."
+                "--recursive, --require-all-gates, and --require-all-ready "
+                "require --image-dir."
             )
         if args.failure_capture_dir and not args.watch:
             raise ScreenRecognitionError("--failure-capture-dir requires --watch.")
@@ -539,6 +551,7 @@ def _qa_image_directory(
     config: ScreenRecognitionConfig,
     recursive: bool,
     require_all_gates: bool,
+    require_all_ready: bool,
 ) -> int:
     if not image_dir.is_dir():
         raise ScreenRecognitionError(f"Image directory does not exist: {image_dir}")
@@ -561,21 +574,39 @@ def _qa_image_directory(
             min_confidence=config.min_confidence,
             min_margin=config.min_margin,
         )
+        hand = recognized_tiles_to_hand(recognized)
+        observation_ready = (
+            not failed and infer_fixed_melds(len(hand)) is not None
+        )
         cases.append(
             {
                 "path": str(image_path.relative_to(image_dir)),
-                "hand": recognized_tiles_to_hand(recognized),
+                "hand": hand,
                 "gate_passed": not failed,
                 "failed_region_indices": [tile.region_index for tile in failed],
+                "observation_ready": observation_ready,
+                "readiness_reason": (
+                    "ready"
+                    if observation_ready
+                    else (
+                        "recognition_gate_failed"
+                        if failed
+                        else "unexpected_concealed_tile_count"
+                    )
+                ),
             }
         )
     elapsed_ms = (time.perf_counter() - started) * 1000.0
     passed_count = sum(case["gate_passed"] for case in cases)
+    ready_count = sum(case["observation_ready"] for case in cases)
     report = {
         "image_count": len(cases),
         "passed_count": passed_count,
         "failed_count": len(cases) - passed_count,
         "all_gates_passed": passed_count == len(cases),
+        "ready_count": ready_count,
+        "not_ready_count": len(cases) - ready_count,
+        "all_observations_ready": ready_count == len(cases),
         "template_count": len(recognizer.templates),
         "elapsed_ms": round(elapsed_ms, 2),
         "ms_per_image": round(elapsed_ms / len(cases), 2),
@@ -583,7 +614,12 @@ def _qa_image_directory(
         "cases": cases,
     }
     _print_json(report)
-    return 1 if require_all_gates and report["failed_count"] else 0
+    failed_requirement = (
+        require_all_gates and bool(report["failed_count"])
+    ) or (
+        require_all_ready and bool(report["not_ready_count"])
+    )
+    return 1 if failed_requirement else 0
 
 
 def _emit_payload(

@@ -518,7 +518,7 @@ def _template_slot(stem: str) -> int | None:
     parts = stem.split("__", 1)
     if len(parts) != 2 or not parts[1].startswith("slot"):
         return None
-    slot_text = parts[1][4:]
+    slot_text = parts[1][4:].split("-", 1)[0]
     return int(slot_text) if slot_text.isdigit() else None
 
 
