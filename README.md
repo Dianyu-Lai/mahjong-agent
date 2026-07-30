@@ -72,6 +72,11 @@ value, and per-opponent safety. Normal and threat profiles have configurable
 weights; every raw metric and contribution remains visible, a separate Pareto
 shortlist preserves tradeoffs, and engine agreement is reported without
 declaring either source correct.
+M60-2 records passive observations with frozen recognition/context settings
+and deterministically re-analyzes them during replay. M60-3 adds labeled,
+versioned real-image calibration: the first seven-frame client set reaches
+7/7 exact hands and 98/98 matching slots, while correctly retaining all seven
+analyses as `shape_only` because scoring and defense context is absent.
 T1 adds a versioned supervised discard-policy baseline for RTX 4060: an mjai
 dataset generator, 66-plane/37-action schema, small 1D ResNet training with
 AMP and gradient accumulation, reproducible checkpoint/manifest/metrics

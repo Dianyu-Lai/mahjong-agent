@@ -162,6 +162,29 @@ Use `--template-audit` with the same config to list present and missing
 canonical tile faces. This is separate from directory pass rate because many
 slot variants may still cover only a small subset of the 37 visible faces.
 
+For a labeled, versioned calibration run, use a
+`screen_calibration_manifest_v1`. This measures both gate success and actual
+per-slot agreement, writes a replayable observation recording, and binds the
+manifest, config, templates, screenshots, and outputs by SHA-256:
+
+```bash
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --calibration-manifest examples/screen_calibration_manifest.riichi-city-replay-20260625.json \
+  --calibration-report artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.report.json \
+  --calibration-recording artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.observations.jsonl
+```
+
+Rerun recognition and deterministic analysis from the frozen evidence:
+
+```bash
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --verify-calibration-report artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.report.json
+```
+
+The included real-client manifest references ignored local screenshots and
+templates. It remains inspectable and reproducible in this workspace, but is
+not a portable image fixture.
+
 For the installed 2586x1530 Riichi City client, the repository includes exact
 hand-slot coordinates recovered from the existing replay artifacts. Populate
 its local template directory from a visible known hand (labels must be the

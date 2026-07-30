@@ -176,3 +176,45 @@ counts and the number of `shape_only`, `partial`, and `full` analyses. A
 successful replay proves deterministic processing of the recorded evidence;
 it does not independently validate that the original visual reading was
 correct.
+
+## Versioned labeled calibration
+
+Use an ordinary observation recording for an exploratory live run. Once saved
+frames have independently transcribed slot labels, freeze them in a
+`screen_calibration_manifest_v1` and generate both the evidence report and its
+bound recording:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --calibration-manifest examples/screen_calibration_manifest.riichi-city-replay-20260625.json \
+  --calibration-report artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.report.json \
+  --calibration-recording artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.observations.jsonl
+```
+
+Existing outputs are protected. Add `--overwrite-calibration-output` only when
+intentionally regenerating the same local evidence.
+
+Verify later:
+
+```text
+python -m mahjong_agent.sources.screen_recognizer_cli \
+  --verify-calibration-report artifacts/screen-calibration/m60-3-riichi-city-replay-20260625.report.json
+```
+
+Verification checks the report self-hash and every manifest/config/template/
+image/recording hash. It then reruns screenshot recognition, compares every
+slot and gate result, and deterministically reruns the stored hand analysis.
+
+The first real set contains seven 2586x1530 replay frames:
+
+* 7/7 gates passed;
+* 7/7 labeled hands and 98/98 slots matched;
+* 7/7 analyses replayed;
+* all seven remained `shape_only`;
+* round/scores/dora/public-event coverage remained 0/7;
+* scoring and defense remained unavailable in all seven.
+
+This is stronger than directory gate QA, but it is still bounded to the exact
+labeled images and 49-file local template inventory. The library covers only
+18/37 canonical tile faces, so the result must not be generalized to arbitrary
+live hands.

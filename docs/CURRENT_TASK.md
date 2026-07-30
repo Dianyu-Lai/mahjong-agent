@@ -1,11 +1,46 @@
-# Current Task: M60-2 / T2-2 Verified Observation and CUDA Pilot
+# Current Task: M60-3 Real Passive Calibration / T3 Preparation
 
 ## Status
 
-Implementation, the corrected RTX 4060 CUDA pilot, and a three-way frozen
-comparison are complete. The external reference is the upstream public Akagi
-4P package's explicitly weak placeholder checkpoint, so it proves the
-integration and audit path but is not a strong-model benchmark.
+M60-3 implementation and the first real-image calibration are complete.
+The corrected RTX 4060 CUDA pilot and weak-public-checkpoint comparison remain
+the current training baseline; they prove the integration path, not game
+strength.
+
+## M60-3 — labeled real-image calibration
+
+`screen_calibration_manifest_v1` now freezes source metadata, recognizer
+config, ordered real frames, per-slot truth labels, analysis options, stability
+settings, and optional observed context.
+
+`screen_calibration_report_v1` binds the manifest, config, template inventory,
+screenshots, context, and observation recording by SHA-256. Verification:
+
+* validates every evidence hash and the report self-hash;
+* reloads the frozen recognizer and reruns every screenshot;
+* compares all recognized slots and recognition-gate results;
+* deterministically re-analyzes the bound observation recording.
+
+The first seven visually transcribed 2586x1530 Riichi City replay frames
+produced:
+
+* 7/7 recognition gates passed;
+* 7/7 exact labeled hands and 98/98 matching slots;
+* 7/7 ready analyses and deterministic analysis replays;
+* tile efficiency available in all seven;
+* scoring and defense unavailable in all seven;
+* round, scores, dora, and public-event coverage 0/7;
+* `shape_only` confidence in all seven.
+
+The report self-hash is
+`f9fa7001a7b4eac0801cd667e34249d248f8354928fec9d9cdc068d6be5cb63a`;
+the recording SHA-256 is
+`2eda095e36784a2cbe9becedbf69972659a3211b6f4506d5fe13b2b6833f1042`.
+Two complete regenerations were byte-identical.
+
+This evidence is deliberately bounded: the local template library still
+covers only 18/37 canonical faces, and there is no calibrated screen coverage
+for open hands, dora, round/scores, or all players' public events.
 
 ## M60-2 — replayable passive observation
 
@@ -112,21 +147,27 @@ rankings.
 
 Current regression:
 
-* Python: 604 passed, 14 skipped;
-* focused observation recording: 32 passed;
+* Python: 621 passed, 3 skipped;
+* focused screen/calibration/recording: 72 passed;
 * focused training/corpus/teacher audit: 20 passed;
 * upstream public Akagi bot: 28 passed;
 * Rust core: 12 passed;
 * Web production build: passed (32 modules).
+* Rust formatting: passed.
 
 Generated datasets, checkpoints, wheels, and logs remain under ignored
 `packages/py-core/artifacts/`.
 
-## Remaining gates
+## Next gates
 
-1. Replace the public weak placeholder with a permitted strong Mortal/Akagi
-   checkpoint and repeat the same hash-verified frozen comparison.
-2. Add a permitted representative human/expert corpus before making any
-   strength claim; the current corpus intentionally imitates a shape rule.
-3. Perform a visually confirmed live screen calibration session and replay its
-   recording; committed tests use deterministic payload fixtures.
+1. Game-side: expand the 18/37 own-hand template coverage from visibly
+   confirmed failed frames, then label an open-hand geometry set.
+2. Game-side: calibrate dora and round/score coverage before screen-side point
+   advice; calibrate complete opponent public events, or use authoritative
+   events, before screen-side defense advice.
+3. Training-side T3: add a permitted representative human/expert corpus with
+   source hashes and whole-game splits.
+4. Replace the public weak placeholder with a permitted strong Mortal/Akagi
+   checkpoint and repeat the same frozen comparison.
+5. Make no game-strength claim until representative data and match evaluation
+   are available.

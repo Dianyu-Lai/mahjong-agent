@@ -90,8 +90,9 @@ Status: complete.
 
 ### M60 — richer passive observation
 
-Status: implementation complete through M60-2; a visually confirmed client
-calibration run remains an operational gate.
+Status: implementation complete through M60-3. A seven-frame, visually
+transcribed real-client calibration now binds every image, template, config,
+report, and observation recording by hash and replays deterministically.
 
 * recognize dora indicator, round/seat context, calls, and opponent discards;
 * require stable observations and retain failure evidence;
@@ -99,6 +100,9 @@ calibration run remains an operational gate.
 * do not fabricate continuous mjai events from ambiguous frames.
 * record hash-chained passive observations and deterministically replay the
   complete analysis result.
+* keep confidence-gate success separate from labeled slot accuracy;
+* rerun image recognition and observation analysis when verifying a versioned
+  calibration report.
 
 ### T1 — supervised custom model baseline
 
@@ -136,9 +140,26 @@ placeholder reference.
 
 ## Immediate sequence
 
+### Game-side
+
 1. keep M55-M60 and T1-T2 regression gates green;
-2. run the bounded manual passive table calibration and replay when the client
-   is available;
-3. acquire a permitted representative human/expert corpus;
-4. repeat the frozen teacher comparison with a permitted strong Mortal model;
-5. extend yaku coverage and calibrate defensive risk only with suitable data.
+2. expand the current 18/37 tile-face library only from visibly confirmed
+   failed frames;
+3. label an open-hand geometry set before enabling chi/pon/kan layouts;
+4. add dora and round/score observation before screen-side point advice;
+5. add all four players' discards/calls/riichi evidence before screen-side
+   defense advice; prefer authoritative events if available.
+
+The current screen priority remains tile efficiency first. Point and defense
+logic already exists for complete mjai/observed context, but own-hand pixels
+cannot supply its prerequisites.
+
+### Training-side
+
+1. acquire a permitted representative human/expert corpus with whole-game
+   splits and source hashes;
+2. train the existing 64 x 8 baseline on that corpus and report legal/top-k
+   metrics without claiming game strength;
+3. repeat the frozen teacher comparison with a permitted strong Mortal model;
+4. add calibrated game-strength evaluation only after representative data and
+   opponents are available.
