@@ -10,12 +10,22 @@ from typing import Any
 
 from mahjong_agent.training.dataset import _examples_from_path, _sha256_file
 from mahjong_agent.training.schema import POLICY_SCHEMA, feature_schema_to_dict
+from mahjong_agent.training.source_manifest import (
+    GAME_SOURCE_MANIFEST_SCHEMA,
+    MJAI_JSONL_FORMAT,
+    ONE_GAME_PER_FILE,
+    audit_mjai_game_file,
+)
 
 
 CORPUS_SCHEMA = "mahjong_policy_corpus_v1"
 ALLOWED_RIGHTS = {"owned", "permitted", "redistributable", "synthetic"}
 SPLITS = ("train", "validation", "test")
 SELFPLAY_MANIFEST_SCHEMA = "mahjong_selfplay_corpus_v1"
+SOURCE_MANIFEST_SCHEMAS = {
+    SELFPLAY_MANIFEST_SCHEMA,
+    GAME_SOURCE_MANIFEST_SCHEMA,
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -291,6 +301,14 @@ def _resolve_sources(
             rights=rights,
             files=unique_files,
         )
+        if (
+            rights in {"permitted", "redistributable"}
+            and source_manifest_report is None
+        ):
+            raise ValueError(
+                f"Source {source_id!r} rights={rights!r} requires "
+                "source_manifest."
+            )
         result.append(
             {
                 **item,
@@ -324,11 +342,15 @@ def _verify_source_manifest(
             f"Source {source_id!r} manifest does not exist: {path}"
         )
     manifest = json.loads(path.read_text(encoding="utf-8"))
-    if manifest.get("schema") != SELFPLAY_MANIFEST_SCHEMA:
+    manifest_schema = manifest.get("schema")
+    if manifest_schema not in SOURCE_MANIFEST_SCHEMAS:
         raise ValueError(
-            f"Source {source_id!r} manifest schema must be "
-            f"{SELFPLAY_MANIFEST_SCHEMA}."
+            f"Source {source_id!r} manifest schema must be one of "
+            f"{sorted(SOURCE_MANIFEST_SCHEMAS)}."
         )
+    generic_manifest = manifest_schema == GAME_SOURCE_MANIFEST_SCHEMA
+    if generic_manifest:
+        _validate_generic_source_metadata(manifest, source_id=source_id)
     manifest_rights = manifest.get("rights", {}).get("status")
     if manifest_rights != rights:
         raise ValueError(
@@ -351,8 +373,12 @@ def _verify_source_manifest(
             raise ValueError(
                 f"Source {source_id!r} manifest game requires path and sha256."
             )
-        game_path = (manifest_dir / name).resolve()
-        if game_path.parent != manifest_dir:
+        relative_name = Path(name)
+        game_path = (manifest_dir / relative_name).resolve()
+        if (
+            relative_name.is_absolute()
+            or not game_path.is_relative_to(manifest_dir)
+        ):
             raise ValueError(
                 f"Source {source_id!r} manifest contains an unsafe game path."
             )
@@ -377,6 +403,13 @@ def _verify_source_manifest(
             raise ValueError(
                 f"Source {source_id!r} hash mismatch for {game_path.name}."
             )
+    boundary_audit = None
+    if generic_manifest:
+        boundary_audit = _verify_generic_game_boundaries(
+            manifest,
+            manifest_dir=manifest_dir,
+            source_id=source_id,
+        )
     declared_game_count = manifest.get("game_count")
     if declared_game_count != len(records):
         raise ValueError(
@@ -387,8 +420,83 @@ def _verify_source_manifest(
         "sha256": _sha256_file(path),
         "schema": manifest["schema"],
         "generator": manifest.get("generator"),
+        "provenance": manifest.get("provenance"),
+        "format": manifest.get("format"),
         "rights": manifest.get("rights"),
         "game_count": declared_game_count,
+        "event_count": manifest.get("event_count"),
+        "boundary_audit": boundary_audit,
+    }
+
+
+def _validate_generic_source_metadata(
+    manifest: dict,
+    *,
+    source_id: str,
+) -> None:
+    provenance = manifest.get("provenance")
+    if not isinstance(provenance, dict):
+        raise ValueError(
+            f"Source {source_id!r} manifest requires provenance."
+        )
+    for key in ("source", "revision", "selection"):
+        value = provenance.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"Source {source_id!r} provenance requires {key}."
+            )
+    rights = manifest.get("rights")
+    if not isinstance(rights, dict):
+        raise ValueError(f"Source {source_id!r} manifest requires rights.")
+    for key in ("status", "basis", "intended_use"):
+        value = rights.get(key)
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(
+                f"Source {source_id!r} rights requires {key}."
+            )
+    expected_format = {
+        "name": MJAI_JSONL_FORMAT,
+        "encoding": "utf-8",
+        "game_boundary": ONE_GAME_PER_FILE,
+    }
+    if manifest.get("format") != expected_format:
+        raise ValueError(
+            f"Source {source_id!r} manifest format must be "
+            f"{expected_format}."
+        )
+
+
+def _verify_generic_game_boundaries(
+    manifest: dict,
+    *,
+    manifest_dir: Path,
+    source_id: str,
+) -> dict:
+    event_count = 0
+    round_count = 0
+    for record in manifest["games"]:
+        path = (manifest_dir / record["path"]).resolve()
+        audit = audit_mjai_game_file(path)
+        if record.get("event_count") != audit["event_count"]:
+            raise ValueError(
+                f"Source {source_id!r} event_count mismatch for {path.name}."
+            )
+        if record.get("round_count") != audit["round_count"]:
+            raise ValueError(
+                f"Source {source_id!r} round_count mismatch for {path.name}."
+            )
+        event_count += int(audit["event_count"])
+        round_count += int(audit["round_count"])
+    if manifest.get("event_count") != event_count:
+        raise ValueError(
+            f"Source {source_id!r} manifest event_count does not match games."
+        )
+    return {
+        "status": "verified",
+        "mode": ONE_GAME_PER_FILE,
+        "game_count": len(manifest["games"]),
+        "event_count": event_count,
+        "round_count": round_count,
     }
 
 

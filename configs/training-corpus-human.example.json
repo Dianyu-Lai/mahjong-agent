@@ -1,0 +1,22 @@
+{
+  "schema": "mahjong_policy_corpus_v1",
+  "seed": 20260731,
+  "shard_size": 50000,
+  "splits": {
+    "train": 0.8,
+    "validation": 0.1,
+    "test": 0.1
+  },
+  "sources": [
+    {
+      "id": "permitted-human-corpus-replace-me",
+      "rights": "permitted",
+      "usage": "research_training_and_evaluation",
+      "provenance": "See the required generic source manifest.",
+      "source_manifest": "../packages/py-core/artifacts/training/t3-human/raw/source.manifest.json",
+      "paths": [
+        "../packages/py-core/artifacts/training/t3-human/raw"
+      ]
+    }
+  ]
+}
