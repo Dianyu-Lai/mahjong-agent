@@ -85,6 +85,11 @@ T1 adds a versioned supervised discard-policy baseline for RTX 4060: an mjai
 dataset generator, 66-plane/37-action schema, small 1D ResNet training with
 AMP and gradient accumulation, reproducible checkpoint/manifest/metrics
 artifacts, inference CLI, and an optional local checkpoint engine.
+T2 verifies the complete-game self-play, frozen split, CUDA training, and
+external teacher comparison path. T3-0 adds a generic permitted-corpus intake
+manifest with source revision, selection disclosure, rights basis, exact
+file hashes, and independently rechecked one-game-per-file boundaries. No
+human/expert corpus is bundled or claimed representative.
 
 See:
 

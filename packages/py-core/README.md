@@ -21,6 +21,26 @@ python -m mahjong_agent.training.train --dataset artifacts/training/t1-smoke/exa
 python -m mahjong_agent.training.predict --checkpoint artifacts/training/t1-smoke/run/model.pth --example artifacts/training/t1-smoke/examples.jsonl --line 1 --device cpu
 ```
 
+Before importing a permitted human/expert corpus, create a generic source
+manifest. Every input must be one complete mjai game per JSONL file:
+
+```bash
+python -m mahjong_agent.training.source_manifest \
+  artifacts/training/t3-human/raw \
+  --output artifacts/training/t3-human/raw/source.manifest.json \
+  --source "replace-with-source-name" \
+  --revision "replace-with-immutable-snapshot" \
+  --selection "replace-with-selection limits" \
+  --rights permitted \
+  --rights-basis "replace-with-permission basis" \
+  --intended-use research_training_and_evaluation
+```
+
+The corpus builder accepts this manifest through
+`configs/training-corpus-human.example.json` and independently verifies the
+rights declaration, file set, hashes, event/round counts, and game boundaries.
+No human/expert data is bundled with the repository.
+
 ## Run the replay example
 
 From this directory:

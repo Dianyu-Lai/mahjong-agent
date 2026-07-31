@@ -142,6 +142,42 @@ Before strength comparisons:
 5. compare legal-action rate and top-k agreement on frozen replay fixtures;
 6. run actual self-play only after supervised evaluation is stable.
 
+## T3-0 permitted human/expert corpus intake
+
+Do not point the corpus builder directly at third-party logs. First create a
+generic, rights-audited source manifest from locally supplied complete mjai
+games:
+
+```text
+python -m mahjong_agent.training.source_manifest \
+  packages/py-core/artifacts/training/t3-human/raw \
+  --output packages/py-core/artifacts/training/t3-human/raw/source.manifest.json \
+  --source "replace-with-source-name" \
+  --revision "replace-with-immutable-snapshot" \
+  --selection "replace-with-population, tier, rules, dates, and exclusions" \
+  --rights permitted \
+  --rights-basis "replace-with-documented-permission-basis" \
+  --intended-use research_training_and_evaluation
+```
+
+`mahjong_game_source_manifest_v1` requires one complete game per file:
+`start_game` must be first, exactly one game may appear, at least one
+`start_kyoku` must appear, and a single `end_game` must be last. It records
+relative paths, SHA-256 values, event counts, round counts, source revision,
+selection limitations, and the declared rights basis.
+Corpus sources declared `permitted` or `redistributable` are rejected if they
+do not bind a source manifest.
+
+Then copy and edit `configs/training-corpus-human.example.json` and build the
+frozen whole-game corpus normally. The builder replays the boundary audit and
+checks exact file membership, hashes, rights, counts, and provenance before it
+writes any policy examples.
+
+This repository does not include a human/expert corpus. The manifest records a
+permission claim but cannot establish legal permission or population
+representativeness by itself. See
+`docs/tasks/T3_0_permitted_game_source_manifest.md`.
+
 ## T2 audited corpus and frozen evaluation
 
 Build named, audited sources into deterministic whole-game shards:

@@ -1,8 +1,11 @@
-# Current Task: M60-4 Truth Gate / T3 Preparation
+# Current Task: T3-0 Permitted Corpus Intake / M60-4 Handoff
 
 ## Status
 
-M60-4 implementation and real-image correction are complete.
+M60-4 implementation and real-image correction are complete. T3-0 now
+provides the generic source-manifest gate required before a permitted
+human/expert corpus can enter training. No human/expert corpus has been
+acquired.
 The corrected RTX 4060 CUDA pilot and weak-public-checkpoint comparison remain
 the current training baseline; they prove the integration path, not game
 strength.
@@ -97,6 +100,37 @@ No screen observation is promoted into an authoritative mjai event stream.
 When round, score, dora, or public-event coverage is absent, scoring and
 defense remain unavailable exactly as in M60-1.
 
+## T3-0 — permitted complete-game corpus intake
+
+`mahjong_agent.training.source_manifest` now generates
+`mahjong_game_source_manifest_v1` from locally supplied mjai JSONL files.
+Every source declares:
+
+* source identity and immutable revision;
+* a selection description that exposes known population limits;
+* rights status, documented basis, and intended use;
+* relative file paths, SHA-256 values, event counts, and round counts.
+
+The first schema deliberately requires one complete game per file: one leading
+`start_game`, at least one `start_kyoku`, and one final `end_game`. The corpus
+builder accepts this generic schema alongside the existing self-play schema
+and independently rechecks:
+
+* non-empty provenance, selection, and rights metadata;
+* rights agreement with the corpus config;
+* exact source-file membership and every file hash;
+* complete-game boundaries plus file/total event and round counts;
+* declared game count and source-manifest hash.
+
+`permitted` and `redistributable` corpus sources can no longer omit
+`source_manifest`. Synthetic fixtures and ordinary local-owned inputs retain
+their existing optional-manifest behavior.
+
+`configs/training-corpus-human.example.json` and
+`docs/tasks/T3_0_permitted_game_source_manifest.md` document the handoff.
+This is an intake contract, not evidence of permission, representativeness, or
+model strength. No external data was downloaded or committed.
+
 ## T2-2 — rights-audited self-play and external teacher export
 
 `mahjong_agent.training.selfplay` generates complete local mjai games through
@@ -183,7 +217,8 @@ rankings.
 
 Current regression:
 
-* Python: 625 passed, 3 skipped;
+* Python: 632 passed, 3 skipped;
+* focused T3-0 source/corpus plus existing training contract: 27 passed;
 * focused screen/calibration/recording: 76 passed;
 * focused training/corpus/teacher audit: 20 passed;
 * upstream public Akagi bot: 28 passed;
@@ -202,8 +237,9 @@ Generated datasets, checkpoints, wheels, and logs remain under ignored
 2. Game-side: calibrate dora and round/score coverage before screen-side point
    advice; calibrate complete opponent public events, or use authoritative
    events, before screen-side defense advice.
-3. Training-side T3: add a permitted representative human/expert corpus with
-   source hashes and whole-game splits.
+3. Training-side T3: use the completed T3-0 intake gate to add a permitted
+   representative human/expert corpus, then audit the declared selection
+   before training.
 4. Replace the public weak placeholder with a permitted strong Mortal/Akagi
    checkpoint and repeat the same frozen comparison.
 5. Make no game-strength claim until representative data and match evaluation

@@ -145,6 +145,21 @@ placeholder reference.
 * keep strong-model and human-strength claims gated on permitted
   representative data.
 
+### T3-0 - permitted corpus intake contract
+
+Status: complete for the manifest generator and validation path; no
+human/expert corpus has been acquired.
+
+* generate `mahjong_game_source_manifest_v1` only from locally supplied files;
+* require source revision, selection disclosure, rights basis, and intended
+  use;
+* require one complete mjai game per file;
+* bind every file, event count, round count, and the source manifest by hash;
+* re-audit boundaries and exact file membership before corpus generation;
+* preserve the existing self-play source-manifest path;
+* make no permission, representativeness, or strength claim from metadata
+  alone.
+
 ## Immediate sequence
 
 ### Game-side
@@ -163,10 +178,11 @@ cannot supply its prerequisites.
 
 ### Training-side
 
-1. acquire a permitted representative human/expert corpus with whole-game
-   splits and source hashes;
-2. train the existing 64 x 8 baseline on that corpus and report legal/top-k
+1. use the T3-0 intake contract to acquire a permitted representative
+   human/expert corpus with whole-game splits and source hashes;
+2. audit selection coverage before training;
+3. train the existing 64 x 8 baseline on that corpus and report legal/top-k
    metrics without claiming game strength;
-3. repeat the frozen teacher comparison with a permitted strong Mortal model;
-4. add calibrated game-strength evaluation only after representative data and
+4. repeat the frozen teacher comparison with a permitted strong Mortal model;
+5. add calibrated game-strength evaluation only after representative data and
    opponents are available.
