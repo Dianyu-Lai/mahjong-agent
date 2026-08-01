@@ -90,10 +90,11 @@ external teacher comparison path. T3-0 adds a generic permitted-corpus intake
 manifest with source revision, selection disclosure, rights basis, exact
 file hashes, and independently rechecked one-game-per-file boundaries. No
 human/expert corpus is bundled or claimed representative.
-M60-5 Phase B adds hash-bound real geometry for rows 0-1 of all four discard
-rivers. It losslessly normalizes bottom, right, top, and left orientations
-while keeping region evidence separate from tile labels, riichi detection,
-and continuous event inference.
+M60-5 Phase C adds hash-bound real geometry and six explicit slots per row for
+rows 0-1 of all four discard rivers. It losslessly normalizes bottom, right,
+top, and left orientations and audits manually transcribed truth while keeping
+static slot evidence separate from recognition, riichi detection, and
+continuous event inference.
 
 See:
 

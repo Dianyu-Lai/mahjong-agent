@@ -6,7 +6,9 @@ import pytest
 
 from mahjong_agent.sources.screen_table_layout import (
     ScreenTableLayout,
+    audit_river_truth_manifest,
     extract_table_region_evidence,
+    load_river_truth_manifest,
 )
 
 
@@ -65,6 +67,31 @@ def test_real_layout_covers_two_rows_for_four_rivers_and_confirmed_melds() -> No
         (3, 1): 90,
     }
     assert meld_seats == {0, 1}
+    assert all(len(region.slots) == 6 for region in river_regions.values())
+
+
+def test_table_layout_rejects_invalid_slot_grid() -> None:
+    raw = _layout_dict()
+    raw["regions"][0]["slot_grid"] = {
+        "x": 0,
+        "y": 0,
+        "width": 5,
+        "height": 10,
+        "count": 5,
+    }
+    with pytest.raises(ValueError, match="exactly 6 slots"):
+        ScreenTableLayout.from_dict(raw)
+
+    raw = _layout_dict()
+    raw["regions"][0]["slot_grid"] = {
+        "x": 0,
+        "y": 0,
+        "width": 6,
+        "height": 11,
+        "count": 6,
+    }
+    with pytest.raises(ValueError, match="normalized region bounds"):
+        ScreenTableLayout.from_dict(raw)
 
 
 def test_extract_table_region_evidence_rotates_and_hashes(
@@ -76,7 +103,16 @@ def test_extract_table_region_evidence_rotates_and_hashes(
     image.save(source)
     image.close()
     config = tmp_path / "layout.json"
-    config.write_text(json.dumps(_layout_dict()), encoding="utf-8")
+    raw = _layout_dict()
+    raw["regions"][0]["height"] = 6
+    raw["regions"][0]["slot_grid"] = {
+        "x": 0,
+        "y": 0,
+        "width": 6,
+        "height": 10,
+        "count": 6,
+    }
+    config.write_text(json.dumps(raw), encoding="utf-8")
 
     report = extract_table_region_evidence(
         source,
@@ -86,13 +122,121 @@ def test_extract_table_region_evidence_rotates_and_hashes(
     record = report["regions"][0]
     crop = tmp_path / "evidence" / record["path"]
 
-    assert record["normalized_width"] == 5
+    assert record["normalized_width"] == 6
     assert record["normalized_height"] == 10
     assert record["sha256"] == hashlib.sha256(crop.read_bytes()).hexdigest()
+    assert len(record["slots"]) == 6
+    for index, slot in enumerate(record["slots"]):
+        slot_path = tmp_path / "evidence" / slot["path"]
+        assert slot["index"] == index
+        assert slot["sha256"] == hashlib.sha256(slot_path.read_bytes()).hexdigest()
     assert report["source_image"]["sha256"]
     assert Path(report["report_path"]).is_file()
     with Image.open(crop) as normalized:
         assert normalized.getpixel((2, 2)) == (255, 0, 0)
+
+
+def test_river_truth_manifest_audits_occluded_slots(tmp_path: Path) -> None:
+    image = tmp_path / "table.png"
+    Image.new("RGB", (40, 30), "black").save(image)
+    layout = tmp_path / "layout.json"
+    raw_layout = _layout_dict()
+    raw_layout["regions"][0]["height"] = 6
+    raw_layout["regions"][0]["slot_grid"] = {
+        "x": 0,
+        "y": 0,
+        "width": 6,
+        "height": 10,
+        "count": 6,
+    }
+    layout.write_text(json.dumps(raw_layout), encoding="utf-8")
+    manifest = tmp_path / "truth.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema": "screen_river_truth_manifest_v1",
+                "session_id": "synthetic-river",
+                "source": {"label_provenance": "synthetic"},
+                "image": image.name,
+                "layout": layout.name,
+                "regions": [
+                    {
+                        "seat": 1,
+                        "row": 0,
+                        "expected_slots": [
+                            "1m",
+                            "empty",
+                            "occluded",
+                            "P",
+                            "5p",
+                            "5pr",
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    loaded = load_river_truth_manifest(manifest)
+    audit = audit_river_truth_manifest(manifest)
+
+    assert loaded.session_id == "synthetic-river"
+    assert audit["summary"] == {
+        "region_count": 1,
+        "slot_count": 6,
+        "tile_slots": 4,
+        "empty_slots": 1,
+        "occluded_slots": 1,
+        "recognition_evaluable_slots": 5,
+        "complete_truth": False,
+    }
+
+
+def test_river_truth_manifest_rejects_invalid_label(tmp_path: Path) -> None:
+    image = tmp_path / "table.png"
+    Image.new("RGB", (40, 30), "black").save(image)
+    layout = tmp_path / "layout.json"
+    raw_layout = _layout_dict()
+    raw_layout["regions"][0]["height"] = 6
+    raw_layout["regions"][0]["slot_grid"] = {
+        "x": 0,
+        "y": 0,
+        "width": 6,
+        "height": 10,
+        "count": 6,
+    }
+    layout.write_text(json.dumps(raw_layout), encoding="utf-8")
+    manifest = tmp_path / "truth.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema": "screen_river_truth_manifest_v1",
+                "session_id": "synthetic-river",
+                "source": {"label_provenance": "synthetic"},
+                "image": image.name,
+                "layout": layout.name,
+                "regions": [
+                    {
+                        "seat": 1,
+                        "row": 0,
+                        "expected_slots": [
+                            "1m",
+                            "empty",
+                            "occluded",
+                            "P",
+                            "5p",
+                            "not-a-tile",
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="Invalid river truth label"):
+        load_river_truth_manifest(manifest)
 
 
 def test_extract_table_region_evidence_refuses_overwrite(

@@ -1,0 +1,57 @@
+{
+  "schema": "screen_river_truth_manifest_v1",
+  "session_id": "riichi-city-2586x1530-20260801-east1-turn10",
+  "source": {
+    "client": "Riichi City",
+    "capture_kind": "saved_local_replay_frame",
+    "availability": "local_ignored_asset",
+    "usage_scope": "local_passive_calibration_only",
+    "label_provenance": "visual_transcription_from_orientation_normalized_crops",
+    "label_review_date": "2026-08-01",
+    "notes": "One bottom discard is explicitly occluded by the replay marker and is not guessed."
+  },
+  "image": "../artifacts/screen-capture/m60-5-late-rivers-riichi-melds-20260801-03.png",
+  "layout": "screen_table_layout.riichi-city-2586x1530.v0.json",
+  "regions": [
+    {
+      "seat": 0,
+      "row": 0,
+      "expected_slots": ["W", "occluded", "1p", "W", "9m", "7m"]
+    },
+    {
+      "seat": 0,
+      "row": 1,
+      "expected_slots": ["3p", "6s", "empty", "empty", "empty", "empty"]
+    },
+    {
+      "seat": 1,
+      "row": 0,
+      "expected_slots": ["S", "4p", "1s", "2s", "5p", "W"]
+    },
+    {
+      "seat": 1,
+      "row": 1,
+      "expected_slots": ["5p", "4p", "6s", "empty", "empty", "empty"]
+    },
+    {
+      "seat": 2,
+      "row": 0,
+      "expected_slots": ["1m", "P", "C", "C", "2m", "1p"]
+    },
+    {
+      "seat": 2,
+      "row": 1,
+      "expected_slots": ["2s", "9p", "empty", "empty", "empty", "empty"]
+    },
+    {
+      "seat": 3,
+      "row": 0,
+      "expected_slots": ["9m", "3m", "P", "4p", "S", "3s"]
+    },
+    {
+      "seat": 3,
+      "row": 1,
+      "expected_slots": ["1p", "2s", "empty", "empty", "empty", "empty"]
+    }
+  ]
+}

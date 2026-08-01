@@ -12,7 +12,8 @@
       "y": 740,
       "width": 560,
       "height": 130,
-      "rotation": 0
+      "rotation": 0,
+      "slot_grid": {"x": 0, "y": 0, "width": 560, "height": 125, "count": 6}
     },
     {
       "name": "bottom-river-row1",
@@ -23,7 +24,8 @@
       "y": 845,
       "width": 560,
       "height": 135,
-      "rotation": 0
+      "rotation": 0,
+      "slot_grid": {"x": 0, "y": 0, "width": 560, "height": 125, "count": 6}
     },
     {
       "name": "right-river-row0",
@@ -34,7 +36,15 @@
       "y": 405,
       "width": 150,
       "height": 380,
-      "rotation": 270
+      "rotation": 270,
+      "slots": [
+        {"x": 20, "y": 0, "width": 85, "height": 145},
+        {"x": 105, "y": 0, "width": 53, "height": 145},
+        {"x": 160, "y": 0, "width": 52, "height": 145},
+        {"x": 215, "y": 0, "width": 53, "height": 145},
+        {"x": 271, "y": 0, "width": 53, "height": 145},
+        {"x": 327, "y": 0, "width": 47, "height": 145}
+      ]
     },
     {
       "name": "right-river-row1",
@@ -45,7 +55,15 @@
       "y": 405,
       "width": 155,
       "height": 380,
-      "rotation": 270
+      "rotation": 270,
+      "slots": [
+        {"x": 20, "y": 0, "width": 85, "height": 150},
+        {"x": 105, "y": 0, "width": 53, "height": 150},
+        {"x": 160, "y": 0, "width": 52, "height": 150},
+        {"x": 215, "y": 0, "width": 53, "height": 150},
+        {"x": 271, "y": 0, "width": 53, "height": 150},
+        {"x": 327, "y": 0, "width": 47, "height": 150}
+      ]
     },
     {
       "name": "top-river-row0",
@@ -56,7 +74,15 @@
       "y": 340,
       "width": 520,
       "height": 135,
-      "rotation": 180
+      "rotation": 180,
+      "slots": [
+        {"x": 38, "y": 0, "width": 80, "height": 130},
+        {"x": 123, "y": 0, "width": 79, "height": 130},
+        {"x": 207, "y": 0, "width": 80, "height": 130},
+        {"x": 292, "y": 0, "width": 80, "height": 130},
+        {"x": 378, "y": 0, "width": 80, "height": 130},
+        {"x": 462, "y": 0, "width": 56, "height": 130}
+      ]
     },
     {
       "name": "top-river-row1",
@@ -67,7 +93,15 @@
       "y": 260,
       "width": 520,
       "height": 135,
-      "rotation": 180
+      "rotation": 180,
+      "slots": [
+        {"x": 38, "y": 0, "width": 80, "height": 130},
+        {"x": 123, "y": 0, "width": 79, "height": 130},
+        {"x": 207, "y": 0, "width": 80, "height": 130},
+        {"x": 292, "y": 0, "width": 80, "height": 130},
+        {"x": 378, "y": 0, "width": 80, "height": 130},
+        {"x": 462, "y": 0, "width": 56, "height": 130}
+      ]
     },
     {
       "name": "left-river-row0",
@@ -78,7 +112,15 @@
       "y": 435,
       "width": 150,
       "height": 380,
-      "rotation": 90
+      "rotation": 90,
+      "slots": [
+        {"x": 0, "y": 0, "width": 60, "height": 145},
+        {"x": 55, "y": 0, "width": 60, "height": 145},
+        {"x": 112, "y": 0, "width": 63, "height": 145},
+        {"x": 174, "y": 0, "width": 61, "height": 145},
+        {"x": 236, "y": 0, "width": 64, "height": 145},
+        {"x": 296, "y": 0, "width": 64, "height": 145}
+      ]
     },
     {
       "name": "left-river-row1",
@@ -89,7 +131,15 @@
       "y": 435,
       "width": 155,
       "height": 380,
-      "rotation": 90
+      "rotation": 90,
+      "slots": [
+        {"x": 0, "y": 0, "width": 60, "height": 150},
+        {"x": 55, "y": 0, "width": 60, "height": 150},
+        {"x": 112, "y": 0, "width": 63, "height": 150},
+        {"x": 174, "y": 0, "width": 61, "height": 150},
+        {"x": 236, "y": 0, "width": 64, "height": 150},
+        {"x": 296, "y": 0, "width": 64, "height": 150}
+      ]
     },
     {
       "name": "bottom-melds",

@@ -90,8 +90,8 @@ Status: complete.
 
 ### M60 — richer passive observation
 
-Status: implementation complete through M60-4, with M60-5 Phase B region
-calibration covering rows 0-1 of all four rivers. A seven-frame real-client
+Status: implementation complete through M60-4, with M60-5 Phase C static
+slot calibration covering rows 0-1 of all four rivers. A seven-frame real-client
 calibration and a separate high-confidence error frame bind every image,
 template, config, report, and observation recording by hash and replay
 deterministically. M60-4 corrected inherited souzu labels before accepting the
@@ -112,6 +112,8 @@ truth set.
   not met;
 * preserve slot-template provenance without overwriting older variants.
 * calibrate four seat-specific discard rivers and normalize their rotations;
+* extract six perspective-calibrated slots per river row and audit manual
+  truth with explicit empty/occluded states;
 * keep static region evidence separate from labeled tile recognition and
   continuous event inference.
 

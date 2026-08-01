@@ -250,9 +250,21 @@ python -m mahjong_agent.sources.screen_table_layout_cli \
 
 The report binds every orientation-normalized crop to the source image and
 layout by SHA-256. The current v0 layout covers rows 0-1 of all four rivers
-plus two visibly confirmed meld zones; it is evidence extraction, not
-tile/event recognition. River row 2, riichi orientation, and top/left meld
-zones still require separate real frames.
+with six perspective-calibrated slots per row, plus two visibly confirmed meld
+zones. Slot crops and their hashes are included in the report. This is
+evidence extraction, not tile/event recognition. River row 2, riichi
+orientation, and top/left meld zones still require separate real frames.
+
+Audit the visually transcribed truth for the accepted frame:
+
+```bash
+python -m mahjong_agent.sources.screen_river_truth_cli \
+  --manifest examples/screen_river_truth.riichi-city-20260801-03.json
+```
+
+The manifest uses `empty` for unoccupied slots and `occluded` when a visible
+tile cannot be read safely. Occluded slots are excluded from recognition-ready
+counts rather than guessed.
 
 The replay analysis flow is:
 

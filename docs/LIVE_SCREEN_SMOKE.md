@@ -74,9 +74,18 @@ python -m mahjong_agent.sources.screen_table_layout_cli \
 
 The provisional config currently covers rows 0-1 for all four rivers and the
 visibly confirmed bottom/right meld zones. Rotation is 0/270/180/90 degrees
-for bottom/right/top/left. It does not yet cover river row 2, individual
-discard slots, riichi orientation, or every meld position. The evidence report
-hashes the source, config, and each crop but does not claim tile recognition.
+for bottom/right/top/left. Each calibrated river row now has six normalized
+slot crops; the report hashes every region and slot. Audit the accepted manual
+truth with:
+
+```text
+python -m mahjong_agent.sources.screen_river_truth_cli \
+  --manifest examples/screen_river_truth.riichi-city-20260801-03.json
+```
+
+It does not yet cover river row 2, riichi orientation, or every meld position.
+The slot truth is a static calibration input and does not claim live tile or
+event recognition.
 
 ## Add missing templates
 
