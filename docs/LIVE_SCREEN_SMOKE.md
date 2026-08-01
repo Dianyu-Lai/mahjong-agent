@@ -59,6 +59,25 @@ Reliable changes require two identical frames by default. Use
 `--stable-frames 1` only for diagnostics; failed recognition gates are always
 emitted immediately regardless of this setting.
 
+## Four-river region evidence
+
+M60-5 starts table-context calibration separately from own-hand recognition.
+Extract and orientation-normalize configured river/meld regions from a saved
+frame:
+
+```text
+python -m mahjong_agent.sources.screen_table_layout_cli \
+  --config examples/screen_table_layout.riichi-city-2586x1530.v0.json \
+  --image artifacts/screen-capture/m60-5-four-rivers-melds-20260801-01.png \
+  --output-dir artifacts/screen-table-evidence/m60-5-row0
+```
+
+The provisional config currently covers row 0 for all four rivers and the
+visibly confirmed bottom/right meld zones. Rotation is 0/270/180/90 degrees
+for bottom/right/top/left. It does not yet cover later river rows, individual
+discard slots, riichi orientation, or every meld position. The evidence report
+hashes the source, config, and each crop but does not claim tile recognition.
+
 ## Add missing templates
 
 If a visible hand is known but one or more regions fail the gate, capture it:

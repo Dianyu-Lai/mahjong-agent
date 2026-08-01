@@ -90,7 +90,8 @@ Status: complete.
 
 ### M60 — richer passive observation
 
-Status: implementation complete through M60-4. A seven-frame real-client
+Status: implementation complete through M60-4, with M60-5 Phase A region
+calibration in progress. A seven-frame real-client
 calibration and a separate high-confidence error frame bind every image,
 template, config, report, and observation recording by hash and replay
 deterministically. M60-4 corrected inherited souzu labels before accepting the
@@ -110,6 +111,9 @@ truth set.
 * fail calibration automation when declared truth/analysis requirements are
   not met;
 * preserve slot-template provenance without overwriting older variants.
+* calibrate four seat-specific discard rivers and normalize their rotations;
+* keep static region evidence separate from labeled tile recognition and
+  continuous event inference.
 
 ### T1 — supervised custom model baseline
 
@@ -165,11 +169,13 @@ human/expert corpus has been acquired.
 ### Game-side
 
 1. keep M55-M60 and T1-T2 regression gates green;
-2. expand the current 18/37 tile-face library only from visibly confirmed
+2. complete M60-5 river rows 1-2, riichi orientation, top/left meld zones, and
+   labeled discard slots;
+3. expand the current 18/37 tile-face library only from visibly confirmed
    failed frames;
-3. label an open-hand geometry set before enabling chi/pon/kan layouts;
-4. add dora and round/score observation before screen-side point advice;
-5. add all four players' discards/calls/riichi evidence before screen-side
+4. label an open-hand geometry set before enabling chi/pon/kan layouts;
+5. add dora and round/score observation before screen-side point advice;
+6. add all four players' discards/calls/riichi evidence before screen-side
    defense advice; prefer authoritative events if available.
 
 The current screen priority remains tile efficiency first. Point and defense

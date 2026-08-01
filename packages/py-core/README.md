@@ -238,6 +238,21 @@ is visibly present. Slot calibration also writes one canonical `tile.png`
 fallback per distinct label; `tile__slotN.png` variants are only compared at
 their matching position to keep live matching fast as coverage grows.
 
+Extract provisional four-seat river/meld evidence from a saved 2586x1530
+Riichi City frame without inferring events:
+
+```bash
+python -m mahjong_agent.sources.screen_table_layout_cli \
+  --config examples/screen_table_layout.riichi-city-2586x1530.v0.json \
+  --image artifacts/screen-capture/m60-5-four-rivers-melds-20260801-01.png \
+  --output-dir artifacts/screen-table-evidence/m60-5-row0
+```
+
+The report binds every orientation-normalized crop to the source image and
+layout by SHA-256. The current v0 layout covers only river row 0 plus two
+visibly confirmed meld zones; it is evidence extraction, not tile/event
+recognition.
+
 The replay analysis flow is:
 
 ```text

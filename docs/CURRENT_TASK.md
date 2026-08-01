@@ -1,14 +1,42 @@
-# Current Task: T3-0 Permitted Corpus Intake / M60-4 Handoff
+# Current Task: M60-5 Four-River Calibration / T3-0 Handoff
 
 ## Status
 
-M60-4 implementation and real-image correction are complete. T3-0 now
-provides the generic source-manifest gate required before a permitted
+M60-4 implementation and real-image correction are complete. M60-5 Phase A
+now has real row-0 geometry for all four discard rivers and two confirmed
+meld zones. It is region evidence, not tile recognition or continuous event
+reconstruction. T3-0 provides the generic source-manifest gate required
+before a permitted
 human/expert corpus can enter training. No human/expert corpus has been
 acquired.
 The corrected RTX 4060 CUDA pilot and weak-public-checkpoint comparison remain
 the current training baseline; they prove the integration path, not game
 strength.
+
+## M60-5 Phase A — four-river region evidence
+
+A real 2586x1530 Riichi City replay frame at East 1, turn 9 was captured
+without client interaction. All four first-row rivers and visibly populated
+bottom/right meld zones are extracted into upright local views.
+
+The new `screen_table_layout_v1` and CLI:
+
+* validate image size, region bounds, seat, kind, river row, and rotation;
+* losslessly rotate four seat orientations;
+* freeze source/config/crop hashes in
+  `screen_table_region_evidence_v1`;
+* refuse accidental evidence overwrite.
+
+Visual review corrected the initial left/right rotation directions and
+rejected two candidate meld regions that were actually wall tiles. The
+accepted source hash is
+`9f0fdef0682d63978d636824c76d7479df7af4b8b429d87a5ce2ef8b512e83ba`;
+the accepted provisional config hash is
+`c8682a9ee871548a24ba150093ffc88d71d8ad1f3efe6d2e5a9375a1707e99de`.
+
+Rows 1-2, individual discard slots, tile truth, riichi markers, and complete
+meld coverage remain uncalibrated. `public_events` therefore remains false and
+screen-side defense stays unavailable.
 
 ## M60-4 — high-confidence label correction
 
@@ -217,7 +245,8 @@ rankings.
 
 Current regression:
 
-* Python: 632 passed, 3 skipped;
+* Python: 637 passed, 3 skipped;
+* focused M60-5 table-layout extraction: 5 passed;
 * focused T3-0 source/corpus plus existing training contract: 27 passed;
 * focused screen/calibration/recording: 76 passed;
 * focused training/corpus/teacher audit: 20 passed;
@@ -231,16 +260,17 @@ Generated datasets, checkpoints, wheels, and logs remain under ignored
 
 ## Next gates
 
-1. Game-side: run a bounded current-client session when the window is
-   available, expand the 18/37 own-hand coverage from visibly confirmed failed
-   frames, then label an open-hand geometry set.
-2. Game-side: calibrate dora and round/score coverage before screen-side point
+1. Game-side: capture later-turn river rows, a horizontal riichi tile, and
+   populated top/left meld zones; then add labeled per-slot recognition.
+2. Game-side: expand the 18/37 own-hand coverage from visibly confirmed failed
+   frames and label open-hand geometry.
+3. Game-side: calibrate dora and round/score coverage before screen-side point
    advice; calibrate complete opponent public events, or use authoritative
    events, before screen-side defense advice.
-3. Training-side T3: use the completed T3-0 intake gate to add a permitted
+4. Training-side T3: use the completed T3-0 intake gate to add a permitted
    representative human/expert corpus, then audit the declared selection
    before training.
-4. Replace the public weak placeholder with a permitted strong Mortal/Akagi
+5. Replace the public weak placeholder with a permitted strong Mortal/Akagi
    checkpoint and repeat the same frozen comparison.
-5. Make no game-strength claim until representative data and match evaluation
+6. Make no game-strength claim until representative data and match evaluation
    are available.
