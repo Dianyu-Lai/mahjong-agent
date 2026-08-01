@@ -90,8 +90,8 @@ Status: complete.
 
 ### M60 — richer passive observation
 
-Status: implementation complete through M60-4, with M60-5 Phase A region
-calibration in progress. A seven-frame real-client
+Status: implementation complete through M60-4, with M60-5 Phase B region
+calibration covering rows 0-1 of all four rivers. A seven-frame real-client
 calibration and a separate high-confidence error frame bind every image,
 template, config, report, and observation recording by hash and replay
 deterministically. M60-4 corrected inherited souzu labels before accepting the
@@ -169,7 +169,7 @@ human/expert corpus has been acquired.
 ### Game-side
 
 1. keep M55-M60 and T1-T2 regression gates green;
-2. complete M60-5 river rows 1-2, riichi orientation, top/left meld zones, and
+2. complete M60-5 river row 2, riichi orientation, top/left meld zones, and
    labeled discard slots;
 3. expand the current 18/37 tile-face library only from visibly confirmed
    failed frames;

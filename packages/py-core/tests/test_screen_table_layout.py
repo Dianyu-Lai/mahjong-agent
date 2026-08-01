@@ -38,20 +38,32 @@ def test_table_layout_rejects_invalid_rotation_and_bounds() -> None:
         ScreenTableLayout.from_dict(raw)
 
 
-def test_real_layout_covers_four_rivers_and_confirmed_meld_regions() -> None:
+def test_real_layout_covers_two_rows_for_four_rivers_and_confirmed_melds() -> None:
     layout = ScreenTableLayout.from_path(REAL_LAYOUT)
     river_regions = {
-        region.seat: region for region in layout.regions if region.kind == "river"
+        (region.seat, region.row): region
+        for region in layout.regions
+        if region.kind == "river"
     }
     meld_seats = {
         region.seat for region in layout.regions if region.kind == "meld"
     }
 
-    assert set(river_regions) == {0, 1, 2, 3}
+    assert set(river_regions) == {
+        (seat, row) for seat in range(4) for row in range(2)
+    }
     assert {
-        seat: region.rotation for seat, region in river_regions.items()
-    } == {0: 0, 1: 270, 2: 180, 3: 90}
-    assert all(region.row == 0 for region in river_regions.values())
+        key: region.rotation for key, region in river_regions.items()
+    } == {
+        (0, 0): 0,
+        (0, 1): 0,
+        (1, 0): 270,
+        (1, 1): 270,
+        (2, 0): 180,
+        (2, 1): 180,
+        (3, 0): 90,
+        (3, 1): 90,
+    }
     assert meld_seats == {0, 1}
 
 

@@ -2,10 +2,10 @@
 
 ## Status
 
-M60-4 implementation and real-image correction are complete. M60-5 Phase A
-now has real row-0 geometry for all four discard rivers and two confirmed
-meld zones. It is region evidence, not tile recognition or continuous event
-reconstruction. T3-0 provides the generic source-manifest gate required
+M60-4 implementation and real-image correction are complete. M60-5 Phase B
+now has real row-0 and row-1 geometry for all four discard rivers plus two
+confirmed meld zones. It is region evidence, not tile recognition or
+continuous event reconstruction. T3-0 provides the generic source-manifest gate required
 before a permitted
 human/expert corpus can enter training. No human/expert corpus has been
 acquired.
@@ -13,11 +13,12 @@ The corrected RTX 4060 CUDA pilot and weak-public-checkpoint comparison remain
 the current training baseline; they prove the integration path, not game
 strength.
 
-## M60-5 Phase A — four-river region evidence
+## M60-5 Phase B — four-river rows 0-1
 
-A real 2586x1530 Riichi City replay frame at East 1, turn 9 was captured
-without client interaction. All four first-row rivers and visibly populated
-bottom/right meld zones are extracted into upright local views.
+A second real 2586x1530 Riichi City replay frame at East 1, turn 10 was
+captured without client interaction. It provides all four complete first rows
+and visible second rows containing 2/3/2/2 discards for bottom/right/top/left.
+All eight river crops normalize into upright local views.
 
 The new `screen_table_layout_v1` and CLI:
 
@@ -27,14 +28,14 @@ The new `screen_table_layout_v1` and CLI:
   `screen_table_region_evidence_v1`;
 * refuse accidental evidence overwrite.
 
-Visual review corrected the initial left/right rotation directions and
-rejected two candidate meld regions that were actually wall tiles. The
-accepted source hash is
-`9f0fdef0682d63978d636824c76d7479df7af4b8b429d87a5ce2ef8b512e83ba`;
-the accepted provisional config hash is
-`c8682a9ee871548a24ba150093ffc88d71d8ad1f3efe6d2e5a9375a1707e99de`.
+Visual review confirms the existing 0/270/180/90-degree seat rotations on all
+eight crops, including upright manzu text and intact white dragons. The
+accepted Phase B source hash is
+`0fff148cc737b7d8fcb0da1ffdad0ff5722de1b6c69afcc3e9c16a19c453b33d`;
+the expanded provisional config hash is
+`227b47aa37268d2fc2009c2cc46fb6249652a80aed0c6c9d04539d47734fad14`.
 
-Rows 1-2, individual discard slots, tile truth, riichi markers, and complete
+River row 2, individual discard slots, tile truth, riichi markers, and complete
 meld coverage remain uncalibrated. `public_events` therefore remains false and
 screen-side defense stays unavailable.
 
@@ -260,7 +261,7 @@ Generated datasets, checkpoints, wheels, and logs remain under ignored
 
 ## Next gates
 
-1. Game-side: capture later-turn river rows, a horizontal riichi tile, and
+1. Game-side: capture river row 2, a horizontal riichi tile, and
    populated top/left meld zones; then add labeled per-slot recognition.
 2. Game-side: expand the 18/37 own-hand coverage from visibly confirmed failed
    frames and label open-hand geometry.

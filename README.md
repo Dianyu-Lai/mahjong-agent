@@ -90,10 +90,10 @@ external teacher comparison path. T3-0 adds a generic permitted-corpus intake
 manifest with source revision, selection disclosure, rights basis, exact
 file hashes, and independently rechecked one-game-per-file boundaries. No
 human/expert corpus is bundled or claimed representative.
-M60-5 Phase A adds a hash-bound table-region evidence extractor and the first
-real four-seat river-row calibration. It losslessly normalizes bottom, right,
-top, and left orientations while keeping region evidence separate from tile
-labels and continuous event inference.
+M60-5 Phase B adds hash-bound real geometry for rows 0-1 of all four discard
+rivers. It losslessly normalizes bottom, right, top, and left orientations
+while keeping region evidence separate from tile labels, riichi detection,
+and continuous event inference.
 
 See:
 

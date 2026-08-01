@@ -244,14 +244,15 @@ Riichi City frame without inferring events:
 ```bash
 python -m mahjong_agent.sources.screen_table_layout_cli \
   --config examples/screen_table_layout.riichi-city-2586x1530.v0.json \
-  --image artifacts/screen-capture/m60-5-four-rivers-melds-20260801-01.png \
-  --output-dir artifacts/screen-table-evidence/m60-5-row0
+  --image artifacts/screen-capture/m60-5-late-rivers-riichi-melds-20260801-03.png \
+  --output-dir artifacts/screen-table-evidence/m60-5-rows0-1
 ```
 
 The report binds every orientation-normalized crop to the source image and
-layout by SHA-256. The current v0 layout covers only river row 0 plus two
-visibly confirmed meld zones; it is evidence extraction, not tile/event
-recognition.
+layout by SHA-256. The current v0 layout covers rows 0-1 of all four rivers
+plus two visibly confirmed meld zones; it is evidence extraction, not
+tile/event recognition. River row 2, riichi orientation, and top/left meld
+zones still require separate real frames.
 
 The replay analysis flow is:
 

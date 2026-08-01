@@ -68,13 +68,13 @@ frame:
 ```text
 python -m mahjong_agent.sources.screen_table_layout_cli \
   --config examples/screen_table_layout.riichi-city-2586x1530.v0.json \
-  --image artifacts/screen-capture/m60-5-four-rivers-melds-20260801-01.png \
-  --output-dir artifacts/screen-table-evidence/m60-5-row0
+  --image artifacts/screen-capture/m60-5-late-rivers-riichi-melds-20260801-03.png \
+  --output-dir artifacts/screen-table-evidence/m60-5-rows0-1
 ```
 
-The provisional config currently covers row 0 for all four rivers and the
+The provisional config currently covers rows 0-1 for all four rivers and the
 visibly confirmed bottom/right meld zones. Rotation is 0/270/180/90 degrees
-for bottom/right/top/left. It does not yet cover later river rows, individual
+for bottom/right/top/left. It does not yet cover river row 2, individual
 discard slots, riichi orientation, or every meld position. The evidence report
 hashes the source, config, and each crop but does not claim tile recognition.
 

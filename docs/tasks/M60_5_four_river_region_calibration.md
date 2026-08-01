@@ -2,14 +2,46 @@
 
 ## Status
 
-Phase A complete: one real 2586x1530 replay frame now calibrates and
-orientation-normalizes row 0 of all four rivers plus the two meld zones that
-are visibly confirmed in that frame.
+Phase B complete: two real 2586x1530 replay frames now calibrate and
+orientation-normalize rows 0-1 of all four rivers plus the two meld zones that
+were visibly confirmed in the Phase A frame.
 
-Tile-by-tile river recognition, later river rows, riichi markers, and complete
+Tile-by-tile river recognition, river row 2, riichi markers, and complete
 four-seat meld coverage remain pending.
 
-## Real evidence
+## Phase B evidence
+
+The accepted Phase B capture is:
+
+```text
+packages/py-core/artifacts/screen-capture/
+  m60-5-late-rivers-riichi-melds-20260801-03.png
+```
+
+It is an untouched East 1, turn 10 frame with these properties:
+
+* dimensions: 2586x1530;
+* source SHA-256:
+  `0fff148cc737b7d8fcb0da1ffdad0ff5722de1b6c69afcc3e9c16a19c453b33d`;
+* all four first rows contain six unobstructed discards;
+* second rows contain 2/3/2/2 visible discards for bottom/right/top/left;
+* no automatic clicks or game mutations were performed.
+
+The expanded layout SHA-256 is
+`227b47aa37268d2fc2009c2cc46fb6249652a80aed0c6c9d04539d47734fad14`.
+The accepted ignored report is:
+
+```text
+packages/py-core/artifacts/screen-table-evidence/
+  m60-5-late-rivers-riichi-melds-20260801-03-v1/evidence.report.json
+```
+
+Visual inspection confirmed all eight normalized crops. The rotations remain
+0/270/180/90 degrees for bottom/right/top/left; manzu text is upright and
+white dragons remain intact after normalization. This frame has no confirmed
+horizontal riichi discard and does not confirm top/left meld zones.
+
+## Phase A evidence
 
 The user opened a Riichi City replay at East 1, turn 9 with visible discards
 for all four seats and open melds. The untouched local capture is:
@@ -47,10 +79,10 @@ The layout normalizes every river toward an upright local view:
 
 | Screen position | Seat | River row | Rotation |
 |---|---:|---:|---:|
-| bottom | 0 | 0 | 0 degrees |
-| right | 1 | 0 | 270 degrees |
-| top | 2 | 0 | 180 degrees |
-| left | 3 | 0 | 90 degrees |
+| bottom | 0 | 0-1 | 0 degrees |
+| right | 1 | 0-1 | 270 degrees |
+| top | 2 | 0-1 | 180 degrees |
+| left | 3 | 0-1 | 90 degrees |
 
 The first exploratory pass incorrectly used the opposite rotations for the
 left and right sides. Visual inspection of manzu text exposed the error:
@@ -82,8 +114,8 @@ Example:
 ```text
 python -m mahjong_agent.sources.screen_table_layout_cli \
   --config examples/screen_table_layout.riichi-city-2586x1530.v0.json \
-  --image artifacts/screen-capture/m60-5-four-rivers-melds-20260801-01.png \
-  --output-dir artifacts/screen-table-evidence/m60-5-row0
+  --image artifacts/screen-capture/m60-5-late-rivers-riichi-melds-20260801-03.png \
+  --output-dir artifacts/screen-table-evidence/m60-5-rows0-1
 ```
 
 ## Safety boundary
@@ -107,8 +139,7 @@ This phase extracts evidence only. It does not:
 
 ## Next capture gates
 
-1. Capture a later-turn replay frame that visibly contains river rows 1 and
-   preferably 2.
+1. Capture a later-turn replay frame that visibly contains river row 2.
 2. Capture a horizontal riichi discard.
 3. Capture populated top and left meld zones, because their candidate regions
    were not confirmed in the first frame.
