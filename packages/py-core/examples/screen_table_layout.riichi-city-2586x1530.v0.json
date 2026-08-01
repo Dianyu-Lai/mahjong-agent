@@ -1,0 +1,71 @@
+{
+  "schema": "screen_table_layout_v1",
+  "image_width": 2586,
+  "image_height": 1530,
+  "regions": [
+    {
+      "name": "bottom-river-row0",
+      "kind": "river",
+      "seat": 0,
+      "row": 0,
+      "x": 1020,
+      "y": 740,
+      "width": 560,
+      "height": 130,
+      "rotation": 0
+    },
+    {
+      "name": "right-river-row0",
+      "kind": "river",
+      "seat": 1,
+      "row": 0,
+      "x": 1510,
+      "y": 405,
+      "width": 150,
+      "height": 380,
+      "rotation": 270
+    },
+    {
+      "name": "top-river-row0",
+      "kind": "river",
+      "seat": 2,
+      "row": 0,
+      "x": 1100,
+      "y": 350,
+      "width": 430,
+      "height": 125,
+      "rotation": 180
+    },
+    {
+      "name": "left-river-row0",
+      "kind": "river",
+      "seat": 3,
+      "row": 0,
+      "x": 895,
+      "y": 435,
+      "width": 150,
+      "height": 315,
+      "rotation": 90
+    },
+    {
+      "name": "bottom-melds",
+      "kind": "meld",
+      "seat": 0,
+      "x": 1760,
+      "y": 1280,
+      "width": 700,
+      "height": 190,
+      "rotation": 0
+    },
+    {
+      "name": "right-melds",
+      "kind": "meld",
+      "seat": 1,
+      "x": 2070,
+      "y": 10,
+      "width": 220,
+      "height": 310,
+      "rotation": 270
+    }
+  ]
+}
