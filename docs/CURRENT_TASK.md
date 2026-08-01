@@ -2,6 +2,14 @@
 
 ## Status
 
+M60-5 Phase D static recognition baseline is implemented but awaits the full
+post-change regression after resume. On the accepted 48-slot frame, one slot
+is excluded as occluded and 47 are evaluated. Existing own-hand templates
+reach 17/47 overall top-1 only because all 15 empty slots match; occupied-tile
+top-1 is 2/32 (6.25%), or 2/21 (9.52%) where the expected label exists in the
+portable template set. This proves a separate river-domain calibration set is
+required; the own-hand template library must not unlock live public events.
+
 M60-4 implementation and real-image correction are complete. M60-5 Phase C
 now has real row-0 and row-1 geometry, six explicit slots per row for all four
 rivers, manually transcribed truth, and two confirmed meld zones. It is static
@@ -250,6 +258,8 @@ rankings.
 
 Current regression:
 
+* focused Phase D table-layout/truth/recognition: 9 passed;
+* Phase D full regression: pending after resume;
 * Python: 640 passed, 3 skipped;
 * focused M60-5 table-layout/truth: 8 passed;
 * focused T3-0 source/corpus plus existing training contract: 27 passed;

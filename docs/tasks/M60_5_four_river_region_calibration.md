@@ -2,12 +2,40 @@
 
 ## Status
 
+Phase D static baseline implemented and checkpointed. Focused tests pass; the
+full post-change regression remains the first action after resume.
+
 Phase C complete: two real 2586x1530 replay frames now calibrate and
 orientation-normalize rows 0-1 of all four rivers, with six explicit slots per
 row, plus the two meld zones that were visibly confirmed in the Phase A frame.
 
 Scored tile recognition, river row 2, riichi markers, and complete
 four-seat meld coverage remain pending.
+
+## Phase D static recognition baseline
+
+The evaluator binds the truth manifest, slot evidence report, recognizer
+config, portable template inventory, and every slot hash. It excludes the one
+explicitly occluded tile and keeps template availability separate from model
+accuracy.
+
+Current real result on 47 evaluable slots:
+
+* overall top-1: 17/47 (36.17%);
+* overall top-3: 18/47 (38.30%);
+* empty detection: 15/15 (100%);
+* occupied-tile top-1: 2/32 (6.25%);
+* occupied labels covered by existing templates: 21/32;
+* covered occupied-tile top-1: 2/21 (9.52%);
+* original confidence/margin gate passes: 11/47;
+* reproducible report hash:
+  `5e1e29b7bdac9a07a0601a74438489b83877185009754593ac663500830b7aa8`.
+
+Conclusion: the own-hand template library does not transfer to the river
+domain. It can detect empty slots in this frame, but visible tile recognition
+is far below any safe live-use threshold. Resume by running the full
+regression, then build a separately labeled river template set from accepted
+slot crops rather than weakening confidence gates.
 
 ## Phase C slot truth
 
