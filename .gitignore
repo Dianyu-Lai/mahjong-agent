@@ -5,11 +5,28 @@ __pycache__/
 *.py[cod]
 *.egg-info/
 .pytest_cache/
+.venv/
+
+# Node
+node_modules/
+dist/
 
 # Rust
 target/
+
+# Local runtime outputs (session recordings, review reports)
+recordings/
+reports/
 
 # Local captures and generated debug artifacts
 artifacts/
 packages/py-core/artifacts/
 packages/py-core/examples/templates/
+
+# Generated docs (rebuild from docs/CURRENT_TASK.md with Quarto)
+docs/CURRENT_TASK.html
+docs/CURRENT_TASK_files/
+
+# Local agent workspace metadata
+.agents/
+
