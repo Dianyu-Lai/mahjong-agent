@@ -114,8 +114,11 @@ See:
 
 ## Validation
 
+Set up the Python dev environment first (see
+`packages/py-core/README.md`); then:
+
 ```text
 cd packages/py-core && python -m pytest
-cd apps/web-debug && npm run build
+cd apps/web-debug && npm install && npm run build
 cd packages/rust-core && cargo test
 ```

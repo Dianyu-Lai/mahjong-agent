@@ -2,13 +2,38 @@
 
 Python core for tracking mjai events into deterministic table state.
 
+## Set up a development environment
+
+From this directory, create a local virtualenv and install the package with
+test dependencies:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+```
+
+On Linux/macOS, activate with `source .venv/bin/activate` instead.
+
+Add `screen` (Pillow) or `training` (numpy + PyTorch) extras when working on
+those areas:
+
+```powershell
+pip install -e ".[dev,screen,training]"
+```
+
+`training` requires PyTorch, which is large; install it only when needed.
+
 ## Run tests
 
-From this directory:
+From this directory, with the virtualenv active:
 
 ```bash
 python -m pytest
 ```
+
+The full suite runs without the optional `screen` and `training` extras; the
+torch-dependent training tests are skipped when PyTorch is absent.
 
 ## Train the small discard policy
 
